@@ -1017,6 +1017,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .difficulty-btn.normal{background:#9fd3ff;}
 .difficulty-btn.hard{background:#8fd6a3;}
 .difficulty-btn.expert{background:#f4d97a;}
+.difficulty-btn.selected{
+  border: 4px solid var(--ink);
+  border-bottom-width: 7px;
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--ink);
+  filter: brightness(1.08);
+}
 
 /* ===== ゲーム終了画面(クリア / ゲームオーバー / タイムアップ) ===== */
 .end-scene { position: relative; }

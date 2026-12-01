@@ -8,7 +8,7 @@ const DIFF_CLASS = ['', 'low', 'mid', 'high'];
 let stage = 1;           // 決断画面: 1 = 選ぶ / 2 = 結果と解説
 let lastResult = null;
 let timer = null;
-let screenMode = 'title';  // 'title' | 'end' | null
+let screenMode = 'title';  // 'title' | 'intro' | 'end' | null
 let resetArmed = false;
 let selectedDifficulty = 'normal'; // 難易度
 let companyName = '';   // 会社名(タイトル画面で入力)
@@ -1342,7 +1342,7 @@ async function initializeGame() {
     ]);
     newGame(employeeDatabase, eventDatabase, projectDatabase, missionDatabase);
     render();
-    showTitle();
+    showGameIntro();
   } catch (error) {
     console.error('ゲーム画面またはDBデータを読み込めないためゲームを開始できません。', error);
     const message = error instanceof Error ? error.message : String(error);
@@ -1590,30 +1590,45 @@ function showTitle() {
   $('screen-body').innerHTML = `<h1 class="big-title end-title">IT会社経営シミュレーター（仮）</h1>
     <p>設立したばかりのIT会社の社長として、5年間で会社を成長させましょう。</p>
     <div class="panel"><div class="panel-title">会社名</div><input id="company-name" type="text" maxlength="10" value="${esc(companyName)}" placeholder="会社名を入力（10文字まで）" style="width:100%;padding:8px;font:inherit;border:2px solid #2e504a;box-sizing:border-box"></div>
-    <div class="panel"><div class="panel-title">クリア条件（資金・評判・大規模案件の成功をすべて達成）</div>
-    <div class="goal-row"><span>難易度</span><span id="difficulty-label">Normal</span></div>
+    <div class="panel">
+    <div class="panel-title">難易度を選択</div>
     <div class="row">
-      <button class="difficulty-btn normal" data-act="difficulty-normal">Normal</button>
+      <button class="difficulty-btn normal selected" data-act="difficulty-normal">Normal</button>
       <button class="difficulty-btn hard" data-act="difficulty-hard">Hard</button>
       <button class="difficulty-btn expert" data-act="difficulty-expert">Expert</button>
     </div>
-    <div id="difficulty-description" class="small muted"></div>
-    <div class="goal-row"><span>開始資金</span><span id="start-money"></span></div>
-    <div class="goal-row"><span>資金</span><span id="goal-money">${yen(g.money)}</span></div>
-    <div class="goal-row"><span>評判</span><span id="goal-rep">${g.rep}</span></div>
-    <div class="goal-row"><span>大規模案件（難易度「高」）の成功</span><span>${g.big}件</span></div></div>
-    <ol class="steps"><li>「案件」から案件を受注する</li><li>社員を割り当て、「再生」で時間を進める</li><li>発生した障害への対応を決める</li><li>資金に余裕ができたら、「採用」と「投資」で会社を強化する</li></ol>
-    <p class="small muted">資金が0円を下回るとゲームオーバーになります。障害への対応によって、評判や資金が変わります。</p>
-    <button class="btn-main" id="start-btn" data-act="start" ${companyName ? '' : 'disabled'} ${debugPreviewMode ? 'disabled' : ''}>ゲームスタート</button>
+    <div class="panel-title gap-top">クリア条件（すべて達成）</div>
+    <div class="goal-row"><span>目標資金</span><span id="goal-money">${yen(g.money)}</span></div>
+    <div class="goal-row"><span>目標評判</span><span id="goal-rep">${g.rep}</span></div>
+    <div class="goal-row"><span>大規模案件（星３）の成功</span><span>${g.big}件</span></div>
+    <div class="goal-row"><span>開始資金</span><span id="start-money"></span></div></div>
+    <div class="row">
+      <button class="btn-sub" data-act="back-to-intro">戻る</button>
+      <button class="btn-main" id="start-btn" data-act="start" ${companyName ? '' : 'disabled'} ${debugPreviewMode ? 'disabled' : ''}>ゲームスタート</button>
+    </div>
     ${debugPreviewMode ? '<button class="btn-small" data-act="debug-preview-back">デバッグ画面へ戻る</button>' : ''}`;
   updateDifficultyPreview();
   $('screen').classList.remove('hidden');
   $('modal').classList.add('hidden');
 }
 
+function showGameIntro() {
+  screenMode = 'intro';
+  $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明</h1>
+    <ol class="steps">
+      <li>発生した障害への対応を決める</li>
+      <li>社員を割り当て、「再生」で時間を進める</li>
+      <li>「案件」から案件を受注する</li>
+      <li>資金に余裕ができたら、「採用」と「投資」で会社を強化する</li>
+    </ol>
+    <p class="small muted">資金が0円を下回るとゲームオーバーになります。障害への対応によって、評判や資金が変わります。</p>
+    <button class="btn-main" data-act="show-settings" ${debugPreviewMode ? 'disabled' : ''}>次へ</button>`;
+  $('screen').classList.remove('hidden');
+  $('modal').classList.add('hidden');
+}
+
 function updateDifficultyPreview() {
   const g = CONFIG.goals;
-  const difficultyConfig = getDifficultyConfig(selectedDifficulty);
   const money = getGoalMoney(g.money, selectedDifficulty);
   const rep = getGoalReputation(g.rep, selectedDifficulty);
   document.getElementById('start-money').textContent =
@@ -1622,11 +1637,9 @@ function updateDifficultyPreview() {
     yen(money);
   document.getElementById('goal-rep').textContent =
     rep;
-  const difficultyName = { normal: 'Normal', hard: 'Hard', expert: 'Expert' }[selectedDifficulty] || 'Normal';
-  const difficultyDescription = `開始資金${Math.round(difficultyConfig.startMoneyRate * 100)}%・目標資金${Math.round(difficultyConfig.goalMoneyRate * 100)}%・目標評判${Math.round(difficultyConfig.goalRepRate * 100)}%`;
-  document.getElementById('difficulty-label').textContent = difficultyName;
-
-  document.getElementById('difficulty-description').textContent = difficultyDescription;
+  document.querySelectorAll('.difficulty-btn').forEach((button) => {
+    button.classList.toggle('selected', button.dataset.act === `difficulty-${selectedDifficulty}`);
+  });
 }
 
 function showEnd() {
@@ -1662,7 +1675,7 @@ function restart() {
   newGame(S.employeeDatabase, S.eventDatabase, S.projectDatabase, S.missionDatabase, companyName, S.difficulty);
   showPage('town');
   render();
-  showTitle();
+  showGameIntro();
 }
 S
 
@@ -1695,7 +1708,7 @@ function showDebugScreen(type) {
 
   if (type === 'title') {
     $('modal').classList.add('hidden');
-    showTitle();
+    showGameIntro();
     return;
   }
   const pageTypes = {
@@ -1825,6 +1838,14 @@ document.addEventListener('click', (ev) => {
   if (a === 'difficulty-expert') {
     selectedDifficulty = 'expert';
     updateDifficultyPreview();
+    return;
+  }
+  if (a === 'show-settings') {
+    showTitle();
+    return;
+  }
+  if (a === 'back-to-intro') {
+    showGameIntro();
     return;
   }
   if (a === 'start') { 
@@ -2156,7 +2177,7 @@ document.addEventListener('input', (ev) => {
 
 // ----- キーボード操作 -----
 document.addEventListener('keydown', (ev) => {
-  if (screenMode === 'title') return;
+  if (screenMode === 'title' || screenMode === 'intro') return;
 
   // DEBUG EVENT HOTKEY: remove this block and debugEventPrompt to remove debugging.
   if (ev.code === 'F4') {
