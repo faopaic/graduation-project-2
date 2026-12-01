@@ -17,10 +17,10 @@
   <header class="hud">
     <div class="hud-title" data-go="town" title="街の画面にもどる"><span id="h-name"></span> <span class="tag" id="h-level">会社Lv.1</span></div>
     <div class="hud-items">
-      <span>資金 <b id="h-money"></b> <span class="small muted" id="h-cost"></span></span>
-      <span>評判 <b id="h-rep"></b></span>
-      <span>従業員 <b id="h-staff"></b></span>
-      <span id="h-date"></span>
+      <div class="hud-cell" title="資金"><span class="hud-ico">💰</span><span><b id="h-money"></b><span class="hud-cost" id="h-cost"></span></span></div>
+      <div class="hud-cell" title="評判"><span class="hud-ico">⭐</span><b id="h-rep"></b></div>
+      <div class="hud-cell" title="従業員"><span class="hud-ico">👥</span><b id="h-staff"></b></div>
+      <div class="hud-cell hud-date" title="日付"><span class="hud-ico">📅</span><span id="h-date"></span></div>
     </div>
   </header>
 
@@ -43,10 +43,10 @@
 
   <!-- 下部メニュー -->
   <nav class="bottom-nav">
-    <button class="nav active" data-go="home" data-key="1" aria-keyshortcuts="1">ダッシュボード</button>
-    <button class="nav" data-go="jobs" data-key="2" aria-keyshortcuts="2">案件</button>
-    <button class="nav" data-go="employees" data-key="3" aria-keyshortcuts="3">社員一覧</button>
-    <button class="nav" data-go="invest-event" data-key="4" aria-keyshortcuts="4">投資</button>
+    <button class="nav active" data-go="home" data-key="1" aria-keyshortcuts="1"><span class="nav-ico">🏠</span><span class="nav-txt">ダッシュボード</span></button>
+    <button class="nav" data-go="jobs" data-key="2" aria-keyshortcuts="2"><span class="nav-ico">📋</span><span class="nav-txt">案件</span></button>
+    <button class="nav" data-go="employees" data-key="3" aria-keyshortcuts="3"><span class="nav-ico">👥</span><span class="nav-txt">社員一覧</span></button>
+    <button class="nav" data-go="invest-event" data-key="4" aria-keyshortcuts="4"><span class="nav-ico">📈</span><span class="nav-txt">投資</span></button>
   </nav>
 
 </div>

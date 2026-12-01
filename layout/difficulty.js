@@ -5,19 +5,25 @@ const DIFFICULTY = {
     startMoneyRate: 1,
     goalMoneyRate: 1,
     goalRepRate: 1,
-    projectNeedRate: 1
+    projectNeedRate: 1,
+    midUnlockSkill: 20,
+    highUnlockSkill: 20
   },
   hard: {
     startMoneyRate: 0.9,
     goalMoneyRate: 1.1,
     goalRepRate: 1.1,
-    projectNeedRate: 1.2
+    projectNeedRate: 1.2,
+    midUnlockSkill: 30,
+    highUnlockSkill: 50
   },
   expert: {
     startMoneyRate: 0.8,
     goalMoneyRate: 1.25,
     goalRepRate: 1.25,
-    projectNeedRate: 1.5
+    projectNeedRate: 1.5,
+    midUnlockSkill: 0,
+    highUnlockSkill: 80
   }
 };
 
@@ -48,4 +54,14 @@ function getGoalReputation(baseRep, difficulty) {
 function getProjectNeed(value, difficulty) {
   const config = getDifficultyConfig(difficulty);
   return applyRate(value, config.projectNeedRate);
+}
+
+function getMidUnlockSkill(difficulty) {
+  const config = getDifficultyConfig(difficulty);
+  return config.midUnlockSkill;
+}
+
+function getHighUnlockSkill(difficulty) {
+  const config = getDifficultyConfig(difficulty);
+  return config.highUnlockSkill;
 }

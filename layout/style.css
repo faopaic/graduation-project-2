@@ -137,12 +137,24 @@ button:focus-visible {
   font-size: 12px;
 }
 
+/* 上のバー: 絵文字つきの、ひとつながりの帯 */
 .hud-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  font-size: 13px;
+  border: var(--line-thin);
+  background: var(--paper);
+  font-size: 14px;
 }
+.hud-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-right: var(--line-thin);
+}
+.hud-cell:last-child { border-right: 0; background: var(--hl); }
+.hud-ico { font-size: 18px; line-height: 1; }
+.hud-cost { display: block; font-size: 11px; line-height: 1; color: var(--neg); }
 
 /* ===== 時間バー ===== */
 .timebar {
@@ -492,8 +504,28 @@ button[data-key]::after {
 }
 
 .nav {
-  padding: 8px 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0 7px;
   text-align: center;
+}
+.nav-ico { font-size: 26px; line-height: 1.2; }
+.nav-txt { font-size: 13px; white-space: nowrap; }
+@media (max-width: 520px) {
+  .nav-txt { font-size: 11px; }
+  .bottom-nav { gap: 6px; padding: 8px 8px; }
+}
+/* キー番号は右上に小さく */
+.nav[data-key]::after {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  min-width: 18px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 10px;
 }
 
 .nav:nth-child(1) { background: var(--main); }
