@@ -22,7 +22,7 @@ const DIFFICULTY = {
     goalMoneyRate: 1.25,
     goalRepRate: 1.25,
     projectNeedRate: 1.5,
-    midUnlockSkill: 60,
+    midUnlockSkill: 0,
     highUnlockSkill: 80
   }
 };
