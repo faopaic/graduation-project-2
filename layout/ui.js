@@ -15,6 +15,8 @@ let companyName = '';   // 会社名(タイトル画面で入力)
 let debugEventSelecting = false;
 let debugPreviewMode = false;
 let debugDatabaseRefreshing = false;
+let jobsHelpOpen = false;
+let employeeHelpOpen = false;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -1057,9 +1059,8 @@ function missionPanel() {
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
-  $('jobs-body').innerHTML = `<h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
-    <p class="small muted legend">案件は会社レベルに応じて募集されます。難易度「低」の案件を5件成功すると「中」が、難易度「中」の案件を3件成功すると「高」が解放されます（現在：会社レベル${S.level}／低の成功 ${S.lowDifficultySuccesses}/5件／中の成功 ${S.mediumDifficultySuccesses}/3件）。</p>
-    <p class="small muted legend">案件に割り当てた社員の能力値をスキルごとに合算し、必要値を満たしているか確認できます（緑：達成／赤：未達）。異なるスキルの社員も、半分の作業力で参加します。</p>${list}`;
+  $('jobs-body').innerHTML = `<div class="row"><h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
+    <button class="help-toggle" type="button" data-act="toggle-jobs-help" aria-label="${jobsHelpOpen ? '案件の説明を閉じる' : '案件の説明を表示'}" aria-expanded="${jobsHelpOpen}" aria-controls="modal" title="案件の説明">?</button></div>${list}`;
 }
 
 function offerCard(o) {
@@ -1132,11 +1133,8 @@ function renderEmployees() {
         <div class="small">${employeeStats(e)}</div><div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
         <div class="employee-actions">${fireButton(e)}</div></div>`;
     }).join('') || '<div class="card muted">営業担当がいません。社員一覧から担当者を設定してください。</div>';
-    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
+    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button> <button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button></div></div>
       <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
-      <p class="small muted legend">営業担当は毎月、営業力に応じた確率で案件を獲得します。案件を獲得すると、1〜3か月間は営業を休みます。</p>
-      <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
-      <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p>
       <h3>営業担当</h3><div class="employee-grid">${sales}</div>`;
     return;
   }
@@ -1147,12 +1145,9 @@ function renderEmployees() {
       <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
-  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
+  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button> <button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button></div></div>
     <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
-    ${skillLegend()}
-    <p class="small muted legend">社員のスキルや担当案件を確認できます。営業担当は毎月、基礎30%に営業力を加味した確率で1〜3件の案件を獲得し、獲得後1〜3か月休みます。</p>
-    <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
-    <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p><div class="employee-grid">${cards}</div>`;
+    <div class="employee-grid">${cards}</div>`;
 }
 
 // ----- 採用イベント -----
@@ -1408,11 +1403,36 @@ function renderModal() {
   const showRecruitment = S && S.recruiting && S.recruitStage === 'confirm' && !p && screenMode === null;
   const showDebugEvent = debugEventSelecting && S && !p && !S.recruiting && screenMode === null;
   const showEmployeeFire = S && S.employeeFiringArmed !== null && !p && !S.recruiting && screenMode === null;
-  $('modal').classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire) || screenMode !== null);
-  if (showDebugEvent) {
-    $('modal-body').parentElement.classList.add('modal-wide');
-  } else {
-    $('modal-body').parentElement.classList.remove('modal-wide');
+  const showJobsHelp = jobsHelpOpen && S && !p && !S.recruiting && screenMode === null;
+  const showEmployeeHelp = employeeHelpOpen && S && !p && !S.recruiting && screenMode === null;
+  const modal = $('modal');
+  modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp));
+  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp) || screenMode !== null);
+  body.classList.toggle('modal-wide', Boolean(showDebugEvent || showJobsHelp || showEmployeeHelp));
+  if (showJobsHelp) {
+    body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
+      <ol class="steps">
+        <li>案件は会社レベルに応じて募集されます。</li>
+        <li>難易度「低」の案件を5件成功すると「中」が、難易度「中」の案件を3件成功すると「高」が解放されます。</li>
+        <li>案件に割り当てた社員の能力値をスキルごとに合算し、必要値を満たしているか確認できます。</li>
+        <li>異なるスキルの社員も、半分の作業力で参加します。</li>
+      </ol>
+      <p class="small muted">現在：会社レベル${S.level}／低の成功 ${S.lowDifficultySuccesses}/5件／中の成功 ${S.mediumDifficultySuccesses}/3件</p>
+      <p class="small muted">必要能力値の達成状況は、緑が達成、赤が未達です。</p>
+      <button class="btn-main" data-act="close-jobs-help">閉じる</button>`;
+    return;
+  }
+  if (showEmployeeHelp) {
+    body.innerHTML = `<h1 class="big-title end-title">社員の説明</h1>
+      <p class="small muted">社員カードの色は職種を表します。</p>
+      ${skillLegend()}
+      <ol class="steps">
+        <li>社員のスキルや担当案件を確認できます。営業担当は毎月、基礎30%に営業力を加味した確率で1〜3件の案件を獲得し、獲得後1〜3か月休みます。</li>
+        <li>士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</li>
+        <li>解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</li>
+      </ol>
+      <button class="btn-main" data-act="close-employee-help">閉じる</button>`;
+    return;
   }
   if (showEmployeeFire) {
     const employee = empById(S.employeeFiringArmed);
@@ -1991,6 +2011,10 @@ document.addEventListener('click', (ev) => {
     }
   }
   else if (a === 'toggle-missions') { S.missionsOpen = !S.missionsOpen; render(); }
+  else if (a === 'toggle-jobs-help') { jobsHelpOpen = true; render(); }
+  else if (a === 'close-jobs-help') { jobsHelpOpen = false; render(); }
+  else if (a === 'toggle-employee-help') { employeeHelpOpen = true; render(); }
+  else if (a === 'close-employee-help') { employeeHelpOpen = false; render(); }
   else if (a === 'employee-view') { S.employeeView = el.dataset.view; render(); }
   else if (a === 'assign') { toggleAssign(Number(el.dataset.job), Number(el.dataset.emp)); render(); }
   else if (a === 'arm-fire-employee') {
@@ -2296,6 +2320,16 @@ document.addEventListener('keydown', (ev) => {
       debugEventSelecting = true;
       render();
       renderModal();
+      return;
+    }
+    if (jobsHelpOpen) {
+      jobsHelpOpen = false;
+      render();
+      return;
+    }
+    if (employeeHelpOpen) {
+      employeeHelpOpen = false;
+      render();
       return;
     }
     if (S && S.employeeFiringArmed !== null) {

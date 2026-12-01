@@ -461,6 +461,13 @@ button[data-key]::after {
 }
 
 .legend { margin: 0 0 10px; }
+.help-toggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  font-weight: bold;
+}
 
 .badge {
   display: inline-block;
@@ -549,6 +556,8 @@ button[data-key]::after {
   padding: 20px max(16px, env(safe-area-inset-left, 0px));
   background: rgba(46, 80, 74, 0.6);
 }
+
+.overlay-centered { align-items: center; justify-content: center; }
 
 .modal {
   width: 100%;
