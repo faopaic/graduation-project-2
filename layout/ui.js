@@ -71,14 +71,18 @@ const requirementProgressText = (job, employees) => requirementSkills(job)
     employees, skill)}/${getProjectNeed(
       Number(job.requirements?.[skill]) || 0,S.difficulty)}`)
   .join(' / ');
-const unlockSkillText = (job) => {
-  if (job.difficulty <= 1) {
-    return '';
-  }
-  const required =
-    job.difficulty === 2
-      ? getMidUnlockSkill(S.difficulty)
-      : getHighUnlockSkill(S.difficulty);
+  const unlockSkillText = (job) => {
+    const difficulty = Number(job.diff);
+    if (difficulty <= 1) {
+      return '';
+    }
+    let required = 0;
+    if (difficulty === 2) {
+      required = getMidUnlockSkill(S.difficulty);
+    }
+    if (difficulty >= 3) {
+      required = getHighUnlockSkill(S.difficulty);
+    }
   const skills = [
     { label: '設計', value: getSpecialtySkill('design') },
     { label: '開発', value: getSpecialtySkill('dev') },
@@ -107,6 +111,29 @@ const checkTargets =
     </div>
   `;
 };
+function meetsUnlockSkill(job) {
+  const difficulty = Number(job.diff);
+
+  if (difficulty <= 1) {
+    return true;
+  }
+  const required =
+    difficulty === 2
+      ? getMidUnlockSkill(S.difficulty)
+      : getHighUnlockSkill(S.difficulty);
+  const skills = [
+    getSpecialtySkill('design'),
+    getSpecialtySkill('dev'),
+    getSpecialtySkill('security'),
+    getSpecialtySkill('infra')
+  ];
+  const checkTargets =
+    skills.filter((s) => s !== null);
+  return (
+    checkTargets.length > 0 &&
+    checkTargets.every((s) => s >= required)
+  );
+}
 async function fetchJson(url) {
   const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) throw new Error(`${url} の読み込みに失敗しました (${response.status})`);
@@ -1072,7 +1099,9 @@ function offerCard(o) {
   const kind = o.diff >= 3 ? 'big' : o.skills.length <= 2 ? 'web' : 'sys';
   const difficultyClass = `offer-diff-${Number(o.diff)}`;
   const lockReason = unlockReason || `評判が${o.minRep}以上で解放`;
-  const right = locked ? `<span class="offer-lock">${lockReason}</span>` : `<button class="act" data-act="accept" data-id="${o.id}">受注する</button>`;
+  const right = locked ? `<span class="offer-lock">${lockReason}</span>` : 
+    `${meetsUnlockSkill(o)? `<button class="act"data-act="accept"data-id="${o.id}">受注する</button>`:`
+      <button disabled>能力不足</button>`}`;
   return `<div class="offer offer-${kind} ${difficultyClass} ${locked ? 'locked' : ''}">
     <div class="offer-head"><strong>${o.name}</strong><span class="offer-tag">${o.diff >= 3 ? '大規模' : '案件'}</span></div>
     ${o.diff >= 3 ? '<div class="offer-big">★ 大規模案件 ★</div>' : ''}
@@ -2034,6 +2063,17 @@ document.addEventListener('click', (ev) => {
     done(fireEmployee(Number(el.dataset.id)));
   }
   else if (a === 'accept') {
+    const offer =
+      S.offers.find(
+        (o) => o.id === Number(el.dataset.id)
+      );
+      if (!meetsUnlockSkill(offer)) {
+        toast(
+          '社員能力値が不足しています',
+          'bad'
+        );
+        return;
+      }
     const r = acceptOffer(Number(el.dataset.id));
     done(r);
     if (r.ok) {
