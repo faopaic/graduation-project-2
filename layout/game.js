@@ -83,6 +83,37 @@ function meetsRequirement(job, skill, employees) {
   const hasMatchingSkill = employees.some((employee) => employee?.skill === skill);
   return hasMatchingSkill && abilityTotalWithoutSkillMatch(employees, skill) >= required;
 }
+function getMaxSpecialtySkill() {
+  if (!S.employees.length) return 0;
+  let maxSkill = 0;
+  S.employees.forEach((employee) => {
+    const statKey = EMPLOYEE_SPECIALTY_STATS[employee.skill];
+    if (!statKey) return;
+    const value = employee.stats?.[statKey] || 0;
+    if (value > maxSkill) {
+      maxSkill = value;
+    }
+  });
+  return maxSkill;
+}
+function getSpecialtySkill(skill) {
+  let maxValue = 0;
+  let found = false;
+  S.employees.forEach((employee) => {
+    if (employee.skill !== skill) return;
+    found = true;
+    const statKey =
+      EMPLOYEE_SPECIALTY_STATS[skill];
+    const value =
+      employee.stats?.[statKey] || 0;
+    if (value > maxValue) {
+      maxValue = value;
+    }
+  });
+  return found
+    ? maxValue
+    : null;
+}
 const remainDays = (job) => job.deadline - S.day;
 const monthlyCost = () => S.employees.reduce((s, e) => s + e.salary, 0) + CONFIG.officeCost;
 const averageEmployeeMorale = () => S.employees.length

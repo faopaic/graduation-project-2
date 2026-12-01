@@ -68,6 +68,42 @@ const requirementProgressText = (job, employees) => requirementSkills(job)
     employees, skill)}/${getProjectNeed(
       Number(job.requirements?.[skill]) || 0,S.difficulty)}`)
   .join(' / ');
+const unlockSkillText = (job) => {
+  if (job.difficulty <= 1) {
+    return '';
+  }
+  const required =
+    job.difficulty === 2
+      ? getMidUnlockSkill(S.difficulty)
+      : getHighUnlockSkill(S.difficulty);
+  const skills = [
+    { label: '設計', value: getSpecialtySkill('design') },
+    { label: '開発', value: getSpecialtySkill('dev') },
+    { label: 'セキュリティ', value: getSpecialtySkill('security') },
+    { label: 'テスト', value: getSpecialtySkill('infra') }
+  ];
+const checkTargets =
+  skills.filter((s) => s.value !== null);
+  const allMet =
+    checkTargets.length > 0 &&
+    checkTargets.every(
+      (s) => s.value >= required
+    );
+  return `
+    <div class="small" style="color:${allMet ? '#2a9d6f' : '#d14b4b'};">
+      社員能力値：
+      ${skills.map((s) => {
+        if (s.value === null) {
+          return `${s.label} -`;
+        }
+        return `${s.label} ${s.value}/${required} ${
+          s.value >= required ? '○' : '×'
+        }`;
+      }).join(' / ')}
+      ${allMet ? '' : '<br>不足している職種を社員強化しましょう。'}
+    </div>
+  `;
+};
 async function fetchJson(url) {
   const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) throw new Error(`${url} の読み込みに失敗しました (${response.status})`);
@@ -956,7 +992,7 @@ function projectCard(job) {
     <div class="row"><strong>${job.name}</strong><span class="small ${left <= 7 ? 'neg' : 'muted'}" data-left="${job.id}">${leftText(job)}</span></div>
     <div class="bar"><div class="fill ${left <= 7 ? 'fill-warn' : ''}" data-bar="${job.id}" style="width:${pct}%"></div></div>
     <div class="small"><span data-pct="${job.id}">進捗 ${pct}%</span> / 報酬 ${yen(job.reward)}</div>
-    <div class="req small">必要能力値: ${requirementText(job)}</div>
+    <div class="req small">必要能力値: ${requirementText(job)}${unlockSkillText(job)}</div>
     <div class="req small">担当社員の能力値: ${requirementProgressText(job, assigned)}</div>
     <div class="req small">必要能力値の達成状況（緑：達成／赤：未達）: ${req}</div>
     <div class="chips">担当: ${chips}</div>
@@ -1041,7 +1077,7 @@ function offerCard(o) {
     <div class="offer-row"><span class="muted small">難易度</span><span class="stars">${'★'.repeat(o.diff)}${'☆'.repeat(3 - o.diff)}</span><span class="small">${DIFF_LABEL[o.diff]}</span></div>
     <div class="offer-row"><span class="muted small">報酬</span><span class="offer-reward">${yen(o.reward)}</span></div>
     <div class="offer-row"><span class="muted small">納期まで</span><span>${o.days}日</span><span class="muted small">作業量 ${o.work}</span></div>
-    <div class="req">必要能力値: ${requirementText(o)}</div><div class="req">${req}</div><div class="small muted">リスク: ${o.risk}</div>
+    <div class="req">必要能力値: ${requirementText(o)}${unlockSkillText(o)}</div><div class="req">${req}</div><div class="small muted">リスク: ${o.risk}</div>
     <div class="offer-foot"><span class="small muted" data-expire="${o.expires}">募集終了まであと${o.expires - S.day}日</span>${right}</div>
   </div>`;
 }
