@@ -159,12 +159,16 @@ const BG_ANIM_CSS = `
   .bg-hop { animation: bg-hop 1.2s ease-in-out infinite; }
   .bg-carp { transform-box: fill-box; transform-origin: 0% 50%; animation: bg-wave 2.4s ease-in-out infinite; animation-delay: var(--delay); }
   .bg-rise { animation: bg-rise 6s ease-in-out infinite; }
+  .bg-flow { transform-box: fill-box; transform-origin: 0% 50%; animation: bg-flow 2.4s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+  .bg-tail { transform-box: fill-box; transform-origin: 0% 50%; animation: bg-tail 1.6s ease-in-out infinite; animation-delay: var(--delay, 0s); }
   .bg-glow { animation: bg-glow 1.8s ease-in-out infinite; }
   .bg-ghost { animation: bg-ghost 6s ease-in-out infinite; }
   @keyframes bg-lane-r { to { transform: translateX(var(--l)); } }
   @keyframes bg-lane-l { to { transform: translateX(calc(var(--l) * -1)); } }
   @keyframes bg-hop { 0%, 100% { transform: translateY(0); } 35%, 50% { transform: translateY(-3.5px); } 75% { transform: translateY(0); } }
   @keyframes bg-wave { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-1px); } }
+  @keyframes bg-flow { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  @keyframes bg-tail { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(9deg); } }
   @keyframes bg-rise { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
   @keyframes bg-glow { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
   @keyframes bg-ghost { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(6px, -3px); } }
@@ -307,7 +311,7 @@ function bgTraffic() {
 // ----- 月ごとの飾り(4月イースター / 5月こどもの日 / 10月ハロウィン) -----
 function bgEggs() {
   const colors = ['#ff8fb1', '#ffe08a', '#9fd6f5', '#cbbcf3', '#b8e6a8', '#ffb59e'];
-  return [[8, 77], [20, 79], [38, 76.5], [64, 77.5], [136, 77], [150, 79], [166, 77], [182, 78.5], [194, 79]].map(([x, y], i) => {
+  return [[8, 76], [20, 77.2], [38, 75.6], [64, 76.6], [136, 76], [150, 77.2], [166, 76], [182, 77], [194, 77.4]].map(([x, y], i) => {
     const c = colors[i % colors.length];
     return `<g transform="translate(${x} ${y}) scale(1.6)">` + bgRect(.7, 0, 1.6, 1, c) + bgRect(0, 1, 3, 2, c) + bgRect(.5, 3, 2, 1, c) + bgRect(0, 1.8, 3, .5, '#fff') + bgRect(1.2, .3, .6, .5, '#fff') + '</g>';
   }).join('');
@@ -318,13 +322,16 @@ const bgBunny = (x, y) => `<g transform="translate(${x} ${y})"><g class="bg-hop"
   + bgRect(5.3, -.8, .5, 2, '#ffb6cf') + bgRect(6.9, -.8, .5, 2, '#ffb6cf') + bgRect(6.6, 2.4, .7, .7, '#2e504a') + bgRect(-.8, 3.6, 1.6, 1.6, '#fff') + `</g></g>`;
 function bgKoinobori() {
   const px = 34;
-  const carp = (c, y, len, i) => `<g transform="translate(${px + 1.4} ${y})"><g class="bg-carp" style="--delay:${-i * 0.7}s">`
-    + bgRect(0, 0, len, 4.4, c) + bgRect(len, .9, 3, 2.6, c) + bgRect(len + 2.6, 0, 1.6, 1.4, c) + bgRect(len + 2.6, 3, 1.6, 1.4, c)
-    + bgRect(1.2, 1, 1.2, 1.2, '#fff') + bgRect(1.6, 1.4, .6, .6, '#2e504a')
-    + [.4, .6, .8].map((k) => bgRect(len * k, 0, .8, 4.4, '#fff', 'opacity=".35"')).join('') + '</g></g>';
-  const streamer = ['#e0453a', '#f0c040', '#fff', '#4a8fd8', '#3a9a62'].map((c, i) => bgRect(px + 1.4, 26 + i * 1.1, 9, .9, c)).join('');
+  // こい: 体は棒に固定。しっぽだけ風でゆれる
+  const carp = (c, y, len, i) => `<g transform="translate(${px + 1.4} ${y})"><g class="bg-flow" style="--delay:${-i * .6}s">`
+    + bgRect(0, 0, len, 4.4, c) + bgRect(1.2, 1, 1.2, 1.2, '#fff') + bgRect(1.6, 1.4, .6, .6, '#2e504a')
+    + [.4, .6, .8].map((k) => bgRect(len * k, 0, .8, 4.4, '#fff', 'opacity=".35"')).join('')
+    + bgRect(len - .1, .9, 3.2, 2.6, c) + bgRect(len + 2.6, 0, 1.6, 1.4, c) + bgRect(len + 2.6, 3, 1.6, 1.4, c) + '</g></g>';   // しっぽも胴体と一体
+  // ふきながし: つけねは固定、先のほうだけゆれる
+  const cols = ['#e0453a', '#f0c040', '#fff', '#4a8fd8', '#3a9a62'];
+  const streamer = '<g class="bg-flow">' + cols.map((c, i) => bgRect(px + 1.4, 26 + i * 1.1, 9, .9, c)).join('') + '</g>';   // 継ぎ目のない一枚の旗
   return bgRect(px, 26, 1.4, 54, '#7a5a46') + bgRect(px - 1.2, 22.5, 3.8, 3.8, '#f0c040') + bgRect(px + .3, 20, .8, 2.6, '#f0c040')
-    + `<g class="bg-rise">${streamer}${carp('#3a3a4a', 34, 11, 0)}${carp('#e0453a', 41.5, 10, 1)}${carp('#4a8fd8', 49, 8, 2)}</g>`;
+    + streamer + carp('#3a3a4a', 34, 11, 0) + carp('#e0453a', 41.5, 10, 1) + carp('#4a8fd8', 49, 8, 2);
 }
 const bgPumpkins = () => [[60, 79, 1.1], [132, 79, 1.1], [14, 80, .9], [186, 80, .9]].map(([x, y, k]) => lwJack(x, y, 6 * k, 4 * k, '#f08a2a')).join('');
 const bgMoon = () => bgRect(148, 6, 16, 16, '#ffd98a') + bgRect(151, 10, 3, 3, '#f0c070') + bgRect(157, 15, 4, 4, '#f0c070');
@@ -388,7 +395,11 @@ const bgMoonSmall = () => bgRect(148, 6, 14, 14, '#fff3c0') + bgRect(151, 9, 2, 
 function bgTanabata() {   // 笹と短冊
   const px = 34, strips = ['#ff8fb1', '#ffe08a', '#9fd6f5', '#fff', '#b8e6a8', '#cbbcf3'];
   const leaves = [[1, 30], [-1, 36], [1, 42], [-1, 48], [1, 54]].map(([d, y]) => bgRect(px + (d > 0 ? 1 : -4), y, 4, 1.2, '#4a9a5a') + bgRect(px + (d > 0 ? 4 : -6), y + 1, 3, 1, '#6dbf6a')).join('');
-  const hung = strips.map((c, i) => `<g transform="translate(${px + (i % 2 ? 4.5 : -6.5)} ${33 + i * 4.5})"><g class="bg-strip" style="--delay:${-i * .6}s">${bgRect(0, 0, .3, 1.5, '#7a5a46')}${bgRect(-.4, 1.5, 1.4, 3.6, c, 'stroke="#2e504a" stroke-width=".2"')}</g></g>`).join('');
+  const hung = strips.map((c, i) => {
+    const hx = px + (i % 2 ? 4 : -3.2), hy = 33 + i * 4.5;   // 枝でつなげて、笹から下がっているように見せる
+    const twig = i % 2 ? bgRect(px + 1.4, hy - .3, hx - px - 1.2, .6, '#4a9a5a') : bgRect(hx - .2, hy - .3, px - hx + .2, .6, '#4a9a5a');
+    return twig + `<g transform="translate(${hx} ${hy})"><g class="bg-strip" style="--delay:${-i * .6}s">${bgRect(0, 0, .3, 1.5, '#7a5a46')}${bgRect(-.4, 1.5, 1.4, 3.6, c, 'stroke="#2e504a" stroke-width=".2"')}</g></g>`;
+  }).join('');
   return bgRect(px, 26, 1.4, 54, '#8aa860') + bgRect(px - 3, 24, 8, 2, '#4a9a5a') + leaves + hung;
 }
 function bgFireworks() {   // 花火
@@ -459,8 +470,7 @@ const lwSnow = (x, hat, scarf, band, i) => bgRect(x + 1, 112, 12, 10, '#fff', lw
   + lwSw(bgRect(x + 12.6, 113.4, 5.4, .9, '#7a5a46') + bgRect(x + 17, 112.4, .9, 1.4, '#7a5a46'), 12, 1.6, i + .8, '0% 50%')
   + bgRect(x + 2.4, 111.6, 9.2, 2, scarf) + bgRect(x + 2.4, 112.4, 9.2, .5, band)
   + lwSw(bgRect(x + 9.6, 113.8, 2, 5.4, scarf) + bgRect(x + 9.6, 117.4, 2, .8, band), 10, 1.4, i + .3, '50% 0%')
-  + lwSw(bgRect(x + 4, 99.4, 6, 5, hat) + bgRect(x + 2.6, 103.6, 8.8, 1.4, hat) + bgRect(x + 4, 102, 6, .8, band), 5, 2, i, '50% 100%')
-  + lwSw(bgRect(x + 6.1, 97.6, 1.8, 1.8, '#fff', lwO), 20, 1.2, i + .5, '50% 100%');
+  + lwSw(bgRect(x + 4, 99.4, 6, 5, hat) + bgRect(x + 2.6, 103.6, 8.8, 1.4, hat) + bgRect(x + 4, 102, 6, .8, band) + bgRect(x + 6.1, 97.6, 1.8, 1.8, '#fff', lwO), 5, 2, i, '50% 100%');
 
 // 3〜5月: 花壇(花が風でゆれる)
 const lwHead = {
@@ -473,8 +483,8 @@ function lwBed(x0, w, type, cols, seed) {
   for (let k = 0; k < Math.floor(w / 4); k++) out += bgRect(x0 + k * 4 + .2, 120.6, 3.4, 1.4, '#c26a4a', lwO);
   for (let k = 0, x = x0 + 3; x < x0 + w - 2; k++, x += 4) {
     const h = 6 + ((k * 7 + seed) % 3) * 2.2, y = 118.6 - h - 1;
-    out += lwSw(bgRect(x - .3, y + 2, .7, h, '#4a9a5a') + (k % 2 ? bgRect(x - 2, y + h - .5, 1.8, .9, '#4a9a5a') : bgRect(x + .5, y + h - 1.5, 1.8, .9, '#4a9a5a'))
-      + lwHead[type](x, y, cols[k % cols.length]), 9, 1.5, (k * .37) % 1.5, '50% 100%');
+    out += bgRect(x - .3, y + 2, .7, h, '#4a9a5a') + (k % 2 ? bgRect(x - 2, y + h - .5, 1.8, .9, '#4a9a5a') : bgRect(x + .5, y + h - 1.5, 1.8, .9, '#4a9a5a'))
+      + lwHead[type](x, y, cols[k % cols.length]);
   }
   return out;
 }
@@ -487,7 +497,7 @@ function lwHyd(x0, i) {
     [3, 5, 5, 5, 3].forEach((n, r) => { for (let k = 0; k < n; k++) o += bgRect((cx - n * 1.5 / 2 + k * 1.5).toFixed(2), (cy + r * 1.4).toFixed(2), 1.3, 1.3, pal[(r + k) % 3]); });
     return o;
   };
-  return bgRect(x0, 121, 24, 1, '#4a9a5a') + lwSw(head(x0 + 4, 113) + head(x0 + 11.5, 110.6) + head(x0 + 19, 113.6), 2.2, 2.4, i * .5, '50% 100%');
+  return bgRect(x0, 121, 24, 1, '#4a9a5a') + head(x0 + 4, 113) + head(x0 + 11.5, 110.6) + head(x0 + 19, 113.6);
 }
 
 // 7月: 笹(笹は動かない。短冊だけゆれる)
@@ -496,9 +506,11 @@ function lwTanab(x, i) {
   let o = bgRect(x, 94, 1.4, 28, '#8aa860') + bgRect(x - 3, 92, 8, 2, '#4a9a5a');
   [[1, 98], [-1, 103], [1, 108], [-1, 113], [1, 118]].forEach(([d, y]) => { o += bgRect(x + (d > 0 ? 1.4 : -4), y, 4, 1.2, '#4a9a5a') + bgRect(x + (d > 0 ? 4.4 : -6), y + 1, 3, 1, '#6dbf6a'); });
   for (let k = 0; k < 5; k++) {
-    o += `<g transform="translate(${x + (k % 2 ? 4.6 : -5.2)} ${96 + k * 5.2})">` + lwSw(bgRect(0, 0, .3, 1.5, '#7a5a46') + bgRect(-.5, 1.5, 1.5, 4, cs[(i + k) % 6], 'stroke="#2e504a" stroke-width=".2"'), 16, 1.3, k * .5 + i, '50% 0%') + '</g>';
+    const hx = x + (k % 2 ? 4 : -2.8), hy = 96 + k * 5.2;
+    o += k % 2 ? bgRect(x + 1.4, hy - .3, hx - x - 1.2, .6, '#4a9a5a') : bgRect(hx - .2, hy - .3, x - hx + .2, .6, '#4a9a5a');
+    o += `<g transform="translate(${hx} ${hy})">` + `<g class="bg-strip" style="--delay:${-(k * .6)}s">${bgRect(0, 0, .3, 1.5, '#7a5a46')}${bgRect(-.5, 1.5, 1.5, 4, cs[(i + k) % 6], 'stroke="#2e504a" stroke-width=".2"')}</g>` + '</g>';
   }
-  return o;
+  return `<g transform="translate(${x} 122) scale(.83) translate(${-x} -122)">${o}</g>`;   // 道路の中央線あたりまでの高さ
 }
 
 // 8月: ひまわり(風でゆれる)
@@ -514,7 +526,7 @@ function lwTsuki(x) {
   let o = bgRect(x - 1, 121, 17, 1, '#6aa860');
   for (let k = 0; k < 5; k++) {
     const sx = x + k * 3.2, h = 13 + ((k * 5) % 4) * 3.5;
-    o += lwSw(bgRect(sx, 122 - h, .6, h, '#c8a060') + bgRect(sx - 1, 122 - h - 4, 2.6, 5, '#e8d29a') + bgRect(sx - 1.8, 122 - h - 2, 1, 3, '#e8d29a') + bgRect(sx + 1.6, 122 - h - 2, 1, 3, '#e8d29a'), 7, 1.6, k * .3, '50% 100%');
+    o += bgRect(sx, 122 - h, .6, h, '#c8a060') + bgRect(sx - 1, 122 - h - 4, 2.6, 5, '#e8d29a') + bgRect(sx - 1.8, 122 - h - 2, 1, 3, '#e8d29a') + bgRect(sx + 1.6, 122 - h - 2, 1, 3, '#e8d29a');
   }
   return o;
 }
@@ -553,14 +565,15 @@ function lwLeaves() {
 }
 
 // 12月: プレゼントと、きらきら(大きくて金色)
-const lwStar = (x, y, s, i) => `<g transform="translate(${x} ${y})"><g class="lw-tw" style="--d:${-i * .4}s">`
+const lwStar = (x, y, s0, i) => { const s = s0 * .65; return `<g transform="translate(${x} ${y})"><g class="lw-tw" style="--d:${-i * .4}s">`
   + bgRect(-.6 * s, -3.6 * s, 1.2 * s, 7.2 * s, '#ffbf1f', 'stroke="#c88a00" stroke-width=".2"') + bgRect(-3.6 * s, -.6 * s, 7.2 * s, 1.2 * s, '#ffbf1f', 'stroke="#c88a00" stroke-width=".2"')
-  + bgRect(-1.2 * s, -1.2 * s, 2.4 * s, 2.4 * s, '#fff7c0') + '</g></g>';
-const lwGift = (x) => bgRect(x - 9, 116, 8, 6, '#4fb583', lwO) + bgRect(x - 6, 116, 2, 6, '#fff')
+  + bgRect(-1.2 * s, -1.2 * s, 2.4 * s, 2.4 * s, '#fff7c0') + '</g></g>'; };
+const lwGift = (x) => `<g transform="translate(${x + 8} 122) scale(.65) translate(${-x - 8} -122)">` + bgRect(x - 9, 116, 8, 6, '#4fb583', lwO) + bgRect(x - 6, 116, 2, 6, '#fff')
   + bgRect(x, 109, 16, 13, '#e0453a', lwO) + bgRect(x - 1, 107, 18, 3.4, '#c8352c', lwO) + bgRect(x + 7, 107, 2, 15, '#ffe08a') + bgRect(x - 1, 108.2, 18, 1.2, '#ffe08a')
   + bgRect(x + 3, 104.4, 4.4, 3, '#ffe08a', lwO) + bgRect(x + 8.6, 104.4, 4.4, 3, '#ffe08a', lwO) + bgRect(x + 7, 105.6, 2, 2, '#e8a800')
   + bgRect(x + 17, 114, 9, 8, '#4a8fd8', lwO) + bgRect(x + 17, 114, 9, 2, '#3a7fc8') + bgRect(x + 20.6, 114, 1.8, 8, '#fff') + bgRect(x + 19.4, 112, 2.4, 2, '#fff') + bgRect(x + 22.4, 112, 2.4, 2, '#fff')
-  + [[-6, 103, 1.1], [18, 101, 1.3], [27, 109, 1, ], [8, 98, 1.2], [-11, 112, .9], [31, 118, 1]].map(([dx, y, s], i) => lwStar(x + dx, y, s, i)).join('');
+  + '</g>'   // プレゼントは、いちばん上が道路の白線より下になる大きさ
+  + [[-6, 103, 1.1], [18, 101, 1.3], [27, 109, 1], [8, 98, 1.2], [-11, 112, .9], [31, 118, 1]].map(([dx, y, s], i) => lwStar(x + 8 + (dx - 8) * .65, 122 - (122 - y) * .65, s, i)).join('');   // 白線を越えてもOK
 
 const BG_LOW = {
   0: () => lwKado(22) + lwKado(166),
@@ -595,15 +608,15 @@ const MONTH_DECOR = {
   0: { pre: bgSunrise, sky: () => bgKites() + bgBirds(), front: bgKadomatsu },
   1: { fore: bgOni },
   2: { fore: () => bgPeach() + bgHinaDan(), front: bgTsurushi },
-  3: { fore: () => bgEggs() + bgBunny(58, 79) + bgBunny(158, 79) },
-  4: { fore: bgKoinobori },
+  3: { fore: () => bgEggs() + bgBunny(55.5, 77) + bgBunny(156.5, 77) },
+  4: { behind: bgKoinobori },
   5: { cloud: '#9aa4b2', fore: bgHydrangea, front: bgRain },
-  6: { pre: () => bgMoonSmall() + bgStars() + bgMilkyWay(), night: true, fore: bgTanabata },
+  6: { pre: () => bgMoonSmall() + bgStars() + bgMilkyWay(), night: true, behind: bgTanabata },
   7: { pre: () => bgMoonSmall() + bgStars(), sky: bgFireworks, fore: bgSunflowers, front: bgLanterns },
   8: { pre: () => bgBigMoon() + bgStars(), cloud: '#c9bde0', night: true, fore: bgMoonViewing },
   9: { pre: () => bgMoon() + bgStars(), cloud: '#d7c3ea', sky: () => bgBats() + bgGhost(160, 38, 1.2) + bgGhost(22, 46, .9), fore: bgPumpkins },
   10: { fore: bgLeaves },
-  11: { sky: bgSleigh, fore: bgXmasTree, front: bgRoofLights }
+  11: { sky: bgSleigh, behind: bgXmasTree, front: bgRoofLights }
 };
 // back = 建物より奥(山・ビル・雲・鳥) / fore = 建物のそば(フェンス・街灯・木・花・道路) / front = 建物より手前
 function townBackdrop(theme, season, monthIdx, geo) {
@@ -613,7 +626,7 @@ function townBackdrop(theme, season, monthIdx, geo) {
   return {
     back: (m.pre ? m.pre() : '') + bgHills(theme.far2, 16, 4, 1) + bgSkyline(theme) + bgHills(theme.far1, 5, 2, 2.3)
       + bgCloud(11, 1.2, 70, 0.1, m.cloud) + bgCloud(5, 1, 90, 0.45, m.cloud) + bgCloud(15, 1, 80, 0.8, m.cloud) + (m.sky ? m.sky() : m.night ? '' : bgBirds()),
-    fore: bgFence() + bgLamp(48) + bgLamp(152) + bgTree(8, 52, theme, snow, 1) + bgTree(176, 52, rightTree, snow, 1) + bgFlowers(snow) + bgRoad() + bgTraffic() + (m.fore ? m.fore() : '') + (BG_LOW[monthIdx] ? BG_LOW[monthIdx]() : ''),
+    fore: (m.behind ? m.behind() : '') + bgLamp(48) + bgLamp(152) + bgTree(8, 52, theme, snow, 1) + bgTree(176, 52, rightTree, snow, 1) + bgFence() + bgFlowers(snow) + bgRoad() + bgTraffic() + (m.fore ? m.fore() : '') + (BG_LOW[monthIdx] ? BG_LOW[monthIdx]() : ''),
     front: m.front ? m.front(geo) : ''
   };
 }
