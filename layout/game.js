@@ -1228,7 +1228,7 @@ function buildDatabaseEvent(event, job, resignationEmployee, incidentEmployee) {
     id: `database-event-${event.id}`,
     badge: event.type === 'incident' ? 'インシデント' : '会社イベント',
     title: event.name,
-    body: `${event.description}${event.triggerCondition ? `（発生条件: ${event.triggerCondition}）` : ''}${resignationDetails}`,
+    body: `${event.description}${resignationDetails}`,
     targets,
     choices: choices.map((choice) => ({
       label: choice.label,

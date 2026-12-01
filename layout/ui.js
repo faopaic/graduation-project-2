@@ -14,6 +14,7 @@ let selectedDifficulty = 'normal'; // 難易度
 let companyName = '';   // 会社名(タイトル画面で入力)
 let debugEventSelecting = false;
 let debugPreviewMode = false;
+let debugDatabaseRefreshing = false;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -945,7 +946,7 @@ function projectCard(job) {
     <div class="small"><span data-pct="${job.id}">進捗 ${pct}%</span> / 報酬 ${yen(job.reward)}</div>
     <div class="req small">必要能力値: ${requirementText(job)}</div>
     <div class="req small">担当社員の能力値: ${requirementProgressText(job, assigned)}</div>
-    <div class="req small">必要能力値の達成状況（緑：達成／赤：未達）: ${req}</div>
+    <div class="req small">要求職業: ${req}</div>
     <div class="chips">担当: ${chips}</div>
   </div>`;
 }
@@ -963,7 +964,7 @@ function levelPanel() {
 
 function goalPanel() {
   const rows = goalList().map((g) => `<div class="goal-row"><span>${g.met ? '■' : '□'} ${g.label}</span><span>${g.fmt(g.cur)} / ${g.fmt(g.target)}</span></div>${seg(g.cur, g.target, 10)}`).join('');
-  return `<div class="panel"><div class="panel-title">クリア条件(すべての条件を達成)</div>${rows}</div>`;
+  return `<div class="panel"><div class="panel-title">クリア条件</div>${rows}</div>`;
   
 }
 
@@ -1057,7 +1058,7 @@ function renderAssignment() {
       <div class="small">報酬 ${yen(job.reward)} / 納期まで${job.deadline - S.day}日 / 作業量 ${job.work}</div>
       <div class="req small">必要能力値: ${requirementText(job)}</div>
       <div class="req small">担当社員の能力値: ${requirementProgressText(job, assigned)}</div>
-      <div class="req small">必要能力値の達成状況（緑：達成／赤：未達）: ${req}</div>
+      <div class="req small">要求職種: ${req}</div>
       <div class="chips">担当: ${chips || '<span class="muted">社員がいません</span>'}</div>
     </div>
     <p class="small muted legend">社員を選ぶと、この案件に割り当てられます。担当中の社員を選ぶと、割り当てが解除されます。</p>
@@ -1070,7 +1071,7 @@ function renderEmployees() {
   const slots = levelInfo().slots;
   const fireButton = (e) => S.employees.length <= 1
     ? '<span class="small muted">社員は最低1人必要です</span>'
-    : `<button class="btn-small" data-act="arm-fire-employee" data-id="${e.id}">解雇する（退職金 ${yen(e.salary * EMPLOYEE_SEVERANCE_MONTHS)}）</button>`;
+    : `<button class="btn-small" data-act="arm-fire-employee" data-id="${e.id}">解雇する</button>`;
   const viewButton = (view) => `<button class="btn-small" data-act="employee-view" data-view="${view}">${view === 'sales' ? '営業担当を見る' : '社員一覧に戻る'}</button>`;
   if (S.employeeView === 'sales') {
     const sales = bySkill(S.employees.filter((e) => e.sales)).map((e) => {
@@ -1422,6 +1423,7 @@ function renderModal() {
     body.innerHTML = `<div class="modal-head"><span class="badge badge-low">デバッグ</span><button class="btn-small" data-act="close-debug-event">閉じる</button></div>
       <h3>ゲームパラメータ</h3>
       <p class="small muted">F4で開くデバッグ画面です。変更後は「適用」を押してください。</p>
+      <button class="btn-small" data-act="debug-refresh-databases" ${debugDatabaseRefreshing ? 'disabled' : ''}>${debugDatabaseRefreshing ? 'データベースを読み込み中...' : 'データベースを再読み込み'}</button>
       <div class="debug-grid">
         <label class="debug-field">経過日
           <input type="range" data-debug="day" data-debug-range-label="day-value" min="0" max="${CONFIG.totalDays}" value="${S.day}">
@@ -1597,7 +1599,7 @@ function showTitle() {
       <button class="difficulty-btn hard" data-act="difficulty-hard">Hard</button>
       <button class="difficulty-btn expert" data-act="difficulty-expert">Expert</button>
     </div>
-    <div class="panel-title gap-top">クリア条件（すべて達成）</div>
+    <div class="panel-title gap-top">クリア条件 </div>
     <div class="goal-row"><span>目標資金</span><span id="goal-money">${yen(g.money)}</span></div>
     <div class="goal-row"><span>目標評判</span><span id="goal-rep">${g.rep}</span></div>
     <div class="goal-row"><span>大規模案件（星３）の成功</span><span>${g.big}件</span></div>
@@ -1686,15 +1688,45 @@ S
 //デバッグ用コード(完成後コメントアウト)
 ///////////////////////////////////////////////////////////////////////////
 // DEBUG EVENT HOTKEY: remove this function to remove debugging.
-function debugEventPrompt() {
-  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
+async function debugEventPrompt() {
+  if (!S || !['localhost', '127.0.0.1'].includes(location.hostname)) return;
   if (screenMode !== null || S.pending || S.recruiting) return;
+  if (debugDatabaseRefreshing) return;
+  await refreshDebugDatabases();
   if (!S.eventDatabase.some((event) => event?.id && event?.name)) {
     toast('イベントデータがありません', 'bad');
     return;
   }
   debugEventSelecting = true;
   renderModal();
+}
+
+async function refreshDebugDatabases() {
+  if (!S || debugDatabaseRefreshing) return false;
+  debugDatabaseRefreshing = true;
+  if (debugEventSelecting) renderModal();
+  try {
+    const [employeeDatabase, eventDatabase, projectDatabase, missionDatabase] = await Promise.all([
+      loadEmployeeDatabase(),
+      loadEventDatabase(),
+      loadProjectDatabase(),
+      loadMissionDatabase()
+    ]);
+    S.employeeDatabase = employeeDatabase;
+    S.eventDatabase = eventDatabase;
+    S.projectDatabase = projectDatabase;
+    S.missionDatabase = missionDatabase;
+    toast(`DBデータを再読み込みしました（社員${employeeDatabase.length}件 / イベント${eventDatabase.length}件 / 案件${projectDatabase.length}件 / ミッション${missionDatabase.length}件）`, 'good');
+    return true;
+  } catch (error) {
+    console.error('デバッグ画面用のDBデータを再読み込みできませんでした。', error);
+    const message = error instanceof Error ? error.message : String(error);
+    toast(`DBデータの再読み込みに失敗しました: ${message}`, 'bad');
+    return false;
+  } finally {
+    debugDatabaseRefreshing = false;
+    if (debugEventSelecting) renderModal();
+  }
 }
 
 function showDebugScreen(type) {
@@ -1966,6 +1998,9 @@ document.addEventListener('click', (ev) => {
   else if (a === 'finish-invest') {
     showPage('home', true);
     render();
+  }
+  else if (a === 'debug-refresh-databases') {
+    refreshDebugDatabases();
   }
   else if (a === 'debug-select-event') {
     debugEventSelecting = false;
