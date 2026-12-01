@@ -14,15 +14,15 @@ const DIFFICULTY = {
     goalMoneyRate: 1.1,
     goalRepRate: 1.1,
     projectNeedRate: 1.2,
-    midUnlockSkill: 30,
-    highUnlockSkill: 50
+    midUnlockSkill: 40,
+    highUnlockSkill: 60
   },
   expert: {
     startMoneyRate: 0.8,
     goalMoneyRate: 1.25,
     goalRepRate: 1.25,
     projectNeedRate: 1.5,
-    midUnlockSkill: 50,
+    midUnlockSkill: 60,
     highUnlockSkill: 80
   }
 };
