@@ -1284,7 +1284,7 @@ function renderTrack() {
 function updateLive() {
   $('h-money').textContent = yen(S.money);
   $('h-money').className = S.money < monthlyCost() * 1.5 ? 'neg' : '';
-  $('h-cost').textContent = `(月の支出 ${yen(monthlyCost())})`;
+  $('h-cost').textContent = `▼ 月 ${yen(monthlyCost())}`;
   $('h-rep').textContent = S.rep;
   $('h-staff').textContent = `${S.employees.length}/${levelInfo().slots}人`;
   $('h-level').textContent = `会社レベル${S.level}`;
