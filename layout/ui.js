@@ -68,14 +68,18 @@ const requirementProgressText = (job, employees) => requirementSkills(job)
     employees, skill)}/${getProjectNeed(
       Number(job.requirements?.[skill]) || 0,S.difficulty)}`)
   .join(' / ');
-const unlockSkillText = (job) => {
-  if (job.difficulty <= 1) {
-    return '';
-  }
-  const required =
-    job.difficulty === 2
-      ? getMidUnlockSkill(S.difficulty)
-      : getHighUnlockSkill(S.difficulty);
+  const unlockSkillText = (job) => {
+    // 小規模案件は表示しない
+    if (job.difficulty <= 1) {
+      return '';
+    }
+    let required = 0;
+    if (job.difficulty === 2) {
+      required = getMidUnlockSkill(S.difficulty);
+    }
+    if (job.difficulty >= 3) {
+      required = getHighUnlockSkill(S.difficulty);
+    }
   const skills = [
     { label: '設計', value: getSpecialtySkill('design') },
     { label: '開発', value: getSpecialtySkill('dev') },
