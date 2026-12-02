@@ -1270,23 +1270,18 @@ function renderInvestEvent() {
           </div>`;
       }
       if (k === 'trainingProgram') {
+        const selected =
+          S.trainingSupportChoices.length;
+        const cost =
+          (selected + 1) * 20;
         const disabled =
-          S.trainingProgramCount >= inv.maxCount;
+          selected >= 3;
         const btn = disabled
-          ? '<span class="small">利用不可</span>'
-          : `<button class="act" data-act="training-program">研修する</button>`;
-        return `<div class="card job">
-          <div class="row">
-            <div>
-              <strong>${inv.name}</strong>
-            </div>
-            ${btn}
-          </div>
+          ? '<span class="small">全取得済み</span>'
+          : `<button class="act" data-act="training-program">契約する 評判${cost}</button>`;
+        return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${btn}</div>
           <div class="small">${inv.help}</div>
-          <div class="small muted">
-            ${inv.now(S.trainingProgramCount)}
-          </div>
-        </div>`;
+          <div class="small muted">${inv.now(S.trainingSupportChoices)}</div></div>`;
       }
     const lv = S.invest[k];
     const max = inv.costs.length;
@@ -1642,26 +1637,37 @@ function renderModal() {
     return;
   }
   if (S.trainingSelecting) {
+    const choices = [
+      {key: 'probability',name: '強化成功率向上'},
+      {key: 'cost',name: '強化費用削減'},
+      {key: 'growth',name: '能力上昇量増加'}
+    ];
+    const available =
+      choices.filter(
+        (c) =>
+          !S.trainingSupportChoices.includes(
+            c.key
+          )
+      );
+    const cost =
+      (S.trainingSupportChoices.length + 1) * 20;
     body.innerHTML = `
       <div class="modal-head">
-        <span class="badge badge-low">特別研修プログラム</span>
+        <span class="badge badge-low">
+          社員強化支援プログラム
+        </span>
       </div>
-      <h3>研修規模選択</h3>
+      <h3>支援内容選択</h3>
       <p class="small muted">
-        評判を消費して社員全員の経験値を向上させます。
+        評判${cost}を消費して支援を受けます。
       </p>
       <div class="choices">
-        <button class="choice" data-act="training-level" data-level="1">
-          小規模研修（評判20）
-        </button>
-        <button class="choice" data-act="training-level" data-level="2">
-          中規模研修（評判40）
-        </button>
-        <button class="choice" data-act="training-level" data-level="3">
-          大規模研修（評判60）
-        </button>
+        ${available.map(
+          (c) =>
+            `<button class="choice" data-act="training-support" data-key="${c.key}">${c.name}</button>`
+        ).join('')}
       </div>
-      <button class="btn-small" data-act="cancel-training">
+      <button class="btn-small" data-act="cancel-training-support">
         キャンセル
       </button>
     `;
@@ -2308,34 +2314,22 @@ document.addEventListener('click', (ev) => {
     return;
   }
   else if (a === 'training-program') {
+    if (
+      S.trainingSupportChoices.length >= 3
+    ) {
+      toast(
+        '全て習得済みです',
+        'bad'
+      );
+      return;
+    }
     S.trainingSelecting = true;
     renderModal();
     return;
   }
-  else if (a === 'cancel-training') {
+  else if (a === 'cancel-training-support') {
     S.trainingSelecting = false;
     $('modal').classList.add('hidden');
-    return;
-  }
-  else if (a === 'training-level') {
-    const level = Number(el.dataset.level);
-    const cost = level * 20;
-    if (S.rep < cost) {
-      toast('評判が足りません', 'bad');
-      return;
-    }
-    S.rep -= cost;
-    S.employees.forEach((emp) => {
-      emp.exp += level;
-    });
-    S.trainingProgramCount += 1;
-    S.trainingSelecting = false;
-    $('modal').classList.add('hidden');
-    toast(
-      `全社員の経験値が${level}上昇しました`,
-      'good'
-    );
-    render();
     return;
   }
 });
