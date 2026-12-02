@@ -1719,7 +1719,7 @@ function showTitle() {
   screenMode = 'title';
   showPage('town', true);   // タイトル画面の裏では、下のメニューや「会社の歩み」を出さない
   const g = CONFIG.goals;
-  $('screen-body').innerHTML = `<h1 class="big-title end-title">IT会社経営シミュレーター（仮）</h1>
+  $('screen-body').innerHTML = `<h1 class="big-title end-title">IT会社経営シミュレーター</h1>
     <p>設立したばかりのIT会社の社長として、5年間で会社を成長させましょう。</p>
     <div class="panel"><div class="panel-title">会社名</div><input id="company-name" type="text" maxlength="10" value="${esc(companyName)}" placeholder="会社名を入力（10文字まで）" style="width:100%;padding:8px;font:inherit;border:2px solid #2e504a;box-sizing:border-box"></div>
     <div class="panel">
