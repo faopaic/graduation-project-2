@@ -199,7 +199,7 @@ function newGame(
   projectDatabase,
   missionDatabase,
   companyName,
-  selectedDifficulty
+  selectedDifficulty,
 ) {
   const difficulty = selectedDifficulty || S?.difficulty || 'normal';
   S = {
@@ -218,6 +218,8 @@ function newGame(
     trainingProgramCount: 0,
     trainingSelecting: false,
     difficulty,
+    trainingSupportChoices: [],
+    trainingSelecting: false,
     employees: [], jobs: [], offers: [], candidates: [],
     invest: { backup: 0, security: 0, qa: 0,recruitContract: 0 },
     lastEquipmentUpdate: 0,
@@ -1260,7 +1262,7 @@ function buildDatabaseEvent(event, job, resignationEmployee, incidentEmployee) {
     id: `database-event-${event.id}`,
     badge: event.type === 'incident' ? 'インシデント' : '会社イベント',
     title: event.name,
-    body: `${event.description}${event.triggerCondition ? `（発生条件: ${event.triggerCondition}）` : ''}${resignationDetails}`,
+    body: `${event.description}${resignationDetails}`,
     targets,
     choices: choices.map((choice) => ({
       label: choice.label,
