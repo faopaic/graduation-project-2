@@ -142,10 +142,11 @@ const INVEST = {
     }
   },
   trainingProgram: {
-    name: '特別研修プログラム',
-    repCost: 20,
-    maxCount: 5,
-    help: '外部講師を招き、社員全員の経験値を上昇させる。',
-    now: (used) => `利用済み ${used}/5回`
+    name: '社員強化支援プログラム',
+    help: '評判を消費して社員強化支援を受ける。',
+    now: (selected) =>
+      selected.length === 0
+        ? '未契約'
+        : `取得済み ${selected.length}/3`
   }
 };

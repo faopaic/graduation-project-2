@@ -199,7 +199,7 @@ function newGame(
   projectDatabase,
   missionDatabase,
   companyName,
-  selectedDifficulty
+  selectedDifficulty,
 ) {
   const difficulty = selectedDifficulty || S?.difficulty || 'normal';
   S = {
@@ -218,6 +218,8 @@ function newGame(
     trainingProgramCount: 0,
     trainingSelecting: false,
     difficulty,
+    trainingSupportChoices: [],
+    trainingSelecting: false,
     employees: [], jobs: [], offers: [], candidates: [],
     invest: { backup: 0, security: 0, qa: 0,recruitContract: 0 },
     lastEquipmentUpdate: 0,
