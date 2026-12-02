@@ -1448,7 +1448,32 @@ function renderModal() {
       </ol>
       <p class="small muted">現在：会社レベル${S.level}／低の成功 ${S.lowDifficultySuccesses}/5件／中の成功 ${S.mediumDifficultySuccesses}/3件</p>
       <p class="small muted">必要能力値の達成状況は、緑が達成、赤が未達です。</p>
-      <button class="btn-main" data-act="close-jobs-help">閉じる</button>`;
+      <div class="help-modal-footer">
+        <button class="btn-main" data-act="close-jobs-help">閉じる</button>
+        <svg class="help-modal-art project-help-art" viewBox="0 0 96 72" role="img" aria-label="進行計画とチェックリストが描かれたプロジェクト資料のドット絵">
+          <rect x="12" y="63" width="72" height="3" fill="var(--ink)"/>
+          <rect x="18" y="20" width="52" height="40" fill="var(--ink)"/>
+          <rect x="22" y="24" width="44" height="32" fill="var(--sky)"/>
+          <rect x="24" y="15" width="20" height="9" fill="var(--ink)"/>
+          <rect x="28" y="18" width="12" height="6" fill="var(--sky)"/>
+          <rect x="31" y="9" width="44" height="51" fill="var(--ink)"/>
+          <rect x="35" y="13" width="36" height="43" fill="var(--paper)"/>
+          <rect x="46" y="7" width="14" height="7" fill="var(--ink)"/>
+          <rect x="49" y="9" width="8" height="3" fill="var(--hl)"/>
+          <rect x="39" y="18" width="8" height="7" fill="var(--main)"/>
+          <rect x="51" y="19" width="15" height="2" fill="var(--ink)"/>
+          <rect x="51" y="23" width="11" height="2" fill="var(--muted)"/>
+          <rect x="39" y="29" width="27" height="2" fill="var(--ink)"/>
+          <rect x="39" y="34" width="5" height="5" fill="var(--main)"/>
+          <rect x="40" y="36" width="2" height="1" fill="var(--ink)"/>
+          <rect x="42" y="37" width="1" height="1" fill="var(--ink)"/>
+          <rect x="48" y="35" width="18" height="2" fill="var(--muted)"/>
+          <rect x="39" y="42" width="5" height="5" fill="var(--hl)"/>
+          <rect x="48" y="43" width="15" height="2" fill="var(--muted)"/>
+          <rect x="39" y="50" width="5" height="5" fill="var(--sky)"/>
+          <rect x="48" y="51" width="18" height="2" fill="var(--muted)"/>
+        </svg>
+      </div>`;
     return;
   }
   if (showEmployeeHelp) {
@@ -1460,7 +1485,14 @@ function renderModal() {
         <li>士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</li>
         <li>解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</li>
       </ol>
-      <button class="btn-main" data-act="close-employee-help">閉じる</button>`;
+      <div class="help-modal-footer">
+        <button class="btn-main" data-act="close-employee-help">閉じる</button>
+        <div class="help-modal-art employee-help-art">
+          <div class="employee-group-member employee-group-small">${avatar('test', '小さな社員のドット絵')}</div>
+          <div class="employee-group-member employee-group-medium">${avatar('dev', '中くらいの社員のドット絵')}</div>
+          <div class="employee-group-member employee-group-large">${avatar('design', '社員のドット絵')}</div>
+        </div>
+      </div>`;
     return;
   }
   if (showEmployeeFire) {

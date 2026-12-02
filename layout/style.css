@@ -579,6 +579,92 @@ button[data-key]::after {
 
 .modal .chips { margin: 4px 0 8px; }
 
+.help-modal-footer {
+  display: flex;
+  min-height: 88px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.help-modal-art {
+  display: block;
+  width: 120px;
+  height: 90px;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+
+.project-help-art {
+  width: 140px;
+  height: 105px;
+  margin-right: 10px;
+}
+
+.employee-help-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 200px;
+}
+
+.employee-group-member {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+}
+
+.employee-group-small .px {
+  width: 44px;
+  height: 44px;
+}
+
+.employee-group-medium .px {
+  width: 60px;
+  height: 60px;
+}
+
+.employee-group-large .px {
+  width: 80px;
+  height: 80px;
+}
+
+@media (max-width: 420px) {
+  .help-modal-art {
+    width: 88px;
+    height: 66px;
+  }
+
+  .project-help-art {
+    width: 100px;
+    height: 75px;
+    margin-right: 8px;
+  }
+
+  .employee-help-art {
+    width: 136px;
+    gap: 2px;
+  }
+
+  .employee-group-small .px {
+    width: 28px;
+    height: 28px;
+  }
+
+  .employee-group-medium .px {
+    width: 40px;
+    height: 40px;
+  }
+
+  .employee-group-large .px {
+    width: 56px;
+    height: 56px;
+  }
+}
+
 .choice {
   display: block;
   width: 100%;
