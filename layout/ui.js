@@ -419,7 +419,13 @@ function bgKoinobori() {
 }
 const bgPumpkins = () => [[60, 79, 1.1], [132, 79, 1.1], [14, 80, .9], [186, 80, .9]].map(([x, y, k]) => lwJack(x, y, 6 * k, 4 * k, '#f08a2a')).join('');
 const bgMoon = () => bgRect(148, 6, 16, 16, '#ffd98a') + bgRect(151, 10, 3, 3, '#f0c070') + bgRect(157, 15, 4, 4, '#f0c070');
-const bgStars = () => Array.from({ length: 16 }, (_, i) => bgRect(4 + bgRnd(i + 5) * 190, 2 + bgRnd(i + 40) * 26, 1, 1, '#fff')).join('');
+// 星: 十字の星(ゆっくりきらきら)と小さな点を、まばらに。few = true の月は、7月より少なめ
+function bgStars(few) {
+  const big = few ? [[48, 10], [180, 18]] : [[48, 10], [76, 15], [118, 6], [180, 18]];
+  const dots = few ? [[14, 22], [104, 12], [192, 28]] : [[14, 22], [62, 4], [104, 12], [134, 26], [172, 6], [192, 28], [34, 28]];
+  const plus = ([x, y], i) => `<g class="lw-tw" style="--d:${-i * .5}s">` + bgRect(x, y, 1, 1, '#fff6c8') + bgRect(x - 1, y, 1, 1, '#cfd8ff') + bgRect(x + 1, y, 1, 1, '#cfd8ff') + bgRect(x, y - 1, 1, 1, '#cfd8ff') + bgRect(x, y + 1, 1, 1, '#cfd8ff') + '</g>';
+  return big.map(plus).join('') + dots.map(([x, y]) => bgRect(x, y, 1, 1, '#fff6c8')).join('');
+}
 const bgGhost = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="bg-ghost" opacity=".92">`
   + bgRect(1, 0, 5, 1.4, '#fff') + bgRect(0, 1.4, 7, 5, '#fff') + bgRect(0, 6.4, 1.8, 1.2, '#fff') + bgRect(2.6, 6.4, 1.8, 1.2, '#fff') + bgRect(5.2, 6.4, 1.8, 1.2, '#fff')
   + bgRect(1.6, 2.4, 1.1, 1.6, '#2a1b3d') + bgRect(4.2, 2.4, 1.1, 1.6, '#2a1b3d') + bgRect(2.8, 4.6, 1.4, 1, '#2a1b3d') + `</g></g>`;
@@ -726,10 +732,10 @@ const MONTH_DECOR = {
   3: { fore: () => bgEggs() + bgBunny(55.5, 77) + bgBunny(156.5, 77) },
   4: { behind: bgKoinobori },
   5: { cloud: '#9aa4b2', fore: bgHydrangea, front: bgRain },
-  6: { pre: () => bgMoonSmall() + bgStars() + bgMilkyWay(), night: true, behind: bgTanabata },
-  7: { pre: () => bgMoonSmall() + bgStars(), sky: bgFireworks, fore: bgSunflowers, front: bgLanterns },
-  8: { pre: () => bgBigMoon() + bgStars(), cloud: '#c9bde0', night: true, fore: bgMoonViewing },
-  9: { pre: () => bgMoon() + bgStars(), cloud: '#d7c3ea', sky: () => bgBats() + bgGhost(160, 38, 1.2) + bgGhost(22, 46, .9), fore: bgPumpkins },
+  6: { pre: () => bgMoonSmall() + bgStars(), night: true, behind: bgTanabata },
+  7: { pre: () => bgMoonSmall() + bgStars(true), sky: bgFireworks, fore: bgSunflowers, front: bgLanterns },
+  8: { pre: () => bgBigMoon() + bgStars(true), cloud: '#c9bde0', night: true, fore: bgMoonViewing },
+  9: { pre: () => bgMoon() + bgStars(true), cloud: '#d7c3ea', sky: () => bgBats() + bgGhost(160, 38, 1.2) + bgGhost(22, 46, .9), fore: bgPumpkins },
   10: { fore: bgLeaves },
   11: { sky: bgSleigh, behind: bgXmasTree, front: bgRoofLights }
 };
