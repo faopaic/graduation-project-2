@@ -154,7 +154,22 @@ function showPage(name, force = false) {
   document.querySelector('.bottom-nav').classList.toggle('hidden', name === 'town');
   $('timeline-container').classList.toggle('hidden', name === 'town');   // 街の画面では「会社の歩み」を隠す
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('active', b.dataset.go === name));
+  currentPage = name;
+  fitTownHeight();
 }
+
+// 街の画面は下のメニューがないので、枠の下の余白が上と同じ細さになるまで枠を伸ばす
+let currentPage = 'town';
+function fitTownHeight() {
+  const pc = $('page-container');
+  pc.style.overflowY = currentPage === 'town' && window.innerWidth > 700 ? 'hidden' : '';   // 街の画面はスクロールさせない
+  if (currentPage !== 'town' || window.innerWidth <= 700) { pc.style.height = ''; return; }
+  pc.style.height = '';
+  const top = pc.getBoundingClientRect().top + window.scrollY;
+  const gap = parseFloat(getComputedStyle(document.body).paddingTop) || 24;   // 上の余白と同じ
+  pc.style.height = Math.max(300, window.innerHeight - top - gap - 3) + 'px';  // 3 = 枠線
+}
+window.addEventListener('resize', fitTownHeight);
 
 function toast(text, kind) {
   const el = document.createElement('div');
@@ -613,7 +628,7 @@ function lwTsuki(x) {
         pl += cell(tx + v * (0.15 + Math.cos(th)) * t * 0.85, ty - v * Math.sin(th) * t * 1.7 + 1.15 * v * t * t, k === 0 ? GD : k > steps - 3 ? LW : (Math.floor(k / 2) + b) % 2 ? L : G);
       }
     }
-    return st + lwSw(pl, 3, 3.4, i * 1.1, '0% 100%');
+    return st + pl;   // 稲(ススキ)は動かさない
   };
   const blade = (bx, h, dir, c1, c2) => {              // 葉(根もとから斜めにのびる)
     let o = '';
@@ -759,7 +774,8 @@ function townScene() {
     </g>`;
   }).join('');
   const decor = theme.n ? Array.from({ length: theme.n }, (_, i) => `<rect x="${(i * 37) % 200}" y="${(i * 53) % 70}" width="${theme.sz}" height="${theme.sz}" fill="${theme.deco[i % theme.deco.length]}"/>`).join('') : '';
-  return `<svg class="town-scene" viewBox="0 0 200 124" role="img" aria-label="会社のある街"><style>${BG_ANIM_CSS}</style>
+  // 画面の高さに合わせて街の絵を小さくし、下の「いまの会社」までスクロールなしで見えるようにする
+  return `<svg class="town-scene" style="width:min(100%, max(320px, calc((100vh - 400px) * 200 / 124))); margin:0 auto" viewBox="0 0 200 124" role="img" aria-label="会社のある街"><style>${BG_ANIM_CSS}</style>
     <rect width="200" height="72" fill="${theme.sky}"/><rect y="40" width="200" height="32" fill="${theme.band}"/><rect x="150" y="8" width="12" height="12" fill="#fff3b0"/>
     ${backdrop.back}
     <rect y="72" width="200" height="52" fill="${theme.grass}"/><rect y="72" width="200" height="1.5" fill="#2e504a"/><rect y="85" width="200" height="24" fill="#d5d5d5"/>
@@ -1785,6 +1801,7 @@ function showTitle() {
 
 function showGameIntro() {
   screenMode = 'intro';
+  showPage('town', true);   // 説明画面の裏では、「会社の歩み」や下のメニューを出さない
   $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明</h1>
     <ol class="steps">
       <li>発生した障害への対応を決める</li>
