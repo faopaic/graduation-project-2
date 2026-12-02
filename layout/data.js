@@ -145,7 +145,7 @@ const INVEST = {
     name: '特別研修プログラム',
     repCost: 20,
     maxCount: 5,
-    help: '外部講師を招き、社員全員の経験値を上昇させる。',
+    help: '外部講師を招き、会社経験値を上昇させる。',
     now: (used) => `利用済み ${used}/5回`
   }
 };

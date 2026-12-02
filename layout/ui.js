@@ -1005,9 +1005,11 @@ function levelPanel() {
     const current = levelInfo();
     return `    <div class="panel"><div class="panel-title">会社レベル${current.lv}</div><div class="small">社員枠は${current.slots}人、同時に受注できる案件は${current.jobs}件です。</div></div>`;
   }
+  const successMet = S.successes >= next.needSuccess;
+  const experienceMet = S.experience >= next.needExp;
   return `<div class="panel"><div class="panel-title">会社レベル${next.lv}までの条件</div>
-    <div class="goal-row"><span>案件成功</span><span>${S.successes} / ${next.needSuccess}</span></div>${seg(S.successes, next.needSuccess, next.needSuccess)}
-    <div class="goal-row"><span>経験値</span><span>${S.experience} / ${next.needExp}</span></div>${seg(S.experience, next.needExp, 10)}</div>`;
+    <div class="goal-row ${successMet ? 'met' : 'not-met'}"><span>案件成功${successMet ? '（達成）' : '（未達成）'}</span><span>${S.successes} / ${next.needSuccess}</span></div>${seg(S.successes, next.needSuccess, next.needSuccess)}
+    <div class="goal-row ${experienceMet ? 'met' : 'not-met'}"><span>会社経験値${experienceMet ? '（達成）' : '（未達成）'}</span><span>${S.experience} / ${next.needExp}</span></div>${seg(S.experience, next.needExp, 10)}</div>`;
 }
 
 function goalPanel() {
@@ -1023,27 +1025,28 @@ function isMissionTierUnlocked(tier) {
   if (index <= 0) return index === 0;
   return MISSIONS
     .filter((mission) => mission.tier === tierNames[index - 1])
-    .every((mission) => mission.met(S));
+    .every((mission) => mission.met(S) || S.debugMissions?.[mission.id]);
 }
 
 function missionPanel() {
   const tierNames = ['初級', '中級', '上級'];
   const tiers = tierNames.filter((tier, index) =>
-    !MISSIONS.filter((mission) => mission.tier === tier).every((mission) => mission.met(S))
+    !MISSIONS.filter((mission) => mission.tier === tier)
+      .every((mission) => mission.met(S) || S.debugMissions?.[mission.id])
       && isMissionTierUnlocked(tier)
   );
   const challengeMissions = MISSIONS.filter((mission) => mission.tier === 'チャレンジ');
   let lists = tiers.map((tier) => {
     const missions = MISSIONS.filter((mission) => mission.tier === tier);
     return `<li class="mission-tier"><div class="mission-tier-title">${tier}</div><ul>${missions.map((mission) => {
-      const done = mission.met(S);
+      const done = mission.met(S) || S.debugMissions?.[mission.id];
       return `<li class="${done ? 'done' : ''}">${mission.label}<span class="mission-exp">${mission.rewardType === 'money' ? `+${yen(mission.rewardAmount)}` : 
         mission.rewardType === 'reputation' ? `+${mission.rewardAmount}評判` : `+${mission.rewardAmount}EXP`}</span></li>`;
     }).join('')}</ul></li>`;
   }).join('');
   if (challengeMissions.length) {
     lists += `<li class="mission-tier">チャレンジ<ul>${challengeMissions.map((mission) => {
-      const done = mission.met(S);
+      const done = mission.met(S) || S.debugMissions?.[mission.id];
       return `<li class="${done ? 'done' : ''}">${mission.label}<span class="mission-exp">${mission.rewardType === 'money' ? `+${yen(mission.rewardAmount)}` :
         mission.rewardType === 'reputation' ? `+${mission.rewardAmount}評判` : `+${mission.rewardAmount}EXP`}</span></li>`;
     }).join('')}</ul></li>`;
@@ -1444,6 +1447,12 @@ function renderModal() {
     const investFields = ['backup', 'security', 'qa'].map((key) =>
       `<label class="debug-field">${esc(INVEST[key].name)}<input type="number" data-debug="invest.${key}" min="0" max="${INVEST[key].costs.length}" value="${S.invest[key]}"></label>`
     ).join('');
+    const missionFields = MISSIONS.map((mission) =>
+      `<label class="debug-field">
+        <input type="checkbox" data-debug-mission="${esc(mission.id)}" ${S.debugMissions?.[mission.id] ? 'checked' : ''}>
+        ${esc(mission.label)}
+      </label>`
+    ).join('');
     const employeeFields = S.employees.map((employee) => {
       const stats = Object.keys(DEFAULT_EMPLOYEE_STATS).map((key) =>
         `<label class="debug-field">${esc(EMPLOYEE_STAT_LABELS[key])}<input type="number" data-debug="employee.${employee.id}.stats.${key}" min="0" max="100" value="${Number(employee.stats[key]) || 0}"></label>`
@@ -1479,7 +1488,7 @@ function renderModal() {
         <label class="debug-field">資金<input type="number" data-debug="money" value="${S.money}"></label>
         <label class="debug-field">評判<input type="number" data-debug="rep" min="0" max="100" value="${S.rep}"></label>
         <label class="debug-field">会社レベル<input type="number" data-debug="level" min="1" max="${LEVELS.length}" value="${S.level}"></label>
-        <label class="debug-field">経験値<input type="number" data-debug="experience" min="0" value="${S.experience}"></label>
+        <label class="debug-field">会社経験値<input type="number" data-debug="experience" min="0" value="${S.experience}"></label>
         <label class="debug-field">社員数を指定<input type="number" data-debug="employeesCount" min="0" value="${S.employees.length}"></label>
         <label class="debug-field">完成案件数<input type="number" data-debug="done" min="0" value="${S.done}"></label>
         <label class="debug-field">成功案件数<input type="number" data-debug="successes" min="0" value="${S.successes}"></label>
@@ -1494,6 +1503,8 @@ function renderModal() {
         <label class="debug-field">再生速度<input type="number" data-debug="speedIdx" min="0" max="${CONFIG.speeds.length - 1}" value="${S.speedIdx}"></label>
         ${investFields}
       </div>
+      <h3>ミッション達成</h3>
+      <div class="debug-grid">${missionFields}</div>
       <button class="btn-main" data-act="apply-debug-state">パラメータを適用</button>
       <h3>画面を表示</h3>
       <div class="debug-grid">
@@ -1565,17 +1576,17 @@ function renderModal() {
       </div>
       <h3>研修規模選択</h3>
       <p class="small muted">
-        評判を消費して社員全員の経験値を向上させます。
+        評判を消費して会社経験値を上昇させます。
       </p>
       <div class="choices">
         <button class="choice" data-act="training-level" data-level="1">
-          小規模研修（評判20）
+          小規模研修（会社経験値+5・評判20）
         </button>
         <button class="choice" data-act="training-level" data-level="2">
-          中規模研修（評判40）
+          中規模研修（会社経験値+10・評判40）
         </button>
         <button class="choice" data-act="training-level" data-level="3">
-          大規模研修（評判60）
+          大規模研修（会社経験値+15・評判60）
         </button>
       </div>
       <button class="btn-small" data-act="cancel-training">
@@ -1663,15 +1674,49 @@ function showTitle() {
 
 function showGameIntro() {
   screenMode = 'intro';
-  $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明</h1>
+  $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明（基本ルール）</h1>
     <ol class="steps">
-      <li>発生した障害への対応を決める</li>
-      <li>社員を割り当て、「再生」で時間を進める</li>
-      <li>「案件」から案件を受注する</li>
-      <li>資金に余裕ができたら、「採用」と「投資」で会社を強化する</li>
+      <li>「案件タブ」から案件を確認し、必要スキルを確認して受注する</li>
+      <li>受注した案件に社員を割り当て、「再生ボタン」で時間を進めて案件を成功させる</li>
+      <li>障害が発生したら、その場で対応を選ぶ</li>
+      <li>資金や評判を使って「採用」や「投資」をして会社を育成する</li>
     </ol>
-    <p class="small muted">資金が0円を下回るとゲームオーバーになります。障害への対応によって、評判や資金が変わります。</p>
-    <button class="btn-main" data-act="show-settings" ${debugPreviewMode ? 'disabled' : ''}>次へ</button>`;
+    <div class="panel">
+      <div class="panel-title">ゲームの目的</div>
+      <p>5年以内に資金、評判、大規模案件の成功をすべて達成</p>
+      <p class="small muted">資金が0円未満になるか、5年以内に目標を達成できないとゲームオーバーです。</p>
+    </div>
+    <div class="row">
+      <button class="btn-sub" data-act="show-detailed-rules">詳細説明を見る</button>
+      <button class="btn-main" data-act="show-settings" ${debugPreviewMode ? 'disabled' : ''}>次へ</button>
+    </div>`;
+  $('screen').classList.remove('hidden');
+  $('modal').classList.add('hidden');
+}
+
+function showDetailedRules() {
+  screenMode = 'details';
+  $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明（詳細）</h1>
+    <div class="panel">
+      <div class="panel-title">案件と納期</div>
+      <p>案件に社員を割り当て、納期までに完成させる。必要能力値を満たした社員を担当させると品質が上がり、納期遅れは報酬や品質、評判が減ります。</p>
+    </div>
+    <div class="panel">
+      <div class="panel-title">障害への対応</div>
+      <p>インシデントの選択で資金、評判、士気、案件進行が変わる。</p>
+    </div>
+    <div class="panel">
+      <div class="panel-title">経費と社員の士気</div>
+      <p>毎月、運営費と給与がかかります。納期遅れや忙しさで士気が下がると退職することがあります。</p>
+    </div>
+    <div class="panel">
+      <div class="panel-title">成長とクリア</div>
+      <p>採用・投資・研修で会社を強化します。資金、評判、大規模案件の成功をすべて達成するとクリア。</p>
+    </div>
+    <div class="row">
+      <button class="btn-sub" data-act="back-to-intro">基本ルールへ戻る</button>
+      <button class="btn-main" data-act="show-settings" ${debugPreviewMode ? 'disabled' : ''}>次へ</button>
+    </div>`;
   $('screen').classList.remove('hidden');
   $('modal').classList.add('hidden');
 }
@@ -1813,7 +1858,7 @@ function showDebugScreen(type) {
         '品質: 85点(良い)',
         '報酬: ¥2,000,000',
         '評判: +16',
-        '案件成功: 経験値 +30'
+        '案件成功: 会社経験値 +30'
       ],
       choices: [{ label: 'OK', tag: 'other', apply() { return ''; } }]
     };
@@ -1891,6 +1936,10 @@ document.addEventListener('click', (ev) => {
   }
   if (a === 'show-settings') {
     showTitle();
+    return;
+  }
+  if (a === 'show-detailed-rules') {
+    showDetailedRules();
     return;
   }
   if (a === 'back-to-intro') {
@@ -2034,10 +2083,12 @@ document.addEventListener('click', (ev) => {
     showDebugScreen(el.dataset.screen);
   }
   else if (a === 'apply-debug-state') {
+    let debugLevelChanged = false;
     document.querySelectorAll('[data-debug]').forEach((input) => {
       const path = input.dataset.debug;
       const value = Number(input.value);
       if (!path || !Number.isFinite(value)) return;
+      if (path === 'level') debugLevelChanged = true;
       if (path.includes('.')) {
         const parts = path.split('.');
         if (parts[0] === 'invest') {
@@ -2088,6 +2139,25 @@ document.addEventListener('click', (ev) => {
         else S[path] = Math.max(0, Math.floor(value));
       }
     });
+    document.querySelectorAll('[data-debug-mission]').forEach((checkbox) => {
+      const missionId = checkbox.dataset.debugMission;
+      const mission = MISSIONS.find((item) => item.id === missionId);
+      if (!mission) return;
+      if (checkbox.checked) {
+        S.debugMissions ||= {};
+        S.debugMissions[missionId] = true;
+        if (!S.missionRewards[missionId]) {
+          S.missionRewards[missionId] = true;
+          if (mission.rewardType === 'money') S.money += mission.rewardAmount;
+          else if (mission.rewardType === 'reputation') addRep(mission.rewardAmount);
+          else S.experience += mission.rewardAmount;
+        }
+      } else if (S.debugMissions?.[missionId]) {
+        S.debugMissions[missionId] = false;
+      }
+    });
+    checkMissionRewards();
+    if (!debugLevelChanged) checkLevel();
     S.dirty = true;
     S.playing = false;
     render();
@@ -2194,14 +2264,13 @@ document.addEventListener('click', (ev) => {
       return;
     }
     S.rep -= cost;
-    S.employees.forEach((emp) => {
-      emp.exp += level;
-    });
+    S.experience += level * 5;
     S.trainingProgramCount += 1;
     S.trainingSelecting = false;
+    checkLevel();
     $('modal').classList.add('hidden');
     toast(
-      `全社員の経験値が${level}上昇しました`,
+      `会社経験値が${level * 5}上昇しました`,
       'good'
     );
     render();
