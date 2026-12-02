@@ -247,6 +247,7 @@ function newGame(
     },
     counts: { accepted: 0, hired: 0, handled: 0 },
     missionRewards: {},
+    debugMissions: {},
     nextId: 1, playing: false, speedIdx: CONFIG.defaultSpeed, missionsOpen: false, missionUnlockNotices: {},
     employeeView: 'staff', employeeFiringArmed: null,
     employeeDatabase, eventDatabase, projectDatabase, missionDatabase
@@ -377,7 +378,7 @@ function checkMissionRewards() {
       ? `資金 +${yen(reward)}`
       : mission.rewardType === 'reputation'
         ? `評判 +${reward}`
-        : `経験値 +${reward}`;
+        : `会社経験値 +${reward}`;
     log(`ミッション「${mission.label}」達成。${rewardLabel}`, 'good');
     notify(`ミッション達成: ${mission.label} (${rewardLabel})`, 'good');
   });
@@ -386,7 +387,7 @@ function checkMissionRewards() {
     const nextTier = tiers[index + 1];
     const complete = MISSIONS
       .filter((mission) => mission.tier === tier)
-      .every((mission) => mission.met(S));
+      .every((mission) => mission.met(S) || S.debugMissions?.[mission.id]);
     if (complete && !S.missionUnlockNotices[nextTier]) {
       S.missionUnlockNotices[nextTier] = true;
       notify(`${nextTier}ミッションが解放されました`, 'good');
@@ -1355,7 +1356,7 @@ function completeJob(job) {
     `品質：${q}点（${label}）${qf < 1 ? ` 報酬が${Math.round((1 - qf) * 100)}%減額` : ''}`,
     `報酬: ${yen(pay)}`,
     `評判: ${rep >= 0 ? '+' : ''}${rep}`,
-    success ? `案件成功：経験値 +${job.diff * 10}` : '成功条件を達成できませんでした'
+    success ? `案件成功：会社経験値 +${job.diff * 10}` : '成功条件を達成できませんでした'
   ];
   if (missing.length) lines.push(`スキル不足: ${missing.map((sk) => SKILLS[sk]).join('、')}の担当がいなかったため、品質が下がった`);
   if (mismatchedRequirements) lines.push(`職種不一致: 要求能力値は満たしていたが、職種が一致しないスキルが${mismatchedRequirements}件あり、品質が${mismatchedRequirements * 10}点下がった`);
@@ -1368,8 +1369,13 @@ function completeJob(job) {
 
 // ----- 会社レベル -----
 function checkLevel() {
-  const next = LEVELS[S.level];
-  if (next && S.successes >= next.needSuccess && S.experience >= next.needExp) {
+  while (true) {
+    const nextIndex = Math.min(S.level, LEVELS.length - 1);
+    const next = LEVELS[nextIndex];
+    if (!next || S.level >= LEVELS.length ||
+        S.successes < next.needSuccess ||
+        S.experience < next.needExp) break;
+
     S.experience -= next.needExp;
     S.level++;
     S.successes = 0;
