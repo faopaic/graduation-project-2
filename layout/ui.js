@@ -223,6 +223,7 @@ const BG_ANIM_CSS = `
   .bg-lane { animation: bg-lane-r var(--t) linear infinite; animation-delay: var(--delay); }
   .bg-lane-l { animation: bg-lane-l var(--t) linear infinite; animation-delay: var(--delay); }
   .bg-hop { animation: bg-hop 1.2s ease-in-out infinite; }
+  .lw-run { transform-box: fill-box; transform-origin: 50% 50%; animation: lw-run var(--t, 24s) linear infinite; animation-delay: var(--d, 0s); }
   .bg-carp { transform-box: fill-box; transform-origin: 0% 50%; animation: bg-wave 2.4s ease-in-out infinite; animation-delay: var(--delay); }
   .bg-rise { animation: bg-rise 6s ease-in-out infinite; }
   .bg-flow { transform-box: fill-box; transform-origin: 0% 50%; animation: bg-flow 2.4s ease-in-out infinite; animation-delay: var(--delay, 0s); }
@@ -231,6 +232,7 @@ const BG_ANIM_CSS = `
   .bg-ghost { animation: bg-ghost 6s ease-in-out infinite; }
   @keyframes bg-lane-r { to { transform: translateX(var(--l)); } }
   @keyframes bg-lane-l { to { transform: translateX(calc(var(--l) * -1)); } }
+  @keyframes lw-run { 0% { transform: translateX(0) scaleX(1); } 49.9% { transform: translateX(var(--w)) scaleX(1); } 50% { transform: translateX(var(--w)) scaleX(-1); } 99.9% { transform: translateX(0) scaleX(-1); } 100% { transform: translateX(0) scaleX(1); } }
   @keyframes bg-hop { 0%, 100% { transform: translateY(0); } 35%, 50% { transform: translateY(-3.5px); } 75% { transform: translateY(0); } }
   @keyframes bg-wave { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-1px); } }
   @keyframes bg-flow { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
@@ -263,7 +265,7 @@ const BG_ANIM_CSS = `
   @keyframes lw-lfy { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
   @keyframes lw-lfr { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .lw-sway, .lw-gl, .lw-tail, .lw-blink, .lw-tw, .lw-lfx, .lw-lfy, .lw-lfr { animation: none; } }
-  @media (prefers-reduced-motion: reduce) { .bg-cloud, .bg-fly, .bg-bob, .bg-wing-a, .bg-wing-b, .bg-tree, .bg-lane, .bg-lane-l, .bg-hop, .bg-carp, .bg-rise, .bg-glow, .bg-ghost, .bg-kite, .bg-strip, .bg-burst, .bg-rain, .bg-sleigh { animation: none; } }`;
+  @media (prefers-reduced-motion: reduce) { .bg-cloud, .bg-fly, .bg-bob, .bg-wing-a, .bg-wing-b, .bg-tree, .bg-lane, .bg-lane-l, .bg-hop, .lw-run, .bg-carp, .bg-rise, .bg-glow, .bg-ghost, .bg-kite, .bg-strip, .bg-burst, .bg-rain, .bg-sleigh { animation: none; } }`;
 const bgPhase = (frac, period) => -((Date.now() / 1000 + frac * period) % period).toFixed(2);   // frac = 最初の位置(0〜1)
 const bgCloud = (y, s, period, seed, color = '#fff') => `<g class="bg-cloud" style="--t:${period}s;--delay:${bgPhase(seed, period)}s">${bgRect(0, y, 22 * s, 5 * s, color)}${bgRect(4 * s, y - 3 * s, 14 * s, 4 * s, color)}</g>`;
 const bgBird = (y, period, frac, color = '#2e504a', wing = 2) => `<g class="bg-fly" style="--t:${period}s;--delay:${bgPhase(frac, period)}s"><g transform="translate(0 ${y})"><g class="bg-bob">`
@@ -545,13 +547,15 @@ const lwHead = {
   iris: (x, y, c) => bgRect(x - .6, y - 1.4, 1.4, 3.4, c) + bgRect(x - 1.8, y - .2, 3.8, 1.4, c) + bgRect(x - .4, y + 1.2, 1, 1.2, '#ffe08a')
 };
 function lwBed(x0, w, type, cols, seed) {
-  let out = bgRect(x0, 118.6, w, 2.2, '#8a6a46') + bgRect(x0, 118.6, w, .8, '#a98458');
-  for (let k = 0; k < Math.floor(w / 4); k++) out += bgRect(x0 + k * 4 + .2, 120.6, 3.4, 1.4, '#c26a4a', lwO);
+  // 花と茎を先に描き、花壇(土とレンガ)をその上にかさねる = 茎は花壇のうしろに入る
+  let out = '';
   for (let k = 0, x = x0 + 3; x < x0 + w - 2; k++, x += 4) {
     const h = 6 + ((k * 7 + seed) % 3) * 2.2, y = 118.6 - h - 1;
-    out += bgRect(x - .3, y + 2, .7, h, '#4a9a5a') + (k % 2 ? bgRect(x - 2, y + h - .5, 1.8, .9, '#4a9a5a') : bgRect(x + .5, y + h - 1.5, 1.8, .9, '#4a9a5a'))
+    out += bgRect(x - .3, y + 2, .7, h + 1.2, '#4a9a5a') + (k % 2 ? bgRect(x - 2, y + h - .5, 1.8, .9, '#4a9a5a') : bgRect(x + .5, y + h - 1.5, 1.8, .9, '#4a9a5a'))
       + lwHead[type](x, y, cols[k % cols.length]);
   }
+  out += bgRect(x0, 118.6, w, 2.2, '#8a6a46') + bgRect(x0, 118.6, w, .8, '#a98458');
+  for (let k = 0; k < Math.floor(w / 4); k++) out += bgRect(x0 + k * 4 + .2, 120.6, 3.4, 1.4, '#c26a4a', lwO);
   return out;
 }
 
@@ -589,13 +593,42 @@ const lwSun = (x, hh, i) => {
 
 // 9月: すすき(風でゆれる)
 function lwTsuki(x) {
-  let o = bgRect(x - 1, 121, 17, 1, '#6aa860');
-  for (let k = 0; k < 5; k++) {
-    const sx = x + k * 3.2, h = 13 + ((k * 5) % 4) * 3.5;
-    o += bgRect(sx, 122 - h, .6, h, '#c8a060') + bgRect(sx - 1, 122 - h - 4, 2.6, 5, '#e8d29a') + bgRect(sx - 1.8, 122 - h - 2, 1, 3, '#e8d29a') + bgRect(sx + 1.6, 122 - h - 2, 1, 3, '#e8d29a');
-  }
-  return o;
+  // ススキ: 金色の茎と、噴水みたいに広がって先がたれる穂(ドット絵)。穂だけ風でゆれる
+  const cell = (cx, cy, c) => bgRect(Math.round(cx), Math.round(cy), 1, 1, c);
+  const GD = '#b5883a', G = '#d9a441', L = '#f6e6b0', LW = '#fffbe8';
+  const stalk = (sx, h, bend, size, i) => {
+    let st = '', tx = sx, ty = 121 - h;
+    for (let j = 0; j <= h; j++) {
+      tx = sx + bend * Math.pow(j / h, 2);
+      st += cell(tx, 121 - j, j % 4 === 1 ? '#8a6a2a' : GD);
+    }
+    let pl = '';
+    const nb = 7;
+    for (let b = 0; b < nb; b++) {                      // 穂の枝: 上へ出て、外へ広がり、先がたれる
+      const th = (80 - b * (72 / (nb - 1))) * Math.PI / 180;
+      const v = size * (0.8 + 0.25 * Math.sin(Math.PI * (b + 0.5) / nb)), steps = Math.floor(v * 1.9);
+      for (let k = 0; k < steps; k++) {
+        if (k % 2 && k <= steps - 4) continue;          // ひとつおきの点々
+        const t = k / steps;
+        pl += cell(tx + v * (0.15 + Math.cos(th)) * t * 0.85, ty - v * Math.sin(th) * t * 1.7 + 1.15 * v * t * t, k === 0 ? GD : k > steps - 3 ? LW : (Math.floor(k / 2) + b) % 2 ? L : G);
+      }
+    }
+    return st + lwSw(pl, 3, 3.4, i * 1.1, '0% 100%');
+  };
+  const blade = (bx, h, dir, c1, c2) => {              // 葉(根もとから斜めにのびる)
+    let o = '';
+    for (let j = 0; j < h; j++) o += cell(bx + Math.pow(j / h, 1.5) * h * .55 * dir, 121 - j, j > h * .6 ? c2 : c1) + (j < h * .7 ? cell(bx + 1 + Math.pow(j / h, 1.5) * h * .55 * dir, 121 - j, c1) : '');
+    return o;
+  };
+  return bgRect(x - 1, 121, 21, 1, '#5a9a52')
+    + blade(x + 1, 5, -1, '#2fa04f', '#6dbf6a') + blade(x + 6, 6, 1, '#8bc34a', '#d4e157') + blade(x + 11, 5, -1, '#d4e157', '#8bc34a') + blade(x + 16, 5, 1, '#2fa04f', '#6dbf6a')
+    + stalk(x + 3, 8, -1, 5.5, 0) + stalk(x + 8, 13, -1, 7, 1) + stalk(x + 14, 7, 1, 5, 2);
 }
+
+// 下の芝生を左右にぴょんぴょん歩くウサギ(9月のお月見だけ)。うしろ向きのときは左右反転する
+const lwRun = (x, y, w, t, d, hopDur) => `<g class="lw-run" style="--w:${w}px;--t:${t}s;--d:${-d}s">`
+  + bgBunny(x, y).replace('class="bg-hop"', `class="bg-hop" style="animation-duration:${hopDur}s"`) + '</g>';
+const lwBunnies = () => lwRun(26, 115.4, 70, 26, 4, 1.1) + lwRun(118, 116.4, 60, 21, 13, 1.3);
 
 // 10月: ハロウィン
 const lwStack = (x, flip) => lwJack(x, 116.8, 7, 4.2, flip ? '#3a3a4a' : '#f08a2a') + lwJack(x + 7.6, 117, 6, 4, flip ? '#f08a2a' : '#3a3a4a') + lwJack(x + 3, 112.6, 6, 4, '#f08a2a');
@@ -650,7 +683,7 @@ const BG_LOW = {
   5: () => [10, 50, 90, 130, 170].map((x, i) => lwHyd(x, i)).join(''),
   6: () => [22, 100, 172].map((x, i) => lwTanab(x, i)).join(''),
   7: () => [10, 34, 58, 82, 106, 130, 154, 178].map((x, i) => lwSun(x, [0, 1.5, .5, 2, 0, 1.5, .5, 2][i], i)).join(''),
-  8: () => lwTsuki(22) + lwTsuki(160),
+  8: () => lwTsuki(22) + lwTsuki(160) + lwBunnies(),
   9: () => lwStack(8, false) + lwCat(30) + lwDeadT(52) + bgGhost(72, 103, 1.2) + lwTomb(84)
     + lwJack(98, 118, 6, 4.5, '#f08a2a') + lwJack(105, 119, 5, 4, '#3a3a4a') + lwJack(112, 117.5, 7, 5.5, '#f08a2a') + lwDeadT(148)
     + bgBird(100, 24, .2, '#2a1b3d', 3) + bgBird(104, 30, .55, '#2a1b3d', 3) + bgBird(98, 36, .85, '#2a1b3d', 3)
