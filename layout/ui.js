@@ -1133,9 +1133,9 @@ function missionPanel() {
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
-  $('jobs-body').innerHTML = `<h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
-    <p class="small muted legend">案件は会社レベルに応じて募集されます。難易度「低」の案件を5件成功すると「中」が、難易度「中」の案件を3件成功すると「高」が解放されます（現在：会社レベル${S.level}／低の成功 ${S.lowDifficultySuccesses}/5件／中の成功 ${S.mediumDifficultySuccesses}/3件）。</p>
-    <p class="small muted legend">案件に割り当てた社員の能力値をスキルごとに合算し、必要値を満たしているか確認できます（緑：達成／赤：未達）。異なるスキルの社員も、半分の作業力で参加します。</p>${list}`;
+  $('jobs-body').innerHTML = `<div class="row"><h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
+    <button class="help-toggle" type="button" data-act="toggle-jobs-help" aria-label="${jobsHelpOpen ? '案件の説明を閉じる' : '案件の説明を表示'}" aria-expanded="${jobsHelpOpen}" aria-controls="modal" title="案件の説明">?</button></div>
+    ${list}`;
 }
 
 function offerCard(o) {
@@ -1212,11 +1212,8 @@ function renderEmployees() {
         <div class="small">${employeeStats(e)}</div><div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
         <div class="employee-actions">${fireButton(e)}</div></div>`;
     }).join('') || '<div class="card muted">営業担当がいません。社員一覧から担当者を設定してください。</div>';
-    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
+    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
       <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
-      <p class="small muted legend">営業担当は毎月、営業力に応じた確率で案件を獲得します。案件を獲得すると、1〜3か月間は営業を休みます。</p>
-      <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
-      <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p>
       <h3>営業担当</h3><div class="employee-grid">${sales}</div>`;
     return;
   }
@@ -1227,12 +1224,9 @@ function renderEmployees() {
       <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
-  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
+  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
     <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
-    ${skillLegend()}
-    <p class="small muted legend">社員のスキルや担当案件を確認できます。営業担当は毎月、基礎30%に営業力を加味した確率で1〜3件の案件を獲得し、獲得後1〜3か月休みます。</p>
-    <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
-    <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p><div class="employee-grid">${cards}</div>`;
+    <div class="employee-grid">${cards}</div>`;
 }
 
 // ----- 採用イベント -----
