@@ -1648,7 +1648,7 @@ function renderModal() {
         <button class="choice" data-act="select-recruit-job" data-job="design">設計</button>
         <button class="choice" data-act="select-recruit-job" data-job="sales">営業</button>
         <button class="choice" data-act="select-recruit-job" data-job="security">セキュリティ</button>
-        <button class="choice" data-act="select-recruit-job" data-job="infra">インフラ・運用保守</button>
+        <button class="choice" data-act="select-recruit-job" data-job="infra">テスト</button>
       </div>
       <button class="btn-small" data-act="cancel-recruit-contract">キャンセル</button>
     `;
@@ -2412,22 +2412,15 @@ document.addEventListener('click', (ev) => {
     $('modal').classList.add('hidden');
     return;
   }
-<<<<<<< HEAD
     else if (a === 'training-support') {
     const key = el.dataset.key;
     const cost =
       (S.trainingSupportChoices.length + 1) * 20;
-=======
-  else if (a === 'training-level') {
-    const level = Number(el.dataset.level);
-    const cost = level * 20;
->>>>>>> f45df8b1baafa8b0d31187d057cc1aa2d7bc2eda
     if (S.rep < cost) {
       toast('評判が足りません', 'bad');
       return;
     }
     S.rep -= cost;
-<<<<<<< HEAD
     S.trainingSupportChoices.push(key);
     if (key === 'probability') {
       S.upgradeSuccessBonus += 15;
@@ -2441,17 +2434,6 @@ document.addEventListener('click', (ev) => {
     S.trainingSelecting = false;
     $('modal').classList.add('hidden');
     toast('支援プログラムを契約しました', 'good');
-=======
-    S.experience += level * 5;
-    S.trainingProgramCount += 1;
-    S.trainingSelecting = false;
-    checkLevel();
-    $('modal').classList.add('hidden');
-    toast(
-      `会社経験値が${level * 5}上昇しました`,
-      'good'
-    );
->>>>>>> f45df8b1baafa8b0d31187d057cc1aa2d7bc2eda
     render();
     return;
   }
