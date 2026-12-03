@@ -1550,12 +1550,17 @@ function renderModal() {
   if (showJobsHelp) {
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
       <ol class="steps">
-        <li>案件は会社レベルに応じて募集されます。</li>
-        <li>難易度「低」の案件を5件成功すると「中」が、難易度「中」の案件を3件成功すると「高」が解放されます。</li>
-        <li>案件に割り当てた社員の能力値をスキルごとに合算し、必要値を満たしているか確認できます。</li>
-        <li>異なるスキルの社員も、半分の作業力で参加します。</li>
+        <li><strong>（案件の開放について）</strong><br>
+          星2：会社レベル2かつ星1を5件の成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
+          星3：会社レベル3かつ星2を3件の成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
+        <li><strong>（社員の割り当てについて）</strong><br>
+          割り当てた社員の能力値が合算される<br>
+          職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>
+        <li><strong>（案件の完成について）</strong><br>
+          品質60点以上で完成すると成功<br>
+          納期遅れや品質不足の場合は報酬や評判が減る可能性がある</li>
       </ol>
-      <p class="small muted">現在：会社レベル${S.level}／低の成功 ${S.lowDifficultySuccesses}/5件／中の成功 ${S.mediumDifficultySuccesses}/3件</p>
+      <p class="small muted">現在：会社レベル${S.level}／星1の成功 ${S.lowDifficultySuccesses}/5件／星2の成功 ${S.mediumDifficultySuccesses}/3件</p>
       <p class="small muted">必要能力値の達成状況は、緑が達成、赤が未達です。</p>
       <div class="help-modal-footer">
         <button class="btn-main" data-act="close-jobs-help">閉じる</button>
