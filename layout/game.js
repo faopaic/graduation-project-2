@@ -199,7 +199,7 @@ function newGame(
   projectDatabase,
   missionDatabase,
   companyName,
-  selectedDifficulty
+  selectedDifficulty,
 ) {
   const difficulty = selectedDifficulty || S?.difficulty || 'normal';
   S = {
@@ -217,7 +217,12 @@ function newGame(
     recruitSelectingJob: false,
     trainingProgramCount: 0,
     trainingSelecting: false,
+    upgradeSuccessBonus: 0,
+    upgradeCostRate: 1,
+    upgradeGrowthBonus: 0,
     difficulty,
+    trainingSupportChoices: [],
+    trainingSelecting: false,
     employees: [], jobs: [], offers: [], candidates: [],
     invest: { backup: 0, security: 0, qa: 0,recruitContract: 0 },
     lastEquipmentUpdate: 0,
@@ -242,6 +247,7 @@ function newGame(
     },
     counts: { accepted: 0, hired: 0, handled: 0 },
     missionRewards: {},
+    debugMissions: {},
     nextId: 1, playing: false, speedIdx: CONFIG.defaultSpeed, missionsOpen: false, missionUnlockNotices: {},
     employeeView: 'staff', employeeFiringArmed: null,
     employeeDatabase, eventDatabase, projectDatabase, missionDatabase
@@ -372,7 +378,7 @@ function checkMissionRewards() {
       ? `資金 +${yen(reward)}`
       : mission.rewardType === 'reputation'
         ? `評判 +${reward}`
-        : `経験値 +${reward}`;
+        : `会社経験値 +${reward}`;
     log(`ミッション「${mission.label}」達成。${rewardLabel}`, 'good');
     notify(`ミッション達成: ${mission.label} (${rewardLabel})`, 'good');
   });
@@ -381,7 +387,7 @@ function checkMissionRewards() {
     const nextTier = tiers[index + 1];
     const complete = MISSIONS
       .filter((mission) => mission.tier === tier)
-      .every((mission) => mission.met(S));
+      .every((mission) => mission.met(S) || S.debugMissions?.[mission.id]);
     if (complete && !S.missionUnlockNotices[nextTier]) {
       S.missionUnlockNotices[nextTier] = true;
       notify(`${nextTier}ミッションが解放されました`, 'good');
@@ -646,17 +652,20 @@ function strengthenEmployee(id) {
   if (!statKey) return { ok: false, msg: 'この社員の得意ステータスが設定されていない' };
   const currentStat = e.stats[statKey];
   if (currentStat >= 100) return { ok: false, msg: 'この社員の得意ステータスは最大になっている' };
-  const cost = EMPLOYEE_STAT_UPGRADE_COST;
+  const cost = Math.floor(EMPLOYEE_STAT_UPGRADE_COST * S.upgradeCostRate);
   if (S.money < cost) return { ok: false, msg: `資金が足りない(${yen(cost)}必要)` };
   S.money -= cost;
-  const chance = employeeUpgradeChance(currentStat);
+  const chance =
+  Math.min(
+    1,employeeUpgradeChance(currentStat) + (S.upgradeSuccessBonus / 100));
   if (rand() >= chance) {
     log(`${e.name}の強化に失敗した`, 'bad');
     S.dirty = true;
     return { ok: false, msg: `${e.name}の強化に失敗した(成功率${Math.round(chance * 100)}%)` };
   }
   const beforeStat = statKey ? e.stats[statKey] : null;
-  if (statKey) e.stats[statKey] = clamp(e.stats[statKey] + EMPLOYEE_STAT_UPGRADE_AMOUNT, 0, 100);
+  if (statKey) e.stats[statKey] = clamp(e.stats[statKey] + EMPLOYEE_STAT_UPGRADE_AMOUNT +
+    S.upgradeGrowthBonus, 0, 100);
   const statMessage = statKey ? `、${EMPLOYEE_STAT_LABELS[statKey]} ${beforeStat}→${e.stats[statKey]}` : '';
   const otherMessages = Object.keys(e.stats)
     .filter((key) => key !== statKey && rand() < EMPLOYEE_OTHER_STAT_UPGRADE_CHANCE)
@@ -1347,7 +1356,7 @@ function completeJob(job) {
     `品質：${q}点（${label}）${qf < 1 ? ` 報酬が${Math.round((1 - qf) * 100)}%減額` : ''}`,
     `報酬: ${yen(pay)}`,
     `評判: ${rep >= 0 ? '+' : ''}${rep}`,
-    success ? `案件成功：経験値 +${job.diff * 10}` : '成功条件を達成できませんでした'
+    success ? `案件成功：会社経験値 +${job.diff * 10}` : '成功条件を達成できませんでした'
   ];
   if (missing.length) lines.push(`スキル不足: ${missing.map((sk) => SKILLS[sk]).join('、')}の担当がいなかったため、品質が下がった`);
   if (mismatchedRequirements) lines.push(`職種不一致: 要求能力値は満たしていたが、職種が一致しないスキルが${mismatchedRequirements}件あり、品質が${mismatchedRequirements * 10}点下がった`);
@@ -1360,8 +1369,13 @@ function completeJob(job) {
 
 // ----- 会社レベル -----
 function checkLevel() {
-  const next = LEVELS[S.level];
-  if (next && S.successes >= next.needSuccess && S.experience >= next.needExp) {
+  while (true) {
+    const nextIndex = Math.min(S.level, LEVELS.length - 1);
+    const next = LEVELS[nextIndex];
+    if (!next || S.level >= LEVELS.length ||
+        S.successes < next.needSuccess ||
+        S.experience < next.needExp) break;
+
     S.experience -= next.needExp;
     S.level++;
     S.successes = 0;

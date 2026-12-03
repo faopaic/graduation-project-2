@@ -139,7 +139,22 @@ function showPage(name, force = false) {
   document.querySelector('.bottom-nav').classList.toggle('hidden', name === 'town');
   $('timeline-container').classList.toggle('hidden', name === 'town');   // 街の画面では「会社の歩み」を隠す
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('active', b.dataset.go === name));
+  currentPage = name;
+  fitTownHeight();
 }
+
+// 街の画面は下のメニューがないので、枠の下の余白が上と同じ細さになるまで枠を伸ばす
+let currentPage = 'town';
+function fitTownHeight() {
+  const pc = $('page-container');
+  pc.style.overflowY = currentPage === 'town' && window.innerWidth > 700 ? 'hidden' : '';   // 街の画面はスクロールさせない
+  if (currentPage !== 'town' || window.innerWidth <= 700) { pc.style.height = ''; return; }
+  pc.style.height = '';
+  const top = pc.getBoundingClientRect().top + window.scrollY;
+  const gap = parseFloat(getComputedStyle(document.body).paddingTop) || 24;   // 上の余白と同じ
+  pc.style.height = Math.max(300, window.innerHeight - top - gap - 3) + 'px';  // 3 = 枠線
+}
+window.addEventListener('resize', fitTownHeight);
 
 function toast(text, kind) {
   const el = document.createElement('div');
@@ -208,6 +223,7 @@ const BG_ANIM_CSS = `
   .bg-lane { animation: bg-lane-r var(--t) linear infinite; animation-delay: var(--delay); }
   .bg-lane-l { animation: bg-lane-l var(--t) linear infinite; animation-delay: var(--delay); }
   .bg-hop { animation: bg-hop 1.2s ease-in-out infinite; }
+  .lw-run { transform-box: fill-box; transform-origin: 50% 50%; animation: lw-run var(--t, 24s) linear infinite; animation-delay: var(--d, 0s); }
   .bg-carp { transform-box: fill-box; transform-origin: 0% 50%; animation: bg-wave 2.4s ease-in-out infinite; animation-delay: var(--delay); }
   .bg-rise { animation: bg-rise 6s ease-in-out infinite; }
   .bg-flow { transform-box: fill-box; transform-origin: 0% 50%; animation: bg-flow 2.4s ease-in-out infinite; animation-delay: var(--delay, 0s); }
@@ -216,6 +232,7 @@ const BG_ANIM_CSS = `
   .bg-ghost { animation: bg-ghost 6s ease-in-out infinite; }
   @keyframes bg-lane-r { to { transform: translateX(var(--l)); } }
   @keyframes bg-lane-l { to { transform: translateX(calc(var(--l) * -1)); } }
+  @keyframes lw-run { 0% { transform: translateX(0) scaleX(1); } 49.9% { transform: translateX(var(--w)) scaleX(1); } 50% { transform: translateX(var(--w)) scaleX(-1); } 99.9% { transform: translateX(0) scaleX(-1); } 100% { transform: translateX(0) scaleX(1); } }
   @keyframes bg-hop { 0%, 100% { transform: translateY(0); } 35%, 50% { transform: translateY(-3.5px); } 75% { transform: translateY(0); } }
   @keyframes bg-wave { 0%, 100% { transform: rotate(-3deg) translateY(0); } 50% { transform: rotate(3deg) translateY(-1px); } }
   @keyframes bg-flow { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
@@ -248,7 +265,7 @@ const BG_ANIM_CSS = `
   @keyframes lw-lfy { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
   @keyframes lw-lfr { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .lw-sway, .lw-gl, .lw-tail, .lw-blink, .lw-tw, .lw-lfx, .lw-lfy, .lw-lfr { animation: none; } }
-  @media (prefers-reduced-motion: reduce) { .bg-cloud, .bg-fly, .bg-bob, .bg-wing-a, .bg-wing-b, .bg-tree, .bg-lane, .bg-lane-l, .bg-hop, .bg-carp, .bg-rise, .bg-glow, .bg-ghost, .bg-kite, .bg-strip, .bg-burst, .bg-rain, .bg-sleigh { animation: none; } }`;
+  @media (prefers-reduced-motion: reduce) { .bg-cloud, .bg-fly, .bg-bob, .bg-wing-a, .bg-wing-b, .bg-tree, .bg-lane, .bg-lane-l, .bg-hop, .lw-run, .bg-carp, .bg-rise, .bg-glow, .bg-ghost, .bg-kite, .bg-strip, .bg-burst, .bg-rain, .bg-sleigh { animation: none; } }`;
 const bgPhase = (frac, period) => -((Date.now() / 1000 + frac * period) % period).toFixed(2);   // frac = 最初の位置(0〜1)
 const bgCloud = (y, s, period, seed, color = '#fff') => `<g class="bg-cloud" style="--t:${period}s;--delay:${bgPhase(seed, period)}s">${bgRect(0, y, 22 * s, 5 * s, color)}${bgRect(4 * s, y - 3 * s, 14 * s, 4 * s, color)}</g>`;
 const bgBird = (y, period, frac, color = '#2e504a', wing = 2) => `<g class="bg-fly" style="--t:${period}s;--delay:${bgPhase(frac, period)}s"><g transform="translate(0 ${y})"><g class="bg-bob">`
@@ -368,9 +385,10 @@ function bgEggs() {
   }).join('');
 }
 const bgBunny = (x, y) => `<g transform="translate(${x} ${y})"><g class="bg-hop">`
+  + bgRect(-.8, 3.6, 1.6, 1.6, '#fff', 'stroke="#2e504a" stroke-width=".3"')
   + bgRect(0, 3, 6, 3.2, '#fff', 'stroke="#2e504a" stroke-width=".3"') + bgRect(4.6, 1.6, 3.2, 2.8, '#fff', 'stroke="#2e504a" stroke-width=".3"')
   + bgRect(5, -1.6, 1.1, 3.4, '#fff', 'stroke="#2e504a" stroke-width=".3"') + bgRect(6.6, -1.6, 1.1, 3.4, '#fff', 'stroke="#2e504a" stroke-width=".3"')
-  + bgRect(5.3, -.8, .5, 2, '#ffb6cf') + bgRect(6.9, -.8, .5, 2, '#ffb6cf') + bgRect(6.6, 2.4, .7, .7, '#2e504a') + bgRect(-.8, 3.6, 1.6, 1.6, '#fff') + `</g></g>`;
+  + bgRect(5.3, -.8, .5, 2, '#ffb6cf') + bgRect(6.9, -.8, .5, 2, '#ffb6cf') + bgRect(6.6, 2.4, .7, .7, '#2e504a') + `</g></g>`;
 function bgKoinobori() {
   const px = 34;
   // こい: 体は棒に固定。しっぽだけ風でゆれる
@@ -386,7 +404,13 @@ function bgKoinobori() {
 }
 const bgPumpkins = () => [[60, 79, 1.1], [132, 79, 1.1], [14, 80, .9], [186, 80, .9]].map(([x, y, k]) => lwJack(x, y, 6 * k, 4 * k, '#f08a2a')).join('');
 const bgMoon = () => bgRect(148, 6, 16, 16, '#ffd98a') + bgRect(151, 10, 3, 3, '#f0c070') + bgRect(157, 15, 4, 4, '#f0c070');
-const bgStars = () => Array.from({ length: 16 }, (_, i) => bgRect(4 + bgRnd(i + 5) * 190, 2 + bgRnd(i + 40) * 26, 1, 1, '#fff')).join('');
+// 星: 十字の星(ゆっくりきらきら)と小さな点を、まばらに。few = true の月は、7月より少なめ
+function bgStars(few) {
+  const big = few ? [[48, 10], [180, 18]] : [[48, 10], [76, 15], [118, 6], [180, 18]];
+  const dots = few ? [[14, 22], [104, 12], [192, 28]] : [[14, 22], [62, 4], [104, 12], [134, 26], [172, 6], [192, 28], [34, 28]];
+  const plus = ([x, y], i) => `<g class="lw-tw" style="--d:${-i * .5}s">` + bgRect(x, y, 1, 1, '#fff6c8') + bgRect(x - 1, y, 1, 1, '#cfd8ff') + bgRect(x + 1, y, 1, 1, '#cfd8ff') + bgRect(x, y - 1, 1, 1, '#cfd8ff') + bgRect(x, y + 1, 1, 1, '#cfd8ff') + '</g>';
+  return big.map(plus).join('') + dots.map(([x, y]) => bgRect(x, y, 1, 1, '#fff6c8')).join('');
+}
 const bgGhost = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="bg-ghost" opacity=".92">`
   + bgRect(1, 0, 5, 1.4, '#fff') + bgRect(0, 1.4, 7, 5, '#fff') + bgRect(0, 6.4, 1.8, 1.2, '#fff') + bgRect(2.6, 6.4, 1.8, 1.2, '#fff') + bgRect(5.2, 6.4, 1.8, 1.2, '#fff')
   + bgRect(1.6, 2.4, 1.1, 1.6, '#2a1b3d') + bgRect(4.2, 2.4, 1.1, 1.6, '#2a1b3d') + bgRect(2.8, 4.6, 1.4, 1, '#2a1b3d') + `</g></g>`;
@@ -472,7 +496,7 @@ function bgLanterns() {   // 提灯
 const bgBigMoon = () => bgRect(144, 4, 22, 22, '#ffe8a0') + bgRect(149, 9, 4, 4, '#f0d080') + bgRect(157, 15, 5, 5, '#f0d080') + bgRect(150, 18, 3, 3, '#f0d080');
 function bgMoonViewing() {   // すすき・月見団子・うさぎ
   const susuki = (x, h) => bgRect(x, 80 - h, .6, h, '#c8a060') + bgRect(x - 1, 80 - h - 3, 2.6, 4, '#e8d29a') + bgRect(x - 2, 80 - h - 1, 1, 2, '#e8d29a') + bgRect(x + 1.6, 80 - h - 1, 1, 2, '#e8d29a');
-  const dango = [[60, 76], [63.2, 76], [66.4, 76], [61.6, 73], [64.8, 73], [63.2, 70]].map(([x, y]) => bgRect(x, y, 3, 3, '#fff', 'stroke="#2e504a" stroke-width=".3"')).join('');
+  const dango = [[59.3, 76], [62.5, 76], [65.7, 76], [60.9, 73], [64.1, 73], [62.5, 70]].map(([x, y]) => bgRect(x, y, 3, 3, '#fff', 'stroke="#2e504a" stroke-width=".3"')).join('');
   return [8, 14, 20, 172, 180, 188].map((x, i) => susuki(x, 10 + (i % 3) * 3)).join('') + bgRect(58, 79, 12, 4, '#c8a070') + bgRect(56, 83, 16, 1, '#8a6a3a') + dango + bgBunny(150, 79);
 }
 const bgLeaves = () => Array.from({ length: 34 }, (_, i) => bgRect((4 + bgRnd(i + 7) * 192).toFixed(1), (i % 4 === 0 ? 95 + bgRnd(i + 21) * 4 : 76 + bgRnd(i + 21) * 8).toFixed(1), 1.4, 1.2, ['#e0693a', '#f0b030', '#c2453a'][i % 3])).join('');   // 落ち葉
@@ -530,13 +554,15 @@ const lwHead = {
   iris: (x, y, c) => bgRect(x - .6, y - 1.4, 1.4, 3.4, c) + bgRect(x - 1.8, y - .2, 3.8, 1.4, c) + bgRect(x - .4, y + 1.2, 1, 1.2, '#ffe08a')
 };
 function lwBed(x0, w, type, cols, seed) {
-  let out = bgRect(x0, 118.6, w, 2.2, '#8a6a46') + bgRect(x0, 118.6, w, .8, '#a98458');
-  for (let k = 0; k < Math.floor(w / 4); k++) out += bgRect(x0 + k * 4 + .2, 120.6, 3.4, 1.4, '#c26a4a', lwO);
+  // 花と茎を先に描き、花壇(土とレンガ)をその上にかさねる = 茎は花壇のうしろに入る
+  let out = '';
   for (let k = 0, x = x0 + 3; x < x0 + w - 2; k++, x += 4) {
     const h = 6 + ((k * 7 + seed) % 3) * 2.2, y = 118.6 - h - 1;
-    out += bgRect(x - .3, y + 2, .7, h, '#4a9a5a') + (k % 2 ? bgRect(x - 2, y + h - .5, 1.8, .9, '#4a9a5a') : bgRect(x + .5, y + h - 1.5, 1.8, .9, '#4a9a5a'))
+    out += bgRect(x - .3, y + 2, .7, h + 1.2, '#4a9a5a') + (k % 2 ? bgRect(x - 2, y + h - .5, 1.8, .9, '#4a9a5a') : bgRect(x + .5, y + h - 1.5, 1.8, .9, '#4a9a5a'))
       + lwHead[type](x, y, cols[k % cols.length]);
   }
+  out += bgRect(x0, 118.6, w, 2.2, '#8a6a46') + bgRect(x0, 118.6, w, .8, '#a98458');
+  for (let k = 0; k < Math.floor(w / 4); k++) out += bgRect(x0 + k * 4 + .2, 120.6, 3.4, 1.4, '#c26a4a', lwO);
   return out;
 }
 
@@ -574,13 +600,42 @@ const lwSun = (x, hh, i) => {
 
 // 9月: すすき(風でゆれる)
 function lwTsuki(x) {
-  let o = bgRect(x - 1, 121, 17, 1, '#6aa860');
-  for (let k = 0; k < 5; k++) {
-    const sx = x + k * 3.2, h = 13 + ((k * 5) % 4) * 3.5;
-    o += bgRect(sx, 122 - h, .6, h, '#c8a060') + bgRect(sx - 1, 122 - h - 4, 2.6, 5, '#e8d29a') + bgRect(sx - 1.8, 122 - h - 2, 1, 3, '#e8d29a') + bgRect(sx + 1.6, 122 - h - 2, 1, 3, '#e8d29a');
-  }
-  return o;
+  // ススキ: 金色の茎と、噴水みたいに広がって先がたれる穂(ドット絵)。穂だけ風でゆれる
+  const cell = (cx, cy, c) => bgRect(Math.round(cx), Math.round(cy), 1, 1, c);
+  const GD = '#b5883a', G = '#d9a441', L = '#f6e6b0', LW = '#fffbe8';
+  const stalk = (sx, h, bend, size, i) => {
+    let st = '', tx = sx, ty = 121 - h;
+    for (let j = 0; j <= h; j++) {
+      tx = sx + bend * Math.pow(j / h, 2);
+      st += cell(tx, 121 - j, j % 4 === 1 ? '#8a6a2a' : GD);
+    }
+    let pl = '';
+    const nb = 7;
+    for (let b = 0; b < nb; b++) {                      // 穂の枝: 上へ出て、外へ広がり、先がたれる
+      const th = (80 - b * (72 / (nb - 1))) * Math.PI / 180;
+      const v = size * (0.8 + 0.25 * Math.sin(Math.PI * (b + 0.5) / nb)), steps = Math.floor(v * 1.9);
+      for (let k = 0; k < steps; k++) {
+        if (k % 2 && k <= steps - 4) continue;          // ひとつおきの点々
+        const t = k / steps;
+        pl += cell(tx + v * (0.15 + Math.cos(th)) * t * 0.85, ty - v * Math.sin(th) * t * 1.7 + 1.15 * v * t * t, k === 0 ? GD : k > steps - 3 ? LW : (Math.floor(k / 2) + b) % 2 ? L : G);
+      }
+    }
+    return st + pl;   // 稲(ススキ)は動かさない
+  };
+  const blade = (bx, h, dir, c1, c2) => {              // 葉(根もとから斜めにのびる)
+    let o = '';
+    for (let j = 0; j < h; j++) o += cell(bx + Math.pow(j / h, 1.5) * h * .55 * dir, 121 - j, j > h * .6 ? c2 : c1) + (j < h * .7 ? cell(bx + 1 + Math.pow(j / h, 1.5) * h * .55 * dir, 121 - j, c1) : '');
+    return o;
+  };
+  return bgRect(x - 1, 121, 21, 1, '#5a9a52')
+    + blade(x + 1, 5, -1, '#2fa04f', '#6dbf6a') + blade(x + 6, 6, 1, '#8bc34a', '#d4e157') + blade(x + 11, 5, -1, '#d4e157', '#8bc34a') + blade(x + 16, 5, 1, '#2fa04f', '#6dbf6a')
+    + stalk(x + 3, 8, -1, 5.5, 0) + stalk(x + 8, 13, -1, 7, 1) + stalk(x + 14, 7, 1, 5, 2);
 }
+
+// 下の芝生を左右にぴょんぴょん歩くウサギ(9月のお月見だけ)。うしろ向きのときは左右反転する
+const lwRun = (x, y, w, t, d, hopDur) => `<g class="lw-run" style="--w:${w}px;--t:${t}s;--d:${-d}s">`
+  + bgBunny(x, y).replace('class="bg-hop"', `class="bg-hop" style="animation-duration:${hopDur}s"`) + '</g>';
+const lwBunnies = () => lwRun(26, 115.4, 70, 26, 4, 1.1) + lwRun(118, 116.4, 60, 21, 13, 1.3);
 
 // 10月: ハロウィン
 const lwStack = (x, flip) => lwJack(x, 116.8, 7, 4.2, flip ? '#3a3a4a' : '#f08a2a') + lwJack(x + 7.6, 117, 6, 4, flip ? '#f08a2a' : '#3a3a4a') + lwJack(x + 3, 112.6, 6, 4, '#f08a2a');
@@ -635,7 +690,7 @@ const BG_LOW = {
   5: () => [10, 50, 90, 130, 170].map((x, i) => lwHyd(x, i)).join(''),
   6: () => [22, 100, 172].map((x, i) => lwTanab(x, i)).join(''),
   7: () => [10, 34, 58, 82, 106, 130, 154, 178].map((x, i) => lwSun(x, [0, 1.5, .5, 2, 0, 1.5, .5, 2][i], i)).join(''),
-  8: () => lwTsuki(22) + lwTsuki(160),
+  8: () => lwTsuki(22) + lwTsuki(160) + lwBunnies(),
   9: () => lwStack(8, false) + lwCat(30) + lwDeadT(52) + bgGhost(72, 103, 1.2) + lwTomb(84)
     + lwJack(98, 118, 6, 4.5, '#f08a2a') + lwJack(105, 119, 5, 4, '#3a3a4a') + lwJack(112, 117.5, 7, 5.5, '#f08a2a') + lwDeadT(148)
     + bgBird(100, 24, .2, '#2a1b3d', 3) + bgBird(104, 30, .55, '#2a1b3d', 3) + bgBird(98, 36, .85, '#2a1b3d', 3)
@@ -662,10 +717,10 @@ const MONTH_DECOR = {
   3: { fore: () => bgEggs() + bgBunny(55.5, 77) + bgBunny(156.5, 77) },
   4: { behind: bgKoinobori },
   5: { cloud: '#9aa4b2', fore: bgHydrangea, front: bgRain },
-  6: { pre: () => bgMoonSmall() + bgStars() + bgMilkyWay(), night: true, behind: bgTanabata },
-  7: { pre: () => bgMoonSmall() + bgStars(), sky: bgFireworks, fore: bgSunflowers, front: bgLanterns },
-  8: { pre: () => bgBigMoon() + bgStars(), cloud: '#c9bde0', night: true, fore: bgMoonViewing },
-  9: { pre: () => bgMoon() + bgStars(), cloud: '#d7c3ea', sky: () => bgBats() + bgGhost(160, 38, 1.2) + bgGhost(22, 46, .9), fore: bgPumpkins },
+  6: { pre: () => bgMoonSmall() + bgStars(), night: true, behind: bgTanabata },
+  7: { pre: () => bgMoonSmall() + bgStars(true), sky: bgFireworks, fore: bgSunflowers, front: bgLanterns },
+  8: { pre: () => bgBigMoon() + bgStars(true), cloud: '#c9bde0', night: true, fore: bgMoonViewing },
+  9: { pre: () => bgMoon() + bgStars(true), cloud: '#d7c3ea', sky: () => bgBats() + bgGhost(160, 38, 1.2) + bgGhost(22, 46, .9), fore: bgPumpkins },
   10: { fore: bgLeaves },
   11: { sky: bgSleigh, behind: bgXmasTree, front: bgRoofLights }
 };
@@ -711,7 +766,8 @@ function townScene() {
     </g>`;
   }).join('');
   const decor = theme.n ? Array.from({ length: theme.n }, (_, i) => `<rect x="${(i * 37) % 200}" y="${(i * 53) % 70}" width="${theme.sz}" height="${theme.sz}" fill="${theme.deco[i % theme.deco.length]}"/>`).join('') : '';
-  return `<svg class="town-scene" viewBox="0 0 200 124" role="img" aria-label="会社のある街"><style>${BG_ANIM_CSS}</style>
+  // 画面の高さに合わせて街の絵を小さくし、下の「いまの会社」までスクロールなしで見えるようにする
+  return `<svg class="town-scene" style="width:min(100%, max(320px, calc((100vh - 400px) * 200 / 124))); margin:0 auto" viewBox="0 0 200 124" role="img" aria-label="会社のある街"><style>${BG_ANIM_CSS}</style>
     <rect width="200" height="72" fill="${theme.sky}"/><rect y="40" width="200" height="32" fill="${theme.band}"/><rect x="150" y="8" width="12" height="12" fill="#fff3b0"/>
     ${backdrop.back}
     <rect y="72" width="200" height="52" fill="${theme.grass}"/><rect y="72" width="200" height="1.5" fill="#2e504a"/><rect y="85" width="200" height="24" fill="#d5d5d5"/>
@@ -1023,9 +1079,11 @@ function levelPanel() {
     const current = levelInfo();
     return `    <div class="panel"><div class="panel-title">会社レベル${current.lv}</div><div class="small">社員枠は${current.slots}人、同時に受注できる案件は${current.jobs}件です。</div></div>`;
   }
+  const successMet = S.successes >= next.needSuccess;
+  const experienceMet = S.experience >= next.needExp;
   return `<div class="panel"><div class="panel-title">会社レベル${next.lv}までの条件</div>
-    <div class="goal-row"><span>案件成功</span><span>${S.successes} / ${next.needSuccess}</span></div>${seg(S.successes, next.needSuccess, next.needSuccess)}
-    <div class="goal-row"><span>経験値</span><span>${S.experience} / ${next.needExp}</span></div>${seg(S.experience, next.needExp, 10)}</div>`;
+    <div class="goal-row ${successMet ? 'met' : 'not-met'}"><span>案件成功${successMet ? '（達成）' : '（未達成）'}</span><span>${S.successes} / ${next.needSuccess}</span></div>${seg(S.successes, next.needSuccess, next.needSuccess)}
+    <div class="goal-row ${experienceMet ? 'met' : 'not-met'}"><span>会社経験値${experienceMet ? '（達成）' : '（未達成）'}</span><span>${S.experience} / ${next.needExp}</span></div>${seg(S.experience, next.needExp, 10)}</div>`;
 }
 
 function goalPanel() {
@@ -1041,27 +1099,28 @@ function isMissionTierUnlocked(tier) {
   if (index <= 0) return index === 0;
   return MISSIONS
     .filter((mission) => mission.tier === tierNames[index - 1])
-    .every((mission) => mission.met(S));
+    .every((mission) => mission.met(S) || S.debugMissions?.[mission.id]);
 }
 
 function missionPanel() {
   const tierNames = ['初級', '中級', '上級'];
   const tiers = tierNames.filter((tier, index) =>
-    !MISSIONS.filter((mission) => mission.tier === tier).every((mission) => mission.met(S))
+    !MISSIONS.filter((mission) => mission.tier === tier)
+      .every((mission) => mission.met(S) || S.debugMissions?.[mission.id])
       && isMissionTierUnlocked(tier)
   );
   const challengeMissions = MISSIONS.filter((mission) => mission.tier === 'チャレンジ');
   let lists = tiers.map((tier) => {
     const missions = MISSIONS.filter((mission) => mission.tier === tier);
     return `<li class="mission-tier"><div class="mission-tier-title">${tier}</div><ul>${missions.map((mission) => {
-      const done = mission.met(S);
+      const done = mission.met(S) || S.debugMissions?.[mission.id];
       return `<li class="${done ? 'done' : ''}">${mission.label}<span class="mission-exp">${mission.rewardType === 'money' ? `+${yen(mission.rewardAmount)}` : 
         mission.rewardType === 'reputation' ? `+${mission.rewardAmount}評判` : `+${mission.rewardAmount}EXP`}</span></li>`;
     }).join('')}</ul></li>`;
   }).join('');
   if (challengeMissions.length) {
     lists += `<li class="mission-tier">チャレンジ<ul>${challengeMissions.map((mission) => {
-      const done = mission.met(S);
+      const done = mission.met(S) || S.debugMissions?.[mission.id];
       return `<li class="${done ? 'done' : ''}">${mission.label}<span class="mission-exp">${mission.rewardType === 'money' ? `+${yen(mission.rewardAmount)}` :
         mission.rewardType === 'reputation' ? `+${mission.rewardAmount}評判` : `+${mission.rewardAmount}EXP`}</span></li>`;
     }).join('')}</ul></li>`;
@@ -1074,8 +1133,9 @@ function missionPanel() {
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
-  $('jobs-body').innerHTML = `<div class="row"><h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
-    <button class="help-toggle" type="button" data-act="toggle-jobs-help" aria-label="${jobsHelpOpen ? '案件の説明を閉じる' : '案件の説明を表示'}" aria-expanded="${jobsHelpOpen}" aria-controls="modal" title="案件の説明">?</button></div>${list}`;
+  $('jobs-body').innerHTML = `<h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
+    <p class="small muted legend">案件は会社レベルに応じて募集されます。難易度「低」の案件を5件成功すると「中」が、難易度「中」の案件を3件成功すると「高」が解放されます（現在：会社レベル${S.level}／低の成功 ${S.lowDifficultySuccesses}/5件／中の成功 ${S.mediumDifficultySuccesses}/3件）。</p>
+    <p class="small muted legend">案件に割り当てた社員の能力値をスキルごとに合算し、必要値を満たしているか確認できます（緑：達成／赤：未達）。異なるスキルの社員も、半分の作業力で参加します。</p>${list}`;
 }
 
 function offerCard(o) {
@@ -1152,8 +1212,11 @@ function renderEmployees() {
         <div class="small">${employeeStats(e)}</div><div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
         <div class="employee-actions">${fireButton(e)}</div></div>`;
     }).join('') || '<div class="card muted">営業担当がいません。社員一覧から担当者を設定してください。</div>';
-    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button> <button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button></div></div>
+    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
       <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
+      <p class="small muted legend">営業担当は毎月、営業力に応じた確率で案件を獲得します。案件を獲得すると、1〜3か月間は営業を休みます。</p>
+      <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
+      <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p>
       <h3>営業担当</h3><div class="employee-grid">${sales}</div>`;
     return;
   }
@@ -1164,9 +1227,12 @@ function renderEmployees() {
       <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
-  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button> <button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button></div></div>
+  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
     <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
-    <div class="employee-grid">${cards}</div>`;
+    ${skillLegend()}
+    <p class="small muted legend">社員のスキルや担当案件を確認できます。営業担当は毎月、基礎30%に営業力を加味した確率で1〜3件の案件を獲得し、獲得後1〜3か月休みます。</p>
+    <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
+    <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p><div class="employee-grid">${cards}</div>`;
 }
 
 // ----- 採用イベント -----
@@ -1222,12 +1288,16 @@ function renderUpgrades() {
     const statKey = EMPLOYEE_SPECIALTY_STATS[e.skill];
     const currentStat = statKey ? (e.stats?.[statKey] ?? 0) : 0;
     const maxed = currentStat >= 100;
-    const chance = Math.round(employeeUpgradeChance(currentStat) * 100);
+    const chance = Math.round(Math.min(1,employeeUpgradeChance(currentStat) +
+      (S.upgradeSuccessBonus / 100)) * 100);
     const statText = statKey
-      ? `${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}${maxed ? '' : ` → ${Math.min(100, currentStat + EMPLOYEE_STAT_UPGRADE_AMOUNT)}`}`
+      ? `${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}${maxed ? '' :
+        ` → ${Math.min(100,currentStat + EMPLOYEE_STAT_UPGRADE_AMOUNT + S.upgradeGrowthBonus)}`}`
       : '';
-    const button = maxed ? '<span class="small">最大値</span>' : `<button class="act" data-act="upgrade-employee" data-id="${e.id}">強化する ${yen(EMPLOYEE_STAT_UPGRADE_COST)}</button>`;
-    return `<div class="card job"><div class="row"><div class="who">${avatar(e.skill, e.name + 'のドット絵')}<div><strong>${e.name}</strong> <span class="small muted">${SKILLS[e.skill]}</span></div></div>${button}</div>
+    const button = maxed ? '<span class="small">最大値</span>' : `
+      <button class="act" data-act="upgrade-employee" data-id="${e.id}">強化する ${yen(Math.floor(EMPLOYEE_STAT_UPGRADE_COST * S.upgradeCostRate))}</button>`;
+    return `<div class="card job"><div class="row"><div class="who">${avatar(e.skill, e.name + 'のドット絵')}
+      <div><strong>${e.name}</strong> <span class="small muted">${SKILLS[e.skill]}</span></div></div>${button}</div>
       <div class="small">月給 ${yen(e.salary)} / 強化成功率 ${chance}%</div>
       ${statText ? `<div class="small">得意分野：${statText}</div>` : ''}</div>`;
   }).join('') || '<div class="card muted">社員がいません。</div>';
@@ -1266,23 +1336,18 @@ function renderInvestEvent() {
           </div>`;
       }
       if (k === 'trainingProgram') {
+        const selected =
+          S.trainingSupportChoices.length;
+        const cost =
+          (selected + 1) * 20;
         const disabled =
-          S.trainingProgramCount >= inv.maxCount;
+          selected >= 3;
         const btn = disabled
-          ? '<span class="small">利用不可</span>'
-          : `<button class="act" data-act="training-program">研修する</button>`;
-        return `<div class="card job">
-          <div class="row">
-            <div>
-              <strong>${inv.name}</strong>
-            </div>
-            ${btn}
-          </div>
+          ? '<span class="small">全取得済み</span>'
+          : `<button class="act" data-act="training-program">契約する 評判${cost}</button>`;
+        return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${btn}</div>
           <div class="small">${inv.help}</div>
-          <div class="small muted">
-            ${inv.now(S.trainingProgramCount)}
-          </div>
-        </div>`;
+          <div class="small muted">${inv.now(S.trainingSupportChoices)}</div></div>`;
       }
     const lv = S.invest[k];
     const max = inv.costs.length;
@@ -1570,6 +1635,12 @@ function renderModal() {
     const investFields = ['backup', 'security', 'qa'].map((key) =>
       `<label class="debug-field">${esc(INVEST[key].name)}<input type="number" data-debug="invest.${key}" min="0" max="${INVEST[key].costs.length}" value="${S.invest[key]}"></label>`
     ).join('');
+    const missionFields = MISSIONS.map((mission) =>
+      `<label class="debug-field">
+        <input type="checkbox" data-debug-mission="${esc(mission.id)}" ${S.debugMissions?.[mission.id] ? 'checked' : ''}>
+        ${esc(mission.label)}
+      </label>`
+    ).join('');
     const employeeFields = S.employees.map((employee) => {
       const stats = Object.keys(DEFAULT_EMPLOYEE_STATS).map((key) =>
         `<label class="debug-field">${esc(EMPLOYEE_STAT_LABELS[key])}<input type="number" data-debug="employee.${employee.id}.stats.${key}" min="0" max="100" value="${Number(employee.stats[key]) || 0}"></label>`
@@ -1606,7 +1677,7 @@ function renderModal() {
         <label class="debug-field">資金<input type="number" data-debug="money" value="${S.money}"></label>
         <label class="debug-field">評判<input type="number" data-debug="rep" min="0" max="100" value="${S.rep}"></label>
         <label class="debug-field">会社レベル<input type="number" data-debug="level" min="1" max="${LEVELS.length}" value="${S.level}"></label>
-        <label class="debug-field">経験値<input type="number" data-debug="experience" min="0" value="${S.experience}"></label>
+        <label class="debug-field">会社経験値<input type="number" data-debug="experience" min="0" value="${S.experience}"></label>
         <label class="debug-field">社員数を指定<input type="number" data-debug="employeesCount" min="0" value="${S.employees.length}"></label>
         <label class="debug-field">完成案件数<input type="number" data-debug="done" min="0" value="${S.done}"></label>
         <label class="debug-field">成功案件数<input type="number" data-debug="successes" min="0" value="${S.successes}"></label>
@@ -1621,6 +1692,8 @@ function renderModal() {
         <label class="debug-field">再生速度<input type="number" data-debug="speedIdx" min="0" max="${CONFIG.speeds.length - 1}" value="${S.speedIdx}"></label>
         ${investFields}
       </div>
+      <h3>ミッション達成</h3>
+      <div class="debug-grid">${missionFields}</div>
       <button class="btn-main" data-act="apply-debug-state">パラメータを適用</button>
       <h3>画面を表示</h3>
       <div class="debug-grid">
@@ -1696,26 +1769,42 @@ function renderModal() {
     return;
   }
   if (S.trainingSelecting) {
+    const choices = [
+      {key: 'probability',name: '強化成功率向上'},
+      {key: 'cost',name: '強化費用削減'},
+      {key: 'growth',name: '能力上昇量増加'}
+    ];
+    const available =
+      choices.filter(
+        (c) =>
+          !S.trainingSupportChoices.includes(
+            c.key
+          )
+      );
+    const cost =
+      (S.trainingSupportChoices.length + 1) * 20;
     body.innerHTML = `
       <div class="modal-head">
-        <span class="badge badge-low">特別研修プログラム</span>
+        <span class="badge badge-low">
+          社員強化支援プログラム
+        </span>
       </div>
-      <h3>研修規模選択</h3>
+      <h3>支援内容選択</h3>
       <p class="small muted">
-        評判を消費して社員全員の経験値を向上させます。
+        評判を消費して会社経験値を上昇させます。
       </p>
       <div class="choices">
         <button class="choice" data-act="training-level" data-level="1">
-          小規模研修（評判20）
+          小規模研修（会社経験値+5・評判20）
         </button>
         <button class="choice" data-act="training-level" data-level="2">
-          中規模研修（評判40）
+          中規模研修（会社経験値+10・評判40）
         </button>
         <button class="choice" data-act="training-level" data-level="3">
-          大規模研修（評判60）
+          大規模研修（会社経験値+15・評判60）
         </button>
       </div>
-      <button class="btn-small" data-act="cancel-training">
+      <button class="btn-small" data-act="cancel-training-support">
         キャンセル
       </button>
     `;
@@ -1800,15 +1889,50 @@ function showTitle() {
 
 function showGameIntro() {
   screenMode = 'intro';
-  $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明</h1>
+  showPage('town', true);   // 説明画面の裏では、「会社の歩み」や下のメニューを出さない
+  $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明（基本ルール）</h1>
     <ol class="steps">
-      <li>発生した障害への対応を決める</li>
-      <li>社員を割り当て、「再生」で時間を進める</li>
-      <li>「案件」から案件を受注する</li>
-      <li>資金に余裕ができたら、「採用」と「投資」で会社を強化する</li>
+      <li>「案件タブ」から案件を確認し、必要スキルを確認して受注する</li>
+      <li>受注した案件に社員を割り当て、「再生ボタン」で時間を進めて案件を成功させる</li>
+      <li>障害が発生したら、その場で対応を選ぶ</li>
+      <li>資金や評判を使って「採用」や「投資」をして会社を育成する</li>
     </ol>
-    <p class="small muted">資金が0円を下回るとゲームオーバーになります。障害への対応によって、評判や資金が変わります。</p>
-    <button class="btn-main" data-act="show-settings" ${debugPreviewMode ? 'disabled' : ''}>次へ</button>`;
+    <div class="panel">
+      <div class="panel-title">ゲームの目的</div>
+      <p>5年以内に資金、評判、大規模案件の成功をすべて達成</p>
+      <p class="small muted">資金が0円未満になるか、5年以内に目標を達成できないとゲームオーバーです。</p>
+    </div>
+    <div class="row">
+      <button class="btn-sub" data-act="show-detailed-rules">詳細説明を見る</button>
+      <button class="btn-main" data-act="show-settings" ${debugPreviewMode ? 'disabled' : ''}>次へ</button>
+    </div>`;
+  $('screen').classList.remove('hidden');
+  $('modal').classList.add('hidden');
+}
+
+function showDetailedRules() {
+  screenMode = 'details';
+  $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明（詳細）</h1>
+    <div class="panel">
+      <div class="panel-title">案件と納期</div>
+      <p>案件に社員を割り当て、納期までに完成させる。必要能力値を満たした社員を担当させると品質が上がり、納期遅れは報酬や品質、評判が減ります。</p>
+    </div>
+    <div class="panel">
+      <div class="panel-title">障害への対応</div>
+      <p>インシデントの選択で資金、評判、士気、案件進行が変わる。</p>
+    </div>
+    <div class="panel">
+      <div class="panel-title">経費と社員の士気</div>
+      <p>毎月、運営費と給与がかかります。納期遅れや忙しさで士気が下がると退職することがあります。</p>
+    </div>
+    <div class="panel">
+      <div class="panel-title">成長とクリア</div>
+      <p>採用・投資・研修で会社を強化します。資金、評判、大規模案件の成功をすべて達成するとクリア。</p>
+    </div>
+    <div class="row">
+      <button class="btn-sub" data-act="back-to-intro">基本ルールへ戻る</button>
+      <button class="btn-main" data-act="show-settings" ${debugPreviewMode ? 'disabled' : ''}>次へ</button>
+    </div>`;
   $('screen').classList.remove('hidden');
   $('modal').classList.add('hidden');
 }
@@ -1984,7 +2108,7 @@ function showDebugScreen(type) {
         '品質: 85点(良い)',
         '報酬: ¥2,000,000',
         '評判: +16',
-        '案件成功: 経験値 +30'
+        '案件成功: 会社経験値 +30'
       ],
       choices: [{ label: 'OK', tag: 'other', apply() { return ''; } }]
     };
@@ -2062,6 +2186,10 @@ document.addEventListener('click', (ev) => {
   }
   if (a === 'show-settings') {
     showTitle();
+    return;
+  }
+  if (a === 'show-detailed-rules') {
+    showDetailedRules();
     return;
   }
   if (a === 'back-to-intro') {
@@ -2268,10 +2396,12 @@ document.addEventListener('click', (ev) => {
     showDebugScreen(el.dataset.screen);
   }
   else if (a === 'apply-debug-state') {
+    let debugLevelChanged = false;
     document.querySelectorAll('[data-debug]').forEach((input) => {
       const path = input.dataset.debug;
       const value = Number(input.value);
       if (!path || !Number.isFinite(value)) return;
+      if (path === 'level') debugLevelChanged = true;
       if (path.includes('.')) {
         const parts = path.split('.');
         if (parts[0] === 'invest') {
@@ -2322,6 +2452,25 @@ document.addEventListener('click', (ev) => {
         else S[path] = Math.max(0, Math.floor(value));
       }
     });
+    document.querySelectorAll('[data-debug-mission]').forEach((checkbox) => {
+      const missionId = checkbox.dataset.debugMission;
+      const mission = MISSIONS.find((item) => item.id === missionId);
+      if (!mission) return;
+      if (checkbox.checked) {
+        S.debugMissions ||= {};
+        S.debugMissions[missionId] = true;
+        if (!S.missionRewards[missionId]) {
+          S.missionRewards[missionId] = true;
+          if (mission.rewardType === 'money') S.money += mission.rewardAmount;
+          else if (mission.rewardType === 'reputation') addRep(mission.rewardAmount);
+          else S.experience += mission.rewardAmount;
+        }
+      } else if (S.debugMissions?.[missionId]) {
+        S.debugMissions[missionId] = false;
+      }
+    });
+    checkMissionRewards();
+    if (!debugLevelChanged) checkLevel();
     S.dirty = true;
     S.playing = false;
     render();
@@ -2411,33 +2560,46 @@ document.addEventListener('click', (ev) => {
     return;
   }
   else if (a === 'training-program') {
+    if (
+      S.trainingSupportChoices.length >= 3
+    ) {
+      toast(
+        '全て習得済みです',
+        'bad'
+      );
+      return;
+    }
     S.trainingSelecting = true;
     renderModal();
     return;
   }
-  else if (a === 'cancel-training') {
+  else if (a === 'cancel-training-support') {
     S.trainingSelecting = false;
     $('modal').classList.add('hidden');
     return;
   }
-  else if (a === 'training-level') {
-    const level = Number(el.dataset.level);
-    const cost = level * 20;
+    else if (a === 'training-support') {
+    const key = el.dataset.key;
+    const cost =
+      (S.trainingSupportChoices.length + 1) * 20;
     if (S.rep < cost) {
       toast('評判が足りません', 'bad');
       return;
     }
     S.rep -= cost;
-    S.employees.forEach((emp) => {
-      emp.exp += level;
-    });
-    S.trainingProgramCount += 1;
+    S.trainingSupportChoices.push(key);
+    if (key === 'probability') {
+      S.upgradeSuccessBonus += 15;
+    }
+    if (key === 'cost') {
+      S.upgradeCostRate *= 0.5;
+    }
+    if (key === 'growth') {
+      S.upgradeGrowthBonus += 10;
+    }
     S.trainingSelecting = false;
     $('modal').classList.add('hidden');
-    toast(
-      `全社員の経験値が${level}上昇しました`,
-      'good'
-    );
+    toast('支援プログラムを契約しました', 'good');
     render();
     return;
   }
@@ -2495,16 +2657,6 @@ document.addEventListener('keydown', (ev) => {
       debugEventSelecting = true;
       render();
       renderModal();
-      return;
-    }
-    if (jobsHelpOpen) {
-      jobsHelpOpen = false;
-      render();
-      return;
-    }
-    if (employeeHelpOpen) {
-      employeeHelpOpen = false;
-      render();
       return;
     }
     if (S && S.employeeFiringArmed !== null) {
