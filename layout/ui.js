@@ -1343,6 +1343,22 @@ function renderInvestEvent() {
           <div class="small">${inv.help}</div>
           <div class="small muted">${inv.now(S.trainingSupportChoices)}</div></div>`;
       }
+      if (k === 'trainingSupport') {
+        const choices = [
+          { key: 'probability', name: '強化成功率向上' },
+          { key: 'cost', name: '強化費用削減' },
+          { key: 'growth', name: '能力上昇量増加' }
+        ].filter((choice) => !S.trainingSupportChoices.includes(choice.key));
+        const cost = (S.trainingSupportChoices.length + 1) * 20;
+        const buttons = choices.length
+          ? choices.map((choice) =>
+            `<button class="act" data-act="training-support" data-key="${choice.key}">${choice.name} 評判${cost}</button>`
+          ).join('')
+          : '<span class="small">全取得済み</span>';
+        return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${buttons}</div>
+          <div class="small">${inv.help}</div>
+          <div class="small muted">${inv.now(S.trainingSupportChoices)}</div></div>`;
+      }
     const lv = S.invest[k];
     const max = inv.costs.length;
     const btn = lv >= max
