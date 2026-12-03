@@ -48,6 +48,18 @@ h3 {
   font-weight: normal;
 }
 
+h1,
+h2,
+h3,
+.hud-title,
+.panel-title,
+.offer-head,
+.offer-head > strong,
+.big-title,
+.inc-title {
+  font-weight: 500;
+}
+
 p {
   margin: 0 0 12px;
 }
@@ -341,6 +353,47 @@ button[data-key]::after {
 .stag.ng { background: var(--alert); border-style: dashed; }
 
 .req { margin: 6px 0; }
+.project-detail .small,
+.project-detail .chip { font-size: 13px; }
+.project-detail > .row > strong,
+.project-detail > strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+.project-assigned {
+  display: grid;
+  grid-template-columns: 3.5em minmax(0, 1fr);
+  align-items: start;
+  column-gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.project-assigned .chips {
+  min-width: 0;
+  margin-top: 0;
+  font-size: inherit;
+}
+.project-assigned .chip {
+  display: flex;
+  flex: 0 0 132px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 132px;
+  height: 40px;
+  box-sizing: border-box;
+  text-align: left;
+  line-height: 1.2;
+}
+.project-assigned .chip .small {
+  margin-left: 0;
+  font-size: 11px;
+}
+.project-staff-divider {
+  margin: 8px 0 4px;
+  border: 0;
+  border-top: 1px solid var(--ink-sub);
+}
 
 /* ===== 案件カード ===== */
 .card {

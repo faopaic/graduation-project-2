@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const DIFF_LABEL = ['', '低', '中', '高'];
 const DIFF_CLASS = ['', 'low', 'mid', 'high'];
+const DIFFICULTY_NAME = { normal: 'Normal', hard: 'Hard', expert: 'Expert' };
 
 let stage = 1;           // 決断画面: 1 = 選ぶ / 2 = 結果と解説
 let lastResult = null;
@@ -17,6 +18,8 @@ let debugPreviewMode = false;
 let debugDatabaseRefreshing = false;
 let jobsHelpOpen = false;
 let employeeHelpOpen = false;
+let offerSkillGateOfferId = null;
+let offerSkillGateNavigationMode = false;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -67,72 +70,54 @@ const requirementText = (job) => requirementSkills(job)
     Number(job.requirements?.[skill]) || 0,S.difficulty)}`)
   .join(' / ');
 const requirementProgressText = (job, employees) => requirementSkills(job)
-  .map((skill) => `${SKILLS[skill]} ${abilityTotalWithoutSkillMatch(
-    employees, skill)}/${getProjectNeed(
-      Number(job.requirements?.[skill]) || 0,S.difficulty)}`)
+  .map((skill) => {
+    const total = abilityTotalWithoutSkillMatch(employees, skill);
+    const required = getProjectNeed(
+      Number(job.requirements?.[skill]) || 0, S.difficulty);
+    const status = total >= required ? 'pos' : 'neg';
+    return `<span class="${status}">${SKILLS[skill]} ${total}/${required}</span>`;
+  })
   .join(' / ');
-  const unlockSkillText = (job) => {
-    const difficulty = Number(job.diff);
-    if (difficulty <= 1) {
-      return '';
-    }
-    let required = 0;
-    if (difficulty === 2) {
-      required = getMidUnlockSkill(S.difficulty);
-    }
-    if (difficulty >= 3) {
-      required = getHighUnlockSkill(S.difficulty);
-    }
-  const skills = [
-    { label: '設計', value: getSpecialtySkill('design') },
-    { label: '開発', value: getSpecialtySkill('dev') },
-    { label: 'セキュリティ', value: getSpecialtySkill('security') },
-    { label: 'テスト', value: getSpecialtySkill('infra') }
-  ];
-const checkTargets =
-  skills.filter((s) => s.value !== null);
-  const allMet =
-    checkTargets.length > 0 &&
-    checkTargets.every(
-      (s) => s.value >= required
-    );
-  return `
-    <div class="small" style="color:${allMet ? '#2a9d6f' : '#d14b4b'};">
-      社員能力値：
-      ${skills.map((s) => {
-        if (s.value === null) {
-          return `${s.label} -`;
-        }
-        return `${s.label} ${s.value}/${required} ${
-          s.value >= required ? '○' : '×'
-        }`;
-      }).join(' / ')}
-      ${allMet ? '' : '<br>不足している職種を社員強化しましょう。'}
-    </div>
-  `;
-};
-function meetsUnlockSkill(job) {
+function unlockSkillStatus(job) {
   const difficulty = Number(job.diff);
-
-  if (difficulty <= 1) {
-    return true;
-  }
-  const required =
-    difficulty === 2
+  const required = difficulty <= 1
+    ? 0
+    : difficulty === 2
       ? getMidUnlockSkill(S.difficulty)
       : getHighUnlockSkill(S.difficulty);
-  const skills = [
-    getSpecialtySkill('design'),
-    getSpecialtySkill('dev'),
-    getSpecialtySkill('security'),
-    getSpecialtySkill('infra')
-  ];
-  const checkTargets =
-    skills.filter((s) => s !== null);
-  return (
-    checkTargets.length > 0 &&
-    checkTargets.every((s) => s >= required)
-  );
+  const skills = requirementSkills(job).map((key) => ({
+    key,
+    label: SKILLS[key] || key,
+    value: getSpecialtySkill(key)
+  }));
+  const missingSkills = difficulty <= 1
+    ? []
+    : skills.filter((skill) => skill.value === null);
+  const deficiencies = difficulty <= 1
+    ? []
+    : skills.filter((skill) => skill.value !== null && skill.value < required);
+  return {
+    difficulty,
+    required,
+    skills,
+    missingSkills,
+    deficiencies,
+    meets: missingSkills.length === 0 && deficiencies.length === 0
+  };
+}
+const unlockSkillText = (job) => {
+  const status = unlockSkillStatus(job);
+  if (status.skills.length === 0) return '';
+  if (status.difficulty <= 1) {
+    return status.missingSkills.length
+      ? `<div class="small neg">受注には${status.missingSkills.map((skill) => skill.label).join('・')}の社員が必要です。</div>`
+      : '';
+  }
+  const color = status.meets ? '#2a9d6f' : '#d14b4b';
+  return `<div class="small" style="color:${color};">${'★'.repeat(status.difficulty)}の案件を受注するには、必要な職種ごとに能力${status.required}以上の社員が1人必要です。</div>`;
+};
+function meetsUnlockSkill(job) {
+  return unlockSkillStatus(job).meets;
 }
 async function fetchJson(url) {
   const response = await fetch(url, { cache: 'no-store' });
@@ -1018,14 +1003,17 @@ function projectCard(job) {
     const mine = e.job === job.id, otherJob = Boolean(e.job && !mine), busy = otherJob, away = isAbsent(e);
     return `<button class="chip ${mine ? 'on' : ''} ${busy ? 'busy' : ''} ${otherJob ? 'other-job' : ''} ${away ? 'away' : ''}" data-act="assign" data-job="${job.id}" data-emp="${e.id}" title="${SKILLS[e.skill]}">${e.name}<span class="small">${SKILLS[e.skill]}</span></button>`;
   }).join('');
-  return `<div class="card proj">
+  return `<div class="card proj project-detail">
     <div class="row"><strong>${job.name}</strong><span class="small ${left <= 7 ? 'neg' : 'muted'}" data-left="${job.id}">${leftText(job)}</span></div>
     <div class="bar"><div class="fill ${left <= 7 ? 'fill-warn' : ''}" data-bar="${job.id}" style="width:${pct}%"></div></div>
     <div class="small"><span data-pct="${job.id}">進捗 ${pct}%</span> / 報酬 ${yen(job.reward)}</div>
-    <div class="req small">必要能力値: ${requirementText(job)}${unlockSkillText(job)}</div>
-    <div class="req small">担当社員の能力値: ${requirementProgressText(job, assigned)}</div>
-    <div class="req small">要求職業: ${req}</div>
-    <div class="chips">担当: ${chips}</div>
+    <div class="req small">必要能力値: ${requirementProgressText(job, assigned)}</div>
+    <div class="req small">要求役職: ${req}</div>
+    <hr class="project-staff-divider">
+    <div class="project-assigned">
+      <span>担当:</span>
+      <div class="chips">${chips}</div>
+    </div>
   </div>`;
 }
 
@@ -1099,16 +1087,15 @@ function offerCard(o) {
   const kind = o.diff >= 3 ? 'big' : o.skills.length <= 2 ? 'web' : 'sys';
   const difficultyClass = `offer-diff-${Number(o.diff)}`;
   const lockReason = unlockReason || `評判が${o.minRep}以上で解放`;
-  const right = locked ? `<span class="offer-lock">${lockReason}</span>` : 
-    `${meetsUnlockSkill(o)? `<button class="act"data-act="accept"data-id="${o.id}">受注する</button>`:`
-      <button disabled>能力不足</button>`}`;
+  const right = locked ? `<span class="offer-lock">${lockReason}</span>` :
+    `<button class="act" data-act="accept" data-id="${o.id}">受注する</button>`;
   return `<div class="offer offer-${kind} ${difficultyClass} ${locked ? 'locked' : ''}">
     <div class="offer-head"><strong>${o.name}</strong><span class="offer-tag">${o.diff >= 3 ? '大規模' : '案件'}</span></div>
     ${o.diff >= 3 ? '<div class="offer-big">★ 大規模案件 ★</div>' : ''}
     <div class="offer-row"><span class="muted small">難易度</span><span class="stars">${'★'.repeat(o.diff)}${'☆'.repeat(3 - o.diff)}</span><span class="small">${DIFF_LABEL[o.diff]}</span></div>
     <div class="offer-row"><span class="muted small">報酬</span><span class="offer-reward">${yen(o.reward)}</span></div>
     <div class="offer-row"><span class="muted small">納期まで</span><span>${o.days}日</span><span class="muted small">作業量 ${o.work}</span></div>
-    <div class="req">必要能力値: ${requirementText(o)}${unlockSkillText(o)}</div><div class="req">${req}</div><div class="small muted">リスク: ${o.risk}</div>
+    <div class="req">必要能力値: ${requirementText(o)}${unlockSkillText(o)}</div><div class="req">${req}</div>
     <div class="offer-foot"><span class="small muted" data-expire="${o.expires}">募集終了まであと${o.expires - S.day}日</span>${right}</div>
   </div>`;
 }
@@ -1133,12 +1120,15 @@ function renderAssignment() {
     meetsRequirement(job, sk, assigned) ? 'ok' : 'ng'
   )).join('');
   $('assignment-body').innerHTML = `<h2>担当を決める</h2>
-    <div class="card job"><strong>${job.name}</strong>
+    <div class="card job project-detail"><strong>${job.name}</strong>
       <div class="small">報酬 ${yen(job.reward)} / 納期まで${job.deadline - S.day}日 / 作業量 ${job.work}</div>
-      <div class="req small">必要能力値: ${requirementText(job)}</div>
-      <div class="req small">担当社員の能力値: ${requirementProgressText(job, assigned)}</div>
+      <div class="req small">必要能力値（担当/必要）: ${requirementProgressText(job, assigned)}</div>
       <div class="req small">要求職種: ${req}</div>
-      <div class="chips">担当: ${chips || '<span class="muted">社員がいません</span>'}</div>
+      <hr class="project-staff-divider">
+      <div class="project-assigned">
+        <span>担当:</span>
+        <div class="chips">${chips || '<span class="muted">社員がいません</span>'}</div>
+      </div>
     </div>
     <p class="small muted legend">社員を選ぶと、この案件に割り当てられます。担当中の社員を選ぶと、割り当てが解除されます。</p>
     <button class="btn-small" data-act="auto-assignment">自動で割り当て</button>
@@ -1241,12 +1231,18 @@ function renderUpgrades() {
       <div class="small">月給 ${yen(e.salary)} / 強化成功率 ${chance}%</div>
       ${statText ? `<div class="small">得意分野：${statText}</div>` : ''}</div>`;
   }).join('') || '<div class="card muted">社員がいません。</div>';
-  $('upgrades-body').innerHTML = `<div class="row"><h2>社員強化</h2><button class="btn-small" data-go="employees">← 社員一覧に戻る</button></div>
+  const backButton = offerSkillGateNavigationMode && offerSkillGateOfferId !== null
+    ? '<button class="btn-small" data-act="return-to-offer-skill-modal">案件の受注画面に戻る</button>'
+    : '<button class="btn-small" data-go="employees">← 社員一覧に戻る</button>';
+  $('upgrades-body').innerHTML = `<div class="row"><h2>社員強化</h2>${backButton}</div>
     <p class="small muted legend">資金を使って社員の得意分野を強化できます。得意分野は大きく伸び、それ以外のステータスも低確率で少し伸びます。</p>${cards}`;
 }
 
 // ----- 投資イベント -----
 function renderInvestEvent() {
+  const backButton = offerSkillGateNavigationMode && offerSkillGateOfferId !== null
+    ? '<button class="btn-small" data-act="return-to-offer-skill-modal">案件の受注画面に戻る</button>'
+    : '';
   const cards = Object.keys(INVEST).map((k) => {
     const inv = INVEST[k];
       if (k === 'recruitContract') {
@@ -1296,7 +1292,7 @@ function renderInvestEvent() {
     return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong> ${pips(lv,max)}
     </div>${btn}    </div><div class="small">${inv.help}</div><div class="small muted">現在の効果：${inv.now(lv)}</div></div>`;
   }).join('');
-  $('invest-event-body').innerHTML = `<h2>投資 <span class="muted small">資金 ${yen(S.money)}</span></h2>
+  $('invest-event-body').innerHTML = `<div class="row"><h2>投資 <span class="muted small">資金 ${yen(S.money)}</span></h2>${backButton}</div>
     <p class="small muted legend">資金を使って会社設備を強化できます。</p>${cards}`;
 }
 
@@ -1313,10 +1309,11 @@ function updateLive() {
   $('h-rep').textContent = S.rep;
   $('h-staff').textContent = `${S.employees.length}/${levelInfo().slots}人`;
   $('h-level').textContent = `会社レベル${S.level}`;
+  $('h-difficulty').textContent = `難易度: ${DIFFICULTY_NAME[S.difficulty] || 'Normal'}`;
   const hName = $('h-name'); if (hName) hName.textContent = S.companyName;
   $('h-date').textContent = dateLabel(S.day);
   $('track-fill').style.width = (S.day / CONFIG.totalDays * 100) + '%';
-  const eventActive = S.pending || S.recruiting ;
+  const eventActive = S.pending || S.recruiting;
   $('play-btn').textContent = S.over ? END_LABEL[S.over.type] : eventActive ? 'イベント中' : S.playing && !S.pending ? '❚❚ 一時停止' : '▶ 再生';
   $('play-btn').disabled = eventActive || !!S.over;
   $('speed-btn').disabled = eventActive || !!S.over;
@@ -1428,6 +1425,14 @@ async function initializeGame() {
 function renderModal() {
   const p = S && S.pending;
   const body = $('modal-body');
+  const showOfferSkillGate = Boolean(
+    offerSkillGateOfferId !== null &&
+    !offerSkillGateNavigationMode &&
+    S &&
+    !p &&
+    !S.recruiting &&
+    screenMode === null
+  );
   const showMission = S && S.missionsOpen && !p && screenMode === null;
   const showRecruitment = S && S.recruiting && S.recruitStage === 'confirm' && !p && screenMode === null;
   const showDebugEvent = debugEventSelecting && S && !p && !S.recruiting && screenMode === null;
@@ -1435,9 +1440,48 @@ function renderModal() {
   const showJobsHelp = jobsHelpOpen && S && !p && !S.recruiting && screenMode === null;
   const showEmployeeHelp = employeeHelpOpen && S && !p && !S.recruiting && screenMode === null;
   const modal = $('modal');
-  modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp));
-  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp) || screenMode !== null);
+  modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp || showOfferSkillGate));
+  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp && !showOfferSkillGate) || screenMode !== null);
   body.classList.toggle('modal-wide', Boolean(showDebugEvent || showJobsHelp || showEmployeeHelp));
+  if (showOfferSkillGate) {
+    const offer = S.offers.find((item) => item.id === offerSkillGateOfferId);
+    if (!offer) {
+      offerSkillGateOfferId = null;
+      offerSkillGateNavigationMode = false;
+      modal.classList.add('hidden');
+      return;
+    }
+    const status = unlockSkillStatus(offer);
+    const gaps = [
+      ...status.missingSkills.map((skill) => `<li>${skill.label}: 社員がいません（採用が必要）</li>`),
+      ...status.deficiencies.map((skill) =>
+        `<li>${skill.label}: ${skill.value}/${status.required}（あと${status.required - skill.value}）</li>`
+      )
+    ];
+    const gapList = gaps.length
+      ? `<ul class="lines">${gaps.join('')}</ul>`
+      : '';
+    const contract = INVEST.recruitContract;
+    const contractStatus = S.recruitContractActive
+      ? `優先契約中：${SKILLS[S.recruitContractJobType] || S.recruitContractJobType}の社員を次回の採用イベントで紹介予定です。`
+      : S.recruitContractCount >= contract.maxCount
+        ? '優先契約の利用上限に達しています。'
+        : S.rep < contract.repCost
+          ? `優先契約には評判${contract.repCost}が必要です。`
+          : '';
+    body.innerHTML = `<div class="modal-head"><span class="badge ${status.meets ? 'badge-low' : 'badge-high'}">${status.meets ? '受注可能' : '能力不足'}</span></div>
+      <h3>${esc(offer.name)}</h3>
+      ${status.meets
+        ? '<p class="muted">最低能力値を満たしました。この画面から案件を受注できます。</p>'
+        : `<p class="muted">受注条件を満たしていません。必要な職種の採用、または社員の能力強化が必要です.${status.difficulty > 1 ? ` ${'★'.repeat(status.difficulty)}案件の能力基準は${status.required}です。` : ''}</p>${gapList}${status.missingSkills.length && contractStatus ? `<p class="small muted">${contractStatus}</p>` : ''}`}
+      <div class="choices">
+        ${status.missingSkills.length ? '<button class="choice" data-act="open-offer-skill-contract"><span class="ch-body"><strong>投資タブで優先契約</strong></span></button>' : ''}
+        ${status.deficiencies.length ? '<button class="choice" data-act="open-offer-skill-upgrades"><span class="ch-body"><strong>社員強化へ</strong></span></button>' : ''}
+        ${status.meets ? `<button class="choice" data-act="accept" data-id="${offer.id}"><span class="ch-body"><strong>この案件を受注する</strong></span></button>` : ''}
+        <button class="btn-small" data-act="close-offer-skill-modal">閉じる</button>
+      </div>`;
+    return;
+  }
   if (showJobsHelp) {
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
       <ol class="steps">
@@ -1621,20 +1665,30 @@ function renderModal() {
     return;
   }
   if (S.recruitSelectingJob) {
+    const offer = offerSkillGateNavigationMode
+      ? S.offers.find((item) => item.id === offerSkillGateOfferId)
+      : null;
+    const requiredSkills = offer
+      ? unlockSkillStatus(offer).missingSkills
+      : [
+        { key: 'dev', label: '開発' },
+        { key: 'design', label: '設計' },
+        { key: 'sales', label: '営業' },
+        { key: 'security', label: 'セキュリティ' },
+        { key: 'infra', label: 'インフラ・運用保守' }
+      ];
     body.innerHTML = `
       <div class="modal-head">
         <span class="badge badge-low">人材紹介会社との特別契約</span>
       </div>
       <h3>職種選択</h3>
       <p class="small muted">
-        次回の採用イベントで優先的に紹介してほしい職種を選択してください。
+        ${offer
+          ? `「${esc(offer.name)}」に不足している職種を選択してください。次回の採用イベントで優先的に紹介されます。`
+          : '次回の採用イベントで優先的に紹介してほしい職種を選択してください。'}
       </p>
       <div class="choices">
-        <button class="choice" data-act="select-recruit-job" data-job="dev">開発</button>
-        <button class="choice" data-act="select-recruit-job" data-job="design">設計</button>
-        <button class="choice" data-act="select-recruit-job" data-job="sales">営業</button>
-        <button class="choice" data-act="select-recruit-job" data-job="security">セキュリティ</button>
-        <button class="choice" data-act="select-recruit-job" data-job="infra">インフラ・運用保守</button>
+        ${requiredSkills.map((skill) => `<button class="choice" data-act="select-recruit-job" data-job="${skill.key}">${skill.label}</button>`).join('')}
       </div>
       <button class="btn-small" data-act="cancel-recruit-contract">キャンセル</button>
     `;
@@ -1788,6 +1842,8 @@ function showEnd() {
 }
 
 function startGame() {
+  offerSkillGateOfferId = null;
+  offerSkillGateNavigationMode = false;
   const difficulty = selectedDifficulty;
   newGame(S.employeeDatabase, S.eventDatabase, S.projectDatabase, S.missionDatabase, companyName, difficulty);
   console.log('難易度', difficulty);
@@ -1802,6 +1858,8 @@ function startGame() {
 
 function restart() {
   clearTimeout(timer);
+  offerSkillGateOfferId = null;
+  offerSkillGateNavigationMode = false;
   delete document.body.dataset.end;
   endView = 'result';
   newGame(S.employeeDatabase, S.eventDatabase, S.projectDatabase, S.missionDatabase, companyName, S.difficulty);
@@ -2076,6 +2134,49 @@ document.addEventListener('click', (ev) => {
   else if (a === 'close-jobs-help') { jobsHelpOpen = false; render(); }
   else if (a === 'toggle-employee-help') { employeeHelpOpen = true; render(); }
   else if (a === 'close-employee-help') { employeeHelpOpen = false; render(); }
+  else if (a === 'close-offer-skill-modal') {
+    offerSkillGateOfferId = null;
+    offerSkillGateNavigationMode = false;
+    render();
+  }
+  else if (a === 'open-offer-skill-contract') {
+    const offer = S.offers.find((item) => item.id === offerSkillGateOfferId);
+    if (!offer) return;
+    const missingSkills = unlockSkillStatus(offer).missingSkills;
+    if (!missingSkills.length) return;
+    offerSkillGateNavigationMode = true;
+    S.playing = false;
+    showPage('invest-event', true);
+    const contract = INVEST.recruitContract;
+    if (
+      !S.recruitContractActive &&
+      S.recruitContractCount < contract.maxCount &&
+      S.rep >= contract.repCost
+    ) {
+      S.recruitSelectingJob = true;
+    }
+    render();
+  }
+  else if (a === 'open-offer-skill-upgrades') {
+    if (offerSkillGateOfferId === null) return;
+    offerSkillGateNavigationMode = true;
+    S.playing = false;
+    showPage('upgrades', true);
+    render();
+  }
+  else if (a === 'return-to-offer-skill-modal') {
+    const offerExists = S.offers.some((offer) => offer.id === offerSkillGateOfferId);
+    offerSkillGateNavigationMode = false;
+    if (!offerExists) {
+      offerSkillGateOfferId = null;
+      showPage('jobs', true);
+      toast('案件の募集は終了しました。', 'bad');
+      render();
+      return;
+    }
+    showPage('jobs', true);
+    render();
+  }
   else if (a === 'employee-view') { S.employeeView = el.dataset.view; render(); }
   else if (a === 'assign') { toggleAssign(Number(el.dataset.job), Number(el.dataset.emp)); render(); }
   else if (a === 'arm-fire-employee') {
@@ -2095,18 +2196,20 @@ document.addEventListener('click', (ev) => {
     done(fireEmployee(Number(el.dataset.id)));
   }
   else if (a === 'accept') {
-    const offer =
-      S.offers.find(
-        (o) => o.id === Number(el.dataset.id)
-      );
-      if (!meetsUnlockSkill(offer)) {
-        toast(
-          '社員能力値が不足しています',
-          'bad'
-        );
-        return;
-      }
-    const r = acceptOffer(Number(el.dataset.id));
+    const offerId = Number(el.dataset.id);
+    const offer = S.offers.find((item) => item.id === offerId);
+    if (offer && !meetsUnlockSkill(offer)) {
+      S.playing = false;
+      offerSkillGateOfferId = offer.id;
+      offerSkillGateNavigationMode = false;
+      render();
+      return;
+    }
+    if (offerSkillGateOfferId === offerId) {
+      offerSkillGateOfferId = null;
+      offerSkillGateNavigationMode = false;
+    }
+    const r = acceptOffer(offerId);
     done(r);
     if (r.ok) {
       S.assignmentJobId = S.jobs[S.jobs.length - 1].id;
