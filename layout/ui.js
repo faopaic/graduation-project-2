@@ -1341,7 +1341,7 @@ function renderInvestEvent() {
           : `<button class="act" data-act="training-program">契約する 評判${cost}</button>`;
         return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${btn}</div>
           <div class="small">${inv.help}</div>
-          <div class="small muted">${inv.now(S.trainingSupportChoices)}</div></div>`;
+          <div class="small muted">${inv.now(S.trainingProgramCount)}</div></div>`;
       }
       if (k === 'trainingSupport') {
         const choices = [
@@ -1784,27 +1784,13 @@ function renderModal() {
     return;
   }
   if (S.trainingSelecting) {
-    const choices = [
-      {key: 'probability',name: '強化成功率向上'},
-      {key: 'cost',name: '強化費用削減'},
-      {key: 'growth',name: '能力上昇量増加'}
-    ];
-    const available =
-      choices.filter(
-        (c) =>
-          !S.trainingSupportChoices.includes(
-            c.key
-          )
-      );
-    const cost =
-      (S.trainingSupportChoices.length + 1) * 20;
     body.innerHTML = `
       <div class="modal-head">
         <span class="badge badge-low">
-          社員強化支援プログラム
+          特別研修プログラム
         </span>
       </div>
-      <h3>支援内容選択</h3>
+      <h3>研修規模選択</h3>
       <p class="small muted">
         評判を消費して会社経験値を上昇させます。
       </p>
@@ -1819,7 +1805,7 @@ function renderModal() {
           大規模研修（会社経験値+15・評判60）
         </button>
       </div>
-      <button class="btn-small" data-act="cancel-training-support">
+      <button class="btn-small" data-act="cancel-training">
         キャンセル
       </button>
     `;
@@ -2588,18 +2574,47 @@ document.addEventListener('click', (ev) => {
     renderModal();
     return;
   }
-  else if (a === 'cancel-training-support') {
+  else if (a === 'training-level') {
+    if (
+      S.trainingProgramCount >=
+      INVEST.trainingProgram.maxCount
+    ) {
+      toast(
+        '利用回数の上限です',
+        'bad'
+      );
+      return;
+    }
+    const level = Number(el.dataset.level);
+    const cost = level * 20;
+    if (S.rep < cost) {
+      toast('評判が足りません', 'bad');
+      return;
+    }
+    S.rep -= cost;
+    S.experience += level * 5;
+    S.trainingProgramCount += 1;
+    S.trainingSelecting = false;
+    $('modal').classList.add('hidden');
+    toast(
+      `会社経験値が${level * 5}上昇しました`,
+      'good'
+    );
+    render();
+    return;
+  }
+  else if (a === 'cancel-training') {
     S.trainingSelecting = false;
     $('modal').classList.add('hidden');
     return;
   }
-    else if (a === 'training-support') {
+  else if (a === 'training-support') {
     const key = el.dataset.key;
     const cost =
       (S.trainingSupportChoices.length + 1) * 20;
     if (S.rep < cost) {
-      toast('評判が足りません', 'bad');
-      return;
+    toast('評判が足りません', 'bad');
+    return;
     }
     S.rep -= cost;
     S.trainingSupportChoices.push(key);
@@ -2614,7 +2629,7 @@ document.addEventListener('click', (ev) => {
     }
     S.trainingSelecting = false;
     $('modal').classList.add('hidden');
-    toast('支援プログラムを契約しました', 'good');
+    toast('強化支援プログラムを契約しました', 'good');
     render();
     return;
   }
