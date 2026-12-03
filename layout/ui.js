@@ -15,8 +15,6 @@ let companyName = '';   // 会社名(タイトル画面で入力)
 let debugEventSelecting = false;
 let debugPreviewMode = false;
 let debugDatabaseRefreshing = false;
-let jobsHelpOpen = false;
-let employeeHelpOpen = false;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -419,7 +417,13 @@ function bgKoinobori() {
 }
 const bgPumpkins = () => [[60, 79, 1.1], [132, 79, 1.1], [14, 80, .9], [186, 80, .9]].map(([x, y, k]) => lwJack(x, y, 6 * k, 4 * k, '#f08a2a')).join('');
 const bgMoon = () => bgRect(148, 6, 16, 16, '#ffd98a') + bgRect(151, 10, 3, 3, '#f0c070') + bgRect(157, 15, 4, 4, '#f0c070');
-const bgStars = () => Array.from({ length: 16 }, (_, i) => bgRect(4 + bgRnd(i + 5) * 190, 2 + bgRnd(i + 40) * 26, 1, 1, '#fff')).join('');
+// 星: 十字の星(ゆっくりきらきら)と小さな点を、まばらに。few = true の月は、7月より少なめ
+function bgStars(few) {
+  const big = few ? [[48, 10], [180, 18]] : [[48, 10], [76, 15], [118, 6], [180, 18]];
+  const dots = few ? [[14, 22], [104, 12], [192, 28]] : [[14, 22], [62, 4], [104, 12], [134, 26], [172, 6], [192, 28], [34, 28]];
+  const plus = ([x, y], i) => `<g class="lw-tw" style="--d:${-i * .5}s">` + bgRect(x, y, 1, 1, '#fff6c8') + bgRect(x - 1, y, 1, 1, '#cfd8ff') + bgRect(x + 1, y, 1, 1, '#cfd8ff') + bgRect(x, y - 1, 1, 1, '#cfd8ff') + bgRect(x, y + 1, 1, 1, '#cfd8ff') + '</g>';
+  return big.map(plus).join('') + dots.map(([x, y]) => bgRect(x, y, 1, 1, '#fff6c8')).join('');
+}
 const bgGhost = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="bg-ghost" opacity=".92">`
   + bgRect(1, 0, 5, 1.4, '#fff') + bgRect(0, 1.4, 7, 5, '#fff') + bgRect(0, 6.4, 1.8, 1.2, '#fff') + bgRect(2.6, 6.4, 1.8, 1.2, '#fff') + bgRect(5.2, 6.4, 1.8, 1.2, '#fff')
   + bgRect(1.6, 2.4, 1.1, 1.6, '#2a1b3d') + bgRect(4.2, 2.4, 1.1, 1.6, '#2a1b3d') + bgRect(2.8, 4.6, 1.4, 1, '#2a1b3d') + `</g></g>`;
@@ -726,10 +730,10 @@ const MONTH_DECOR = {
   3: { fore: () => bgEggs() + bgBunny(55.5, 77) + bgBunny(156.5, 77) },
   4: { behind: bgKoinobori },
   5: { cloud: '#9aa4b2', fore: bgHydrangea, front: bgRain },
-  6: { pre: () => bgMoonSmall() + bgStars() + bgMilkyWay(), night: true, behind: bgTanabata },
-  7: { pre: () => bgMoonSmall() + bgStars(), sky: bgFireworks, fore: bgSunflowers, front: bgLanterns },
-  8: { pre: () => bgBigMoon() + bgStars(), cloud: '#c9bde0', night: true, fore: bgMoonViewing },
-  9: { pre: () => bgMoon() + bgStars(), cloud: '#d7c3ea', sky: () => bgBats() + bgGhost(160, 38, 1.2) + bgGhost(22, 46, .9), fore: bgPumpkins },
+  6: { pre: () => bgMoonSmall() + bgStars(), night: true, behind: bgTanabata },
+  7: { pre: () => bgMoonSmall() + bgStars(true), sky: bgFireworks, fore: bgSunflowers, front: bgLanterns },
+  8: { pre: () => bgBigMoon() + bgStars(true), cloud: '#c9bde0', night: true, fore: bgMoonViewing },
+  9: { pre: () => bgMoon() + bgStars(true), cloud: '#d7c3ea', sky: () => bgBats() + bgGhost(160, 38, 1.2) + bgGhost(22, 46, .9), fore: bgPumpkins },
   10: { fore: bgLeaves },
   11: { sky: bgSleigh, behind: bgXmasTree, front: bgRoofLights }
 };
@@ -1139,8 +1143,9 @@ function missionPanel() {
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
-  $('jobs-body').innerHTML = `<div class="row"><h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
-    <button class="help-toggle" type="button" data-act="toggle-jobs-help" aria-label="${jobsHelpOpen ? '案件の説明を閉じる' : '案件の説明を表示'}" aria-expanded="${jobsHelpOpen}" aria-controls="modal" title="案件の説明">?</button></div>${list}`;
+  $('jobs-body').innerHTML = `<h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
+    <p class="small muted legend">案件は会社レベルに応じて募集されます。難易度「低」の案件を5件成功すると「中」が、難易度「中」の案件を3件成功すると「高」が解放されます（現在：会社レベル${S.level}／低の成功 ${S.lowDifficultySuccesses}/5件／中の成功 ${S.mediumDifficultySuccesses}/3件）。</p>
+    <p class="small muted legend">案件に割り当てた社員の能力値をスキルごとに合算し、必要値を満たしているか確認できます（緑：達成／赤：未達）。異なるスキルの社員も、半分の作業力で参加します。</p>${list}`;
 }
 
 function offerCard(o) {
@@ -1215,8 +1220,11 @@ function renderEmployees() {
         <div class="small">${employeeStats(e)}</div><div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
         <div class="employee-actions">${fireButton(e)}</div></div>`;
     }).join('') || '<div class="card muted">営業担当がいません。社員一覧から担当者を設定してください。</div>';
-    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button> <button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button></div></div>
+    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
       <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
+      <p class="small muted legend">営業担当は毎月、営業力に応じた確率で案件を獲得します。案件を獲得すると、1〜3か月間は営業を休みます。</p>
+      <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
+      <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p>
       <h3>営業担当</h3><div class="employee-grid">${sales}</div>`;
     return;
   }
@@ -1227,9 +1235,12 @@ function renderEmployees() {
       <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
-  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button> <button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button></div></div>
+  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
     <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
-    <div class="employee-grid">${cards}</div>`;
+    ${skillLegend()}
+    <p class="small muted legend">社員のスキルや担当案件を確認できます。営業担当は毎月、基礎30%に営業力を加味した確率で1〜3件の案件を獲得し、獲得後1〜3か月休みます。</p>
+    <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
+    <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p><div class="employee-grid">${cards}</div>`;
 }
 
 // ----- 採用イベント -----
@@ -1285,12 +1296,16 @@ function renderUpgrades() {
     const statKey = EMPLOYEE_SPECIALTY_STATS[e.skill];
     const currentStat = statKey ? (e.stats?.[statKey] ?? 0) : 0;
     const maxed = currentStat >= 100;
-    const chance = Math.round(employeeUpgradeChance(currentStat) * 100);
+    const chance = Math.round(Math.min(1,employeeUpgradeChance(currentStat) + 
+      (S.upgradeSuccessBonus / 100)) * 100);
     const statText = statKey
-      ? `${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}${maxed ? '' : ` → ${Math.min(100, currentStat + EMPLOYEE_STAT_UPGRADE_AMOUNT)}`}`
+      ? `${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}${maxed ? '' : 
+        ` → ${Math.min(100,currentStat + EMPLOYEE_STAT_UPGRADE_AMOUNT + S.upgradeGrowthBonus)}`}`
       : '';
-    const button = maxed ? '<span class="small">最大値</span>' : `<button class="act" data-act="upgrade-employee" data-id="${e.id}">強化する ${yen(EMPLOYEE_STAT_UPGRADE_COST)}</button>`;
-    return `<div class="card job"><div class="row"><div class="who">${avatar(e.skill, e.name + 'のドット絵')}<div><strong>${e.name}</strong> <span class="small muted">${SKILLS[e.skill]}</span></div></div>${button}</div>
+    const button = maxed ? '<span class="small">最大値</span>' : `
+      <button class="act" data-act="upgrade-employee" data-id="${e.id}">強化する ${yen(Math.floor(EMPLOYEE_STAT_UPGRADE_COST * S.upgradeCostRate))}</button>`;
+    return `<div class="card job"><div class="row"><div class="who">${avatar(e.skill, e.name + 'のドット絵')}
+      <div><strong>${e.name}</strong> <span class="small muted">${SKILLS[e.skill]}</span></div></div>${button}</div>
       <div class="small">月給 ${yen(e.salary)} / 強化成功率 ${chance}%</div>
       ${statText ? `<div class="small">得意分野：${statText}</div>` : ''}</div>`;
   }).join('') || '<div class="card muted">社員がいません。</div>';
@@ -1695,7 +1710,7 @@ function renderModal() {
         <button class="choice" data-act="select-recruit-job" data-job="design">設計</button>
         <button class="choice" data-act="select-recruit-job" data-job="sales">営業</button>
         <button class="choice" data-act="select-recruit-job" data-job="security">セキュリティ</button>
-        <button class="choice" data-act="select-recruit-job" data-job="infra">インフラ・運用保守</button>
+        <button class="choice" data-act="select-recruit-job" data-job="infra">テスト</button>
       </div>
       <button class="btn-small" data-act="cancel-recruit-contract">キャンセル</button>
     `;
@@ -1796,7 +1811,7 @@ function showTitle() {
   screenMode = 'title';
   showPage('town', true);   // タイトル画面の裏では、下のメニューや「会社の歩み」を出さない
   const g = CONFIG.goals;
-  $('screen-body').innerHTML = `<h1 class="big-title end-title">IT会社経営シミュレーター</h1>
+  $('screen-body').innerHTML = `<h1 class="big-title end-title">IT会社経営シミュレーター（仮）</h1>
     <p>設立したばかりのIT会社の社長として、5年間で会社を成長させましょう。</p>
     <div class="panel"><div class="panel-title">会社名</div><input id="company-name" type="text" maxlength="10" value="${esc(companyName)}" placeholder="会社名を入力（10文字まで）" style="width:100%;padding:8px;font:inherit;border:2px solid #2e504a;box-sizing:border-box"></div>
     <div class="panel">
@@ -2188,10 +2203,6 @@ document.addEventListener('click', (ev) => {
     }
   }
   else if (a === 'toggle-missions') { S.missionsOpen = !S.missionsOpen; render(); }
-  else if (a === 'toggle-jobs-help') { jobsHelpOpen = true; render(); }
-  else if (a === 'close-jobs-help') { jobsHelpOpen = false; render(); }
-  else if (a === 'toggle-employee-help') { employeeHelpOpen = true; render(); }
-  else if (a === 'close-employee-help') { employeeHelpOpen = false; render(); }
   else if (a === 'employee-view') { S.employeeView = el.dataset.view; render(); }
   else if (a === 'assign') { toggleAssign(Number(el.dataset.job), Number(el.dataset.emp)); render(); }
   else if (a === 'arm-fire-employee') {
@@ -2463,23 +2474,28 @@ document.addEventListener('click', (ev) => {
     $('modal').classList.add('hidden');
     return;
   }
-  else if (a === 'training-level') {
-    const level = Number(el.dataset.level);
-    const cost = level * 20;
+    else if (a === 'training-support') {
+    const key = el.dataset.key;
+    const cost =
+      (S.trainingSupportChoices.length + 1) * 20;
     if (S.rep < cost) {
       toast('評判が足りません', 'bad');
       return;
     }
     S.rep -= cost;
-    S.experience += level * 5;
-    S.trainingProgramCount += 1;
+    S.trainingSupportChoices.push(key);
+    if (key === 'probability') {
+      S.upgradeSuccessBonus += 15;
+    }
+    if (key === 'cost') {
+      S.upgradeCostRate *= 0.5;
+    }
+    if (key === 'growth') {
+      S.upgradeGrowthBonus += 10;
+    }
     S.trainingSelecting = false;
-    checkLevel();
     $('modal').classList.add('hidden');
-    toast(
-      `会社経験値が${level * 5}上昇しました`,
-      'good'
-    );
+    toast('支援プログラムを契約しました', 'good');
     render();
     return;
   }
@@ -2537,16 +2553,6 @@ document.addEventListener('keydown', (ev) => {
       debugEventSelecting = true;
       render();
       renderModal();
-      return;
-    }
-    if (jobsHelpOpen) {
-      jobsHelpOpen = false;
-      render();
-      return;
-    }
-    if (employeeHelpOpen) {
-      employeeHelpOpen = false;
-      render();
       return;
     }
     if (S && S.employeeFiringArmed !== null) {
