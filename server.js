@@ -79,6 +79,8 @@ app.get('/api/events', async (req, res) => {
         triggerCondition: event.trigger_condition,
         triggerRule: event.trigger_rule,
         occurrenceRate: Number(event.occurrence_rate) || 0,
+        isForced: Boolean(event.is_forced),
+        forcedEffects: event.forced_effects,
         choices: [
             { label: event.choice_a, effects: event.choice_a_effects, lesson: event.choice_a_comment },
             { label: event.choice_b, effects: event.choice_b_effects, lesson: event.choice_b_comment },
