@@ -160,7 +160,7 @@ function showPage(name, force = false) {
 let currentPage = 'town';
 function fitTownHeight() {
   const pc = $('page-container');
-  pc.style.overflowY = currentPage === 'town' && window.innerWidth > 700 ? 'hidden' : '';   // 街の画面はスクロールさせない
+  pc.style.overflowY = '';   // 街の画面もスクロールできる(クリア・評価が隠れないように)
   if (currentPage !== 'town' || window.innerWidth <= 700) { pc.style.height = ''; return; }
   pc.style.height = '';
   const top = pc.getBoundingClientRect().top + window.scrollY;
