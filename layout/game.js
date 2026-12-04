@@ -217,12 +217,12 @@ function newGame(
     recruitSelectingJob: false,
     trainingProgramCount: 0,
     trainingSelecting: false,
+    difficulty,
+    trainingSupportChoices: [],
+    trainingSupportSelecting: false,
     upgradeSuccessBonus: 0,
     upgradeCostRate: 1,
     upgradeGrowthBonus: 0,
-    difficulty,
-    trainingSupportChoices: [],
-    trainingSelecting: false,
     employees: [], jobs: [], offers: [], candidates: [],
     invest: { backup: 0, security: 0, qa: 0,recruitContract: 0 },
     lastEquipmentUpdate: 0,
@@ -788,38 +788,30 @@ function tick() {
     notify('新しい求職者が来た', 'info');
   }
 
-  // 会社イベントは給料日だけでなく、一定間隔で発生する
+  // 会社イベントとDBイベントは、同じ日に1回だけ抽選する
   if (
     !S.recruitmentEvent
     && !S.pending
     && !S.queue.length
     && !resignationCandidate
-    && S.day >= S.nextManagementDay
   ) {
-    const managementEvent = makeManagementEvent();
-    if (managementEvent) {
-      raise(managementEvent);
-      S.marks.push({ day: S.day, kind: 'incident' });
+    const managementDue = S.day >= S.nextManagementDay;
+    const incidentDue = S.day - S.lastIncidentDay >= INCIDENT_COOLDOWN_DAYS
+      && S.day >= S.nextIncidentDay;
+    if (managementDue || incidentDue) {
+      const selectedEvent = makeScheduledEvent(managementDue, incidentDue);
+      if (selectedEvent) {
+        raise(selectedEvent.prompt);
+        S.marks.push({ day: S.day, kind: 'incident' });
+        if (selectedEvent.event.type === 'incident') S.lastIncidentDay = S.day;
+      }
+      if (!selectedEvent || selectedEvent.event.type === 'management') {
+        if (managementDue) S.nextManagementDay = S.day + ri(21, 35);
+      }
+      if (!selectedEvent || selectedEvent.event.type === 'incident') {
+        if (incidentDue) S.nextIncidentDay = S.day + ri(CONFIG.incidentGap[0], CONFIG.incidentGap[1]);
+      }
     }
-    S.nextManagementDay = S.day + ri(21, 35);
-  }
-
-  // DBイベント
-  if (
-    !S.recruitmentEvent
-    && !S.pending
-    && !S.queue.length
-    && S.day - S.lastIncidentDay >= INCIDENT_COOLDOWN_DAYS
-    && S.day >= S.nextIncidentDay
-    && S.jobs.length > 0
-  ) {
-    const inc = makeIncident();
-    if (inc) {
-      raise(inc);
-      S.lastIncidentDay = S.day;
-      S.marks.push({ day: S.day, kind: 'incident' });
-    }
-    S.nextIncidentDay = S.day + ri(CONFIG.incidentGap[0], CONFIG.incidentGap[1]);
   }
 
   checkLevel();
@@ -827,54 +819,91 @@ function tick() {
   if (!S.recruitmentEvent && !S.pending && S.queue.length) advance();
 }
 
-function makeIncident() {
-  if (!S.eventDatabase.length || !S.jobs.length) return null;
-  const event = pickOccurringWeighted(
-    S.eventDatabase.filter((item) => (
-      item.type === 'incident' &&
-      !isResignationEvent(item) &&
-      eventTriggerMatches(item) &&
-      incidentTargetJobs(item).length > 0 &&
-      (S.employees.length < levelInfo().slots || !eventRequiresRecruitment(item))
-    )),
-    eventOccurrenceRate
-  );
-  if (!event) return null;
-  const targetJobs = incidentTargetJobs(event);
-  if (!targetJobs.length) return null;
-  const job = pick(targetJobs);
-  const targetEmployee = selectIncidentEmployee(job);
-  return buildDatabaseEvent(event, job, null, targetEmployee);
-}
-
-function makeManagementEvent() {
+function makeScheduledEvent(managementDue, incidentDue) {
   if (!S.eventDatabase.length) return null;
-  const event = pickOccurringWeighted(
-    S.eventDatabase.filter((item) => (
-      item.type === 'management' &&
-      !isResignationEvent(item) &&
-      eventTriggerMatches(item) &&
-      (S.employees.length < levelInfo().slots || !eventRequiresRecruitment(item))
-    )),
-    eventOccurrenceRate
-  );
+  const candidates = S.eventDatabase.filter((item) => {
+    const categoryDue = item.type === 'management'
+      ? managementDue
+      : item.type === 'incident' ? incidentDue : false;
+    if (
+      !categoryDue
+      || isResignationEvent(item)
+      || (!item.isForced && !(item.choices || []).some((choice) => choice?.label))
+      || !eventTriggerMatches(item)
+      || (S.employees.length >= levelInfo().slots && eventRequiresRecruitment(item))
+    ) return false;
+    if (
+      hasEventTargetRule(item, 'job')
+      && !matchingEventTargets(item, 'job', S.jobs).length
+    ) return false;
+    if (
+      hasEventTargetRule(item, 'employee')
+      && !matchingEventTargets(item, 'employee', S.employees).length
+    ) return false;
+    if (eventChangesIndividualMorale(item) && !S.employees.length) return false;
+    return true;
+  });
+  const weights = eventOccurrenceWeights(candidates);
+  const event = pickOccurringWeighted(candidates, (item) => weights.get(item));
   if (!event) return null;
+
   let targetEmployee = null;
-  if (hasEventTargetRule(event, 'employee')) {
-    const candidates = matchingEventTargets(event, 'employee', S.employees);
-    targetEmployee = candidates.length ? pick(candidates) : null;
+  let job = null;
+  if (event.type === 'incident') {
+    const targetJobs = incidentTargetJobs(event);
+    job = targetJobs.length ? pick(targetJobs) : null;
+    targetEmployee = hasEventTargetRule(event, 'employee')
+      ? pick(matchingEventTargets(event, 'employee', S.employees))
+      : selectIncidentEmployee(job);
+  } else if (hasEventTargetRule(event, 'employee')) {
+    targetEmployee = pick(matchingEventTargets(event, 'employee', S.employees));
   } else if (eventChangesIndividualMorale(event) && S.employees.length) {
     targetEmployee = pick(S.employees);
   }
-  const needsJob = (event.choices || []).some((choice) =>
-    Number(eventChoiceEffects(choice).quality_bonus || 0) !== 0
-    || Number(eventChoiceEffects(choice).quality_penalty || 0) !== 0
+
+  if (event.type !== 'incident') {
+    if (hasEventTargetRule(event, 'job')) {
+      job = pick(matchingEventTargets(event, 'job', S.jobs));
+    } else if (eventNeedsJob(event) && S.jobs.length) {
+      job = pick(S.jobs);
+    }
+  }
+
+  const prompt = buildDatabaseEvent(event, job, null, targetEmployee);
+  return prompt ? { event, prompt } : null;
+}
+
+function eventNeedsJob(event) {
+  return eventEffectsList(event).some((effects) =>
+    Number(effects.quality_bonus || 0) !== 0
+    || Number(effects.quality_penalty || 0) !== 0
   );
-  const jobCandidates = matchingEventTargets(event, 'job', S.jobs);
-  const targetJob = hasEventTargetRule(event, 'job')
-    ? (jobCandidates.length ? pick(jobCandidates) : null)
-    : needsJob && S.jobs.length ? pick(S.jobs) : null;
-  return buildDatabaseEvent(event, targetJob, null, targetEmployee);
+}
+
+function eventEffectsList(event) {
+  return event.isForced
+    ? [eventChoiceEffects({ effects: event.forcedEffects })]
+    : (event.choices || []).map(eventChoiceEffects);
+}
+
+function eventOccurrenceWeights(events) {
+  const weightedEvents = events.map((event) => ({
+    event,
+    weight: eventOccurrenceRate(event)
+  }));
+  const totals = weightedEvents.reduce((sum, entry) => {
+    sum[entry.event.isForced ? 'forced' : 'regular'] += entry.weight;
+    return sum;
+  }, { forced: 0, regular: 0 });
+  if (!totals.forced || !totals.regular) {
+    return new Map(weightedEvents.map(({ event, weight }) => [event, weight]));
+  }
+
+  const balancedTotal = (totals.forced + totals.regular) / 2;
+  return new Map(weightedEvents.map(({ event, weight }) => {
+    const groupTotal = event.isForced ? totals.forced : totals.regular;
+    return [event, weight * balancedTotal / groupTotal];
+  }));
 }
 
 const warnedTriggerRuleEvents = new Set();
@@ -1028,15 +1057,15 @@ function isResignationEvent(event) {
 }
 
 function eventRequiresRecruitment(event) {
-  return (event.choices || []).some((choice) =>
-    Number(eventChoiceEffects(choice).employee) > 0
+  return eventEffectsList(event).some((effects) =>
+    Number(effects.employee) > 0
   );
 }
 
 function eventChangesIndividualMorale(event) {
-  return (event.choices || []).some((choice) =>
-    Number(eventChoiceEffects(choice).morale || 0) !== 0
-    || Number(eventChoiceEffects(choice).retirement_risk || 0) !== 0
+  return eventEffectsList(event).some((effects) =>
+    Number(effects.morale || 0) !== 0
+    || Number(effects.retirement_risk || 0) !== 0
   );
 }
 
@@ -1090,6 +1119,7 @@ function pickOccurringWeighted(items, weightOf) {
   if (!weighted.length) return null;
 
   const totalWeight = weighted.reduce((sum, entry) => sum + entry.weight, 0);
+  // occurrenceRateは抽選全体の発生率を作るパーセントポイントとして扱う
   const occurrenceChance = clamp(totalWeight / 100, 0, 1);
   if (rand() >= occurrenceChance) return null;
 
@@ -1250,7 +1280,9 @@ function applyDatabaseEventEffects(effects, job, targetEmployee, event, choiceLa
 }
 
 function buildDatabaseEvent(event, job, resignationEmployee, incidentEmployee) {
-  const choices = (event.choices || []).filter((choice) => choice?.label);
+  const choices = event.isForced
+    ? [{ label: '確認', effects: event.forcedEffects }]
+    : (event.choices || []).filter((choice) => choice?.label);
   if (!choices.length) return null;
   const targetEmployee = incidentEmployee || resignationEmployee;
   const targets = event.type === 'incident' || resignationEmployee || incidentEmployee

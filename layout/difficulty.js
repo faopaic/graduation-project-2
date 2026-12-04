@@ -6,24 +6,24 @@ const DIFFICULTY = {
     goalMoneyRate: 1,
     goalRepRate: 1,
     projectNeedRate: 1,
-    midUnlockSkill: 20,
-    highUnlockSkill: 20
+    midUnlockSkill: 40,
+    highUnlockSkill: 65
   },
   hard: {
     startMoneyRate: 0.9,
     goalMoneyRate: 1.1,
     goalRepRate: 1.1,
     projectNeedRate: 1.2,
-    midUnlockSkill: 40,
-    highUnlockSkill: 60
+    midUnlockSkill: 55,
+    highUnlockSkill: 75
   },
   expert: {
     startMoneyRate: 0.8,
     goalMoneyRate: 1.25,
     goalRepRate: 1.25,
     projectNeedRate: 1.5,
-    midUnlockSkill: 60,
-    highUnlockSkill: 80
+    midUnlockSkill: 65,
+    highUnlockSkill: 85
   }
 };
 

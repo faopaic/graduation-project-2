@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const DIFF_LABEL = ['', '低', '中', '高'];
 const DIFF_CLASS = ['', 'low', 'mid', 'high'];
+const DIFFICULTY_NAME = { normal: 'Normal', hard: 'Hard', expert: 'Expert' };
 
 let stage = 1;           // 決断画面: 1 = 選ぶ / 2 = 結果と解説
 let lastResult = null;
@@ -15,6 +16,10 @@ let companyName = '';   // 会社名(タイトル画面で入力)
 let debugEventSelecting = false;
 let debugPreviewMode = false;
 let debugDatabaseRefreshing = false;
+let jobsHelpOpen = false;
+let employeeHelpOpen = false;
+let offerSkillGateOfferId = null;
+let offerSkillGateNavigationMode = false;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -25,7 +30,8 @@ function avatar(skill, label) {
     `<rect class="b-${skill}" x="1" y="3" width="6" height="3" style="fill:${skillColor(skill)}"/>` +
     '<rect class="legs" x="2" y="6" width="1" height="2"/><rect class="legs" x="5" y="6" width="1" height="2"/></svg>';
 }
-const skillTag = (sk, state) => `<span class="stag ${state || ''}" title="${SKILL_HELP[sk]}">${SKILLS[sk]}</span>`;
+const SKILL_ICON = { design: 'pen', dev: 'pc', test: 'bug', infra: 'bug', security: 'shield' };
+const skillTag = (sk, state) => `<span class="stag ${state || ''}" title="${SKILL_HELP[sk]}">${SKILL_ICON[sk] ? pxiSvg(SKILL_ICON[sk], 18) : ''}${SKILLS[sk]}</span>`;
 const pips = (lv, max) => '<span class="pips">' + Array.from({ length: max }, (_, i) => `<span class="${i < lv ? 'on' : ''}"></span>`).join('') + '</span>';
 const seg = (cur, max, cells) => {
   const on = Math.floor(clamp(cur / max, 0, 1) * cells + 1e-9);
@@ -65,72 +71,54 @@ const requirementText = (job) => requirementSkills(job)
     Number(job.requirements?.[skill]) || 0,S.difficulty)}`)
   .join(' / ');
 const requirementProgressText = (job, employees) => requirementSkills(job)
-  .map((skill) => `${SKILLS[skill]} ${abilityTotalWithoutSkillMatch(
-    employees, skill)}/${getProjectNeed(
-      Number(job.requirements?.[skill]) || 0,S.difficulty)}`)
+  .map((skill) => {
+    const total = abilityTotalWithoutSkillMatch(employees, skill);
+    const required = getProjectNeed(
+      Number(job.requirements?.[skill]) || 0, S.difficulty);
+    const status = total >= required ? 'pos' : 'neg';
+    return `<span class="${status}">${SKILLS[skill]} ${total}/${required}</span>`;
+  })
   .join(' / ');
-  const unlockSkillText = (job) => {
-    const difficulty = Number(job.diff);
-    if (difficulty <= 1) {
-      return '';
-    }
-    let required = 0;
-    if (difficulty === 2) {
-      required = getMidUnlockSkill(S.difficulty);
-    }
-    if (difficulty >= 3) {
-      required = getHighUnlockSkill(S.difficulty);
-    }
-  const skills = [
-    { label: '設計', value: getSpecialtySkill('design') },
-    { label: '開発', value: getSpecialtySkill('dev') },
-    { label: 'セキュリティ', value: getSpecialtySkill('security') },
-    { label: 'テスト', value: getSpecialtySkill('infra') }
-  ];
-const checkTargets =
-  skills.filter((s) => s.value !== null);
-  const allMet =
-    checkTargets.length > 0 &&
-    checkTargets.every(
-      (s) => s.value >= required
-    );
-  return `
-    <div class="small" style="color:${allMet ? '#2a9d6f' : '#d14b4b'};">
-      社員能力値：
-      ${skills.map((s) => {
-        if (s.value === null) {
-          return `${s.label} -`;
-        }
-        return `${s.label} ${s.value}/${required} ${
-          s.value >= required ? '○' : '×'
-        }`;
-      }).join(' / ')}
-      ${allMet ? '' : '<br>不足している職種を社員強化しましょう。'}
-    </div>
-  `;
-};
-function meetsUnlockSkill(job) {
+function unlockSkillStatus(job) {
   const difficulty = Number(job.diff);
-
-  if (difficulty <= 1) {
-    return true;
-  }
-  const required =
-    difficulty === 2
+  const required = difficulty <= 1
+    ? 0
+    : difficulty === 2
       ? getMidUnlockSkill(S.difficulty)
       : getHighUnlockSkill(S.difficulty);
-  const skills = [
-    getSpecialtySkill('design'),
-    getSpecialtySkill('dev'),
-    getSpecialtySkill('security'),
-    getSpecialtySkill('infra')
-  ];
-  const checkTargets =
-    skills.filter((s) => s !== null);
-  return (
-    checkTargets.length > 0 &&
-    checkTargets.every((s) => s >= required)
-  );
+  const skills = requirementSkills(job).map((key) => ({
+    key,
+    label: SKILLS[key] || key,
+    value: getSpecialtySkill(key)
+  }));
+  const missingSkills = difficulty <= 1
+    ? []
+    : skills.filter((skill) => skill.value === null);
+  const deficiencies = difficulty <= 1
+    ? []
+    : skills.filter((skill) => skill.value !== null && skill.value < required);
+  return {
+    difficulty,
+    required,
+    skills,
+    missingSkills,
+    deficiencies,
+    meets: missingSkills.length === 0 && deficiencies.length === 0
+  };
+}
+const unlockSkillText = (job) => {
+  const status = unlockSkillStatus(job);
+  if (status.skills.length === 0) return '';
+  if (status.difficulty <= 1) {
+    return status.missingSkills.length
+      ? `<div class="small neg">受注には${status.missingSkills.map((skill) => skill.label).join('・')}の社員が必要です。</div>`
+      : '';
+  }
+  const color = status.meets ? '#2a9d6f' : '#d14b4b';
+  return `<div class="small" style="color:${color};">${'★'.repeat(status.difficulty)}の案件を受注するには、必要な職種ごとに能力${status.required}以上の社員が1人必要です。</div>`;
+};
+function meetsUnlockSkill(job) {
+  return unlockSkillStatus(job).meets;
 }
 async function fetchJson(url) {
   const response = await fetch(url, { cache: 'no-store' });
@@ -1072,14 +1060,17 @@ function projectCard(job) {
     const mine = e.job === job.id, otherJob = Boolean(e.job && !mine), busy = otherJob, away = isAbsent(e);
     return `<button class="chip ${mine ? 'on' : ''} ${busy ? 'busy' : ''} ${otherJob ? 'other-job' : ''} ${away ? 'away' : ''}" data-act="assign" data-job="${job.id}" data-emp="${e.id}" title="${SKILLS[e.skill]}">${e.name}<span class="small">${SKILLS[e.skill]}</span></button>`;
   }).join('');
-  return `<div class="card proj">
+  return `<div class="card proj project-detail">
     <div class="row"><strong>${job.name}</strong><span class="small ${left <= 7 ? 'neg' : 'muted'}" data-left="${job.id}">${leftText(job)}</span></div>
     <div class="bar"><div class="fill ${left <= 7 ? 'fill-warn' : ''}" data-bar="${job.id}" style="width:${pct}%"></div></div>
     <div class="small"><span data-pct="${job.id}">進捗 ${pct}%</span> / 報酬 ${yen(job.reward)}</div>
-    <div class="req small">必要能力値: ${requirementText(job)}${unlockSkillText(job)}</div>
-    <div class="req small">担当社員の能力値: ${requirementProgressText(job, assigned)}</div>
-    <div class="req small">要求職業: ${req}</div>
-    <div class="chips">担当: ${chips}</div>
+    <div class="req small">必要能力値: ${requirementProgressText(job, assigned)}</div>
+    <div class="req small">要求役職: ${req}</div>
+    <hr class="project-staff-divider">
+    <div class="project-assigned">
+      <span>担当:</span>
+      <div class="chips">${chips}</div>
+    </div>
   </div>`;
 }
 
@@ -1143,9 +1134,9 @@ function missionPanel() {
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
-  $('jobs-body').innerHTML = `<h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
-    <p class="small muted legend">案件は会社レベルに応じて募集されます。難易度「低」の案件を5件成功すると「中」が、難易度「中」の案件を3件成功すると「高」が解放されます（現在：会社レベル${S.level}／低の成功 ${S.lowDifficultySuccesses}/5件／中の成功 ${S.mediumDifficultySuccesses}/3件）。</p>
-    <p class="small muted legend">案件に割り当てた社員の能力値をスキルごとに合算し、必要値を満たしているか確認できます（緑：達成／赤：未達）。異なるスキルの社員も、半分の作業力で参加します。</p>${list}`;
+  $('jobs-body').innerHTML = `<div class="row"><h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
+    <button class="help-toggle" type="button" data-act="toggle-jobs-help" aria-label="${jobsHelpOpen ? '案件の説明を閉じる' : '案件の説明を表示'}" aria-expanded="${jobsHelpOpen}" aria-controls="modal" title="案件の説明">?</button></div>
+    <div class="offer-grid">${list}</div>`;
 }
 
 function offerCard(o) {
@@ -1157,16 +1148,18 @@ function offerCard(o) {
   const kind = o.diff >= 3 ? 'big' : o.skills.length <= 2 ? 'web' : 'sys';
   const difficultyClass = `offer-diff-${Number(o.diff)}`;
   const lockReason = unlockReason || `評判が${o.minRep}以上で解放`;
-  const right = locked ? `<span class="offer-lock">${lockReason}</span>` : 
-    `${meetsUnlockSkill(o)? `<button class="act"data-act="accept"data-id="${o.id}">受注する</button>`:`
-      <button disabled>能力不足</button>`}`;
+  const right = locked ? `<span class="offer-lock">${lockReason}</span>` :
+    `<button class="act" data-act="accept" data-id="${o.id}">受注する</button>`;
   return `<div class="offer offer-${kind} ${difficultyClass} ${locked ? 'locked' : ''}">
     <div class="offer-head"><strong>${o.name}</strong><span class="offer-tag">${o.diff >= 3 ? '大規模' : '案件'}</span></div>
     ${o.diff >= 3 ? '<div class="offer-big">★ 大規模案件 ★</div>' : ''}
-    <div class="offer-row"><span class="muted small">難易度</span><span class="stars">${'★'.repeat(o.diff)}${'☆'.repeat(3 - o.diff)}</span><span class="small">${DIFF_LABEL[o.diff]}</span></div>
-    <div class="offer-row"><span class="muted small">報酬</span><span class="offer-reward">${yen(o.reward)}</span></div>
-    <div class="offer-row"><span class="muted small">納期まで</span><span>${o.days}日</span><span class="muted small">作業量 ${o.work}</span></div>
-    <div class="req">必要能力値: ${requirementText(o)}${unlockSkillText(o)}</div><div class="req">${req}</div><div class="small muted">リスク: ${o.risk}</div>
+    <div class="offer-meta">
+      <span class="meta-chip" title="難易度：${DIFF_LABEL[o.diff]}">${[1, 2, 3].map((i) => `<span class="${i <= o.diff ? '' : 'dim'}">${pxiSvg('starF', 24)}</span>`).join('')}<span class="small">${DIFF_LABEL[o.diff]}</span></span>
+      <span class="meta-chip meta-reward" title="報酬">${pxiSvg('bag', 28)}<span class="offer-reward">${yen(o.reward)}</span></span>
+      <span class="meta-chip" title="納期まで">${pxiSvg('clock', 24)}${o.days}日</span>
+      <span class="meta-chip" title="作業量">${pxiSvg('clip', 24)}${o.work}</span>
+    </div>
+    <div class="req small muted">必要能力値: ${requirementText(o)}${unlockSkillText(o)}</div><div class="req">${req}</div>
     <div class="offer-foot"><span class="small muted" data-expire="${o.expires}">募集終了まであと${o.expires - S.day}日</span>${right}</div>
   </div>`;
 }
@@ -1191,12 +1184,15 @@ function renderAssignment() {
     meetsRequirement(job, sk, assigned) ? 'ok' : 'ng'
   )).join('');
   $('assignment-body').innerHTML = `<h2>担当を決める</h2>
-    <div class="card job"><strong>${job.name}</strong>
+    <div class="card job project-detail"><strong>${job.name}</strong>
       <div class="small">報酬 ${yen(job.reward)} / 納期まで${job.deadline - S.day}日 / 作業量 ${job.work}</div>
-      <div class="req small">必要能力値: ${requirementText(job)}</div>
-      <div class="req small">担当社員の能力値: ${requirementProgressText(job, assigned)}</div>
+      <div class="req small">必要能力値（担当/必要）: ${requirementProgressText(job, assigned)}</div>
       <div class="req small">要求職種: ${req}</div>
-      <div class="chips">担当: ${chips || '<span class="muted">社員がいません</span>'}</div>
+      <hr class="project-staff-divider">
+      <div class="project-assigned">
+        <span>担当:</span>
+        <div class="chips">${chips || '<span class="muted">社員がいません</span>'}</div>
+      </div>
     </div>
     <p class="small muted legend">社員を選ぶと、この案件に割り当てられます。担当中の社員を選ぶと、割り当てが解除されます。</p>
     <button class="btn-small" data-act="auto-assignment">自動で割り当て</button>
@@ -1220,11 +1216,8 @@ function renderEmployees() {
         <div class="small">${employeeStats(e)}</div><div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
         <div class="employee-actions">${fireButton(e)}</div></div>`;
     }).join('') || '<div class="card muted">営業担当がいません。社員一覧から担当者を設定してください。</div>';
-    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
+    $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
       <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
-      <p class="small muted legend">営業担当は毎月、営業力に応じた確率で案件を獲得します。案件を獲得すると、1〜3か月間は営業を休みます。</p>
-      <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
-      <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p>
       <h3>営業担当</h3><div class="employee-grid">${sales}</div>`;
     return;
   }
@@ -1235,12 +1228,9 @@ function renderEmployees() {
       <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
-  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div>${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
+  $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
     <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
-    ${skillLegend()}
-    <p class="small muted legend">社員のスキルや担当案件を確認できます。営業担当は毎月、基礎30%に営業力を加味した確率で1〜3件の案件を獲得し、獲得後1〜3か月休みます。</p>
-    <p class="small muted legend">士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</p>
-    <p class="small muted legend">解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</p><div class="employee-grid">${cards}</div>`;
+    <div class="employee-grid">${cards}</div>`;
 }
 
 // ----- 採用イベント -----
@@ -1296,10 +1286,10 @@ function renderUpgrades() {
     const statKey = EMPLOYEE_SPECIALTY_STATS[e.skill];
     const currentStat = statKey ? (e.stats?.[statKey] ?? 0) : 0;
     const maxed = currentStat >= 100;
-    const chance = Math.round(Math.min(1,employeeUpgradeChance(currentStat) + 
+    const chance = Math.round(Math.min(1,employeeUpgradeChance(currentStat) +
       (S.upgradeSuccessBonus / 100)) * 100);
     const statText = statKey
-      ? `${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}${maxed ? '' : 
+      ? `${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}${maxed ? '' :
         ` → ${Math.min(100,currentStat + EMPLOYEE_STAT_UPGRADE_AMOUNT + S.upgradeGrowthBonus)}`}`
       : '';
     const button = maxed ? '<span class="small">最大値</span>' : `
@@ -1309,12 +1299,18 @@ function renderUpgrades() {
       <div class="small">月給 ${yen(e.salary)} / 強化成功率 ${chance}%</div>
       ${statText ? `<div class="small">得意分野：${statText}</div>` : ''}</div>`;
   }).join('') || '<div class="card muted">社員がいません。</div>';
-  $('upgrades-body').innerHTML = `<div class="row"><h2>社員強化</h2><button class="btn-small" data-go="employees">← 社員一覧に戻る</button></div>
+  const backButton = offerSkillGateNavigationMode && offerSkillGateOfferId !== null
+    ? '<button class="btn-small" data-act="return-to-offer-skill-modal">案件の受注画面に戻る</button>'
+    : '<button class="btn-small" data-go="employees">← 社員一覧に戻る</button>';
+  $('upgrades-body').innerHTML = `<div class="row"><h2>社員強化</h2>${backButton}</div>
     <p class="small muted legend">資金を使って社員の得意分野を強化できます。得意分野は大きく伸び、それ以外のステータスも低確率で少し伸びます。</p>${cards}`;
 }
 
 // ----- 投資イベント -----
 function renderInvestEvent() {
+  const backButton = offerSkillGateNavigationMode && offerSkillGateOfferId !== null
+    ? '<button class="btn-small" data-act="return-to-offer-skill-modal">案件の受注画面に戻る</button>'
+    : '';
   const cards = Object.keys(INVEST).map((k) => {
     const inv = INVEST[k];
       if (k === 'recruitContract') {
@@ -1349,6 +1345,22 @@ function renderInvestEvent() {
           : `<button class="act" data-act="training-program">契約する 評判${cost}</button>`;
         return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${btn}</div>
           <div class="small">${inv.help}</div>
+          <div class="small muted">${inv.now(S.trainingProgramCount)}</div></div>`;
+      }
+      if (k === 'trainingSupport') {
+        const choices = [
+          { key: 'probability', name: '強化成功率向上' },
+          { key: 'cost', name: '強化費用削減' },
+          { key: 'growth', name: '能力上昇量増加' }
+        ].filter((choice) => !S.trainingSupportChoices.includes(choice.key));
+        const cost = (S.trainingSupportChoices.length + 1) * 20;
+        const buttons = choices.length
+          ? choices.map((choice) =>
+            `<button class="act" data-act="training-support" data-key="${choice.key}">${choice.name} 評判${cost}</button>`
+          ).join('')
+          : '<span class="small">全取得済み</span>';
+        return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${buttons}</div>
+          <div class="small">${inv.help}</div>
           <div class="small muted">${inv.now(S.trainingSupportChoices)}</div></div>`;
       }
     const lv = S.invest[k];
@@ -1359,7 +1371,7 @@ function renderInvestEvent() {
     return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong> ${pips(lv,max)}
     </div>${btn}    </div><div class="small">${inv.help}</div><div class="small muted">現在の効果：${inv.now(lv)}</div></div>`;
   }).join('');
-  $('invest-event-body').innerHTML = `<h2>投資 <span class="muted small">資金 ${yen(S.money)}</span></h2>
+  $('invest-event-body').innerHTML = `<div class="row"><h2>投資 <span class="muted small">資金 ${yen(S.money)}</span></h2>${backButton}</div>
     <p class="small muted legend">資金を使って会社設備を強化できます。</p>${cards}`;
 }
 
@@ -1376,10 +1388,11 @@ function updateLive() {
   $('h-rep').textContent = S.rep;
   $('h-staff').textContent = `${S.employees.length}/${levelInfo().slots}人`;
   $('h-level').textContent = `会社レベル${S.level}`;
+  $('h-difficulty').textContent = `難易度: ${DIFFICULTY_NAME[S.difficulty] || 'Normal'}`;
   const hName = $('h-name'); if (hName) hName.textContent = S.companyName;
   $('h-date').textContent = dateLabel(S.day);
   $('track-fill').style.width = (S.day / CONFIG.totalDays * 100) + '%';
-  const eventActive = S.pending || S.recruiting ;
+  const eventActive = S.pending || S.recruiting;
   $('play-btn').textContent = S.over ? END_LABEL[S.over.type] : eventActive ? 'イベント中' : S.playing && !S.pending ? '❚❚ 一時停止' : '▶ 再生';
   $('play-btn').disabled = eventActive || !!S.over;
   $('speed-btn').disabled = eventActive || !!S.over;
@@ -1491,15 +1504,124 @@ async function initializeGame() {
 function renderModal() {
   const p = S && S.pending;
   const body = $('modal-body');
+  const showOfferSkillGate = Boolean(
+    offerSkillGateOfferId !== null &&
+    !offerSkillGateNavigationMode &&
+    S &&
+    !p &&
+    !S.recruiting &&
+    screenMode === null
+  );
   const showMission = S && S.missionsOpen && !p && screenMode === null;
   const showRecruitment = S && S.recruiting && S.recruitStage === 'confirm' && !p && screenMode === null;
   const showDebugEvent = debugEventSelecting && S && !p && !S.recruiting && screenMode === null;
   const showEmployeeFire = S && S.employeeFiringArmed !== null && !p && !S.recruiting && screenMode === null;
-  $('modal').classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire) || screenMode !== null);
-  if (showDebugEvent) {
-    $('modal-body').parentElement.classList.add('modal-wide');
-  } else {
-    $('modal-body').parentElement.classList.remove('modal-wide');
+  const showJobsHelp = jobsHelpOpen && S && !p && !S.recruiting && screenMode === null;
+  const showEmployeeHelp = employeeHelpOpen && S && !p && !S.recruiting && screenMode === null;
+  const modal = $('modal');
+  modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp || showOfferSkillGate));
+  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp && !showOfferSkillGate) || screenMode !== null);
+  body.classList.toggle('modal-wide', Boolean(showDebugEvent || showJobsHelp || showEmployeeHelp));
+  if (showOfferSkillGate) {
+    const offer = S.offers.find((item) => item.id === offerSkillGateOfferId);
+    if (!offer) {
+      offerSkillGateOfferId = null;
+      offerSkillGateNavigationMode = false;
+      modal.classList.add('hidden');
+      return;
+    }
+    const status = unlockSkillStatus(offer);
+    const gaps = [
+      ...status.missingSkills.map((skill) => `<li>${skill.label}: 社員がいません（採用が必要）</li>`),
+      ...status.deficiencies.map((skill) =>
+        `<li>${skill.label}: ${skill.value}/${status.required}（あと${status.required - skill.value}）</li>`
+      )
+    ];
+    const gapList = gaps.length
+      ? `<ul class="lines">${gaps.join('')}</ul>`
+      : '';
+    const contract = INVEST.recruitContract;
+    const contractStatus = S.recruitContractActive
+      ? `優先契約中：${SKILLS[S.recruitContractJobType] || S.recruitContractJobType}の社員を次回の採用イベントで紹介予定です。`
+      : S.recruitContractCount >= contract.maxCount
+        ? '優先契約の利用上限に達しています。'
+        : S.rep < contract.repCost
+          ? `優先契約には評判${contract.repCost}が必要です。`
+          : '';
+    body.innerHTML = `<div class="modal-head"><span class="badge ${status.meets ? 'badge-low' : 'badge-high'}">${status.meets ? '受注可能' : '能力不足'}</span></div>
+      <h3>${esc(offer.name)}</h3>
+      ${status.meets
+        ? '<p class="muted">最低能力値を満たしました。この画面から案件を受注できます。</p>'
+        : `<p class="muted">受注条件を満たしていません。必要な職種の採用、または社員の能力強化が必要です.${status.difficulty > 1 ? ` ${'★'.repeat(status.difficulty)}案件の能力基準は${status.required}です。` : ''}</p>${gapList}${status.missingSkills.length && contractStatus ? `<p class="small muted">${contractStatus}</p>` : ''}`}
+      <div class="choices">
+        ${status.missingSkills.length ? '<button class="choice" data-act="open-offer-skill-contract"><span class="ch-body"><strong>投資タブで優先契約</strong></span></button>' : ''}
+        ${status.deficiencies.length ? '<button class="choice" data-act="open-offer-skill-upgrades"><span class="ch-body"><strong>社員強化へ</strong></span></button>' : ''}
+        ${status.meets ? `<button class="choice" data-act="accept" data-id="${offer.id}"><span class="ch-body"><strong>この案件を受注する</strong></span></button>` : ''}
+        <button class="btn-small" data-act="close-offer-skill-modal">閉じる</button>
+      </div>`;
+    return;
+  }
+  if (showJobsHelp) {
+    body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
+      <ol class="steps">
+        <li><strong>（案件の開放について）</strong><br>
+          星2：会社レベル2かつ星1を5件の成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
+          星3：会社レベル3かつ星2を3件の成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
+        <li><strong>（社員の割り当てについて）</strong><br>
+          割り当てた社員の能力値が合算される<br>
+          職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>
+        <li><strong>（案件の完成について）</strong><br>
+          品質60点以上で完成すると成功<br>
+          納期遅れや品質不足の場合は報酬や評判が減る可能性がある</li>
+      </ol>
+      <p class="small muted">現在：会社レベル${S.level}／星1の成功 ${S.lowDifficultySuccesses}/5件／星2の成功 ${S.mediumDifficultySuccesses}/3件</p>
+      <p class="small muted">必要能力値の達成状況は、緑が達成、赤が未達です。</p>
+      <div class="help-modal-footer">
+        <button class="btn-main" data-act="close-jobs-help">閉じる</button>
+        <svg class="help-modal-art project-help-art" viewBox="0 0 96 72" role="img" aria-label="進行計画とチェックリストが描かれたプロジェクト資料のドット絵">
+          <rect x="12" y="63" width="72" height="3" fill="var(--ink)"/>
+          <rect x="18" y="20" width="52" height="40" fill="var(--ink)"/>
+          <rect x="22" y="24" width="44" height="32" fill="var(--sky)"/>
+          <rect x="24" y="15" width="20" height="9" fill="var(--ink)"/>
+          <rect x="28" y="18" width="12" height="6" fill="var(--sky)"/>
+          <rect x="31" y="9" width="44" height="51" fill="var(--ink)"/>
+          <rect x="35" y="13" width="36" height="43" fill="var(--paper)"/>
+          <rect x="46" y="7" width="14" height="7" fill="var(--ink)"/>
+          <rect x="49" y="9" width="8" height="3" fill="var(--hl)"/>
+          <rect x="39" y="18" width="8" height="7" fill="var(--main)"/>
+          <rect x="51" y="19" width="15" height="2" fill="var(--ink)"/>
+          <rect x="51" y="23" width="11" height="2" fill="var(--muted)"/>
+          <rect x="39" y="29" width="27" height="2" fill="var(--ink)"/>
+          <rect x="39" y="34" width="5" height="5" fill="var(--main)"/>
+          <rect x="40" y="36" width="2" height="1" fill="var(--ink)"/>
+          <rect x="42" y="37" width="1" height="1" fill="var(--ink)"/>
+          <rect x="48" y="35" width="18" height="2" fill="var(--muted)"/>
+          <rect x="39" y="42" width="5" height="5" fill="var(--hl)"/>
+          <rect x="48" y="43" width="15" height="2" fill="var(--muted)"/>
+          <rect x="39" y="50" width="5" height="5" fill="var(--sky)"/>
+          <rect x="48" y="51" width="18" height="2" fill="var(--muted)"/>
+        </svg>
+      </div>`;
+    return;
+  }
+  if (showEmployeeHelp) {
+    body.innerHTML = `<h1 class="big-title end-title">社員の説明</h1>
+      <p class="small muted">社員カードの色は職種を表します。</p>
+      ${skillLegend()}
+      <ol class="steps">
+        <li>社員のスキルや担当案件を確認できます。営業担当は毎月、基礎30%に営業力を加味した確率で1〜3件の案件を獲得し、獲得後1〜3か月休みます。</li>
+        <li>士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</li>
+        <li>解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</li>
+      </ol>
+      <div class="help-modal-footer">
+        <button class="btn-main" data-act="close-employee-help">閉じる</button>
+        <div class="help-modal-art employee-help-art">
+          <div class="employee-group-member employee-group-small">${avatar('test', '小さな社員のドット絵')}</div>
+          <div class="employee-group-member employee-group-medium">${avatar('dev', '中くらいの社員のドット絵')}</div>
+          <div class="employee-group-member employee-group-large">${avatar('design', '社員のドット絵')}</div>
+        </div>
+      </div>`;
+    return;
   }
   if (showEmployeeFire) {
     const employee = empById(S.employeeFiringArmed);
@@ -1635,20 +1757,30 @@ function renderModal() {
     return;
   }
   if (S.recruitSelectingJob) {
+    const offer = offerSkillGateNavigationMode
+      ? S.offers.find((item) => item.id === offerSkillGateOfferId)
+      : null;
+    const requiredSkills = offer
+      ? unlockSkillStatus(offer).missingSkills
+      : [
+        { key: 'dev', label: '開発' },
+        { key: 'design', label: '設計' },
+        { key: 'sales', label: '営業' },
+        { key: 'security', label: 'セキュリティ' },
+        { key: 'infra', label: 'インフラ・運用保守' }
+      ];
     body.innerHTML = `
       <div class="modal-head">
         <span class="badge badge-low">人材紹介会社との特別契約</span>
       </div>
       <h3>職種選択</h3>
       <p class="small muted">
-        次回の採用イベントで優先的に紹介してほしい職種を選択してください。
+        ${offer
+          ? `「${esc(offer.name)}」に不足している職種を選択してください。次回の採用イベントで優先的に紹介されます。`
+          : '次回の採用イベントで優先的に紹介してほしい職種を選択してください。'}
       </p>
       <div class="choices">
-        <button class="choice" data-act="select-recruit-job" data-job="dev">開発</button>
-        <button class="choice" data-act="select-recruit-job" data-job="design">設計</button>
-        <button class="choice" data-act="select-recruit-job" data-job="sales">営業</button>
-        <button class="choice" data-act="select-recruit-job" data-job="security">セキュリティ</button>
-        <button class="choice" data-act="select-recruit-job" data-job="infra">テスト</button>
+        ${requiredSkills.map((skill) => `<button class="choice" data-act="select-recruit-job" data-job="${skill.key}">${skill.label}</button>`).join('')}
       </div>
       <button class="btn-small" data-act="cancel-recruit-contract">キャンセル</button>
     `;
@@ -1656,27 +1788,13 @@ function renderModal() {
     return;
   }
   if (S.trainingSelecting) {
-    const choices = [
-      {key: 'probability',name: '強化成功率向上'},
-      {key: 'cost',name: '強化費用削減'},
-      {key: 'growth',name: '能力上昇量増加'}
-    ];
-    const available =
-      choices.filter(
-        (c) =>
-          !S.trainingSupportChoices.includes(
-            c.key
-          )
-      );
-    const cost =
-      (S.trainingSupportChoices.length + 1) * 20;
     body.innerHTML = `
       <div class="modal-head">
         <span class="badge badge-low">
-          社員強化支援プログラム
+          特別研修プログラム
         </span>
       </div>
-      <h3>支援内容選択</h3>
+      <h3>研修規模選択</h3>
       <p class="small muted">
         評判を消費して会社経験値を上昇させます。
       </p>
@@ -1691,7 +1809,7 @@ function renderModal() {
           大規模研修（会社経験値+15・評判60）
         </button>
       </div>
-      <button class="btn-small" data-act="cancel-training-support">
+      <button class="btn-small" data-act="cancel-training">
         キャンセル
       </button>
     `;
@@ -1853,6 +1971,8 @@ function showEnd() {
 }
 
 function startGame() {
+  offerSkillGateOfferId = null;
+  offerSkillGateNavigationMode = false;
   const difficulty = selectedDifficulty;
   newGame(S.employeeDatabase, S.eventDatabase, S.projectDatabase, S.missionDatabase, companyName, difficulty);
   console.log('難易度', difficulty);
@@ -1867,6 +1987,8 @@ function startGame() {
 
 function restart() {
   clearTimeout(timer);
+  offerSkillGateOfferId = null;
+  offerSkillGateNavigationMode = false;
   delete document.body.dataset.end;
   endView = 'result';
   newGame(S.employeeDatabase, S.eventDatabase, S.projectDatabase, S.missionDatabase, companyName, S.difficulty);
@@ -2141,6 +2263,53 @@ document.addEventListener('click', (ev) => {
     }
   }
   else if (a === 'toggle-missions') { S.missionsOpen = !S.missionsOpen; render(); }
+  else if (a === 'toggle-jobs-help') { jobsHelpOpen = true; render(); }
+  else if (a === 'close-jobs-help') { jobsHelpOpen = false; render(); }
+  else if (a === 'toggle-employee-help') { employeeHelpOpen = true; render(); }
+  else if (a === 'close-employee-help') { employeeHelpOpen = false; render(); }
+  else if (a === 'close-offer-skill-modal') {
+    offerSkillGateOfferId = null;
+    offerSkillGateNavigationMode = false;
+    render();
+  }
+  else if (a === 'open-offer-skill-contract') {
+    const offer = S.offers.find((item) => item.id === offerSkillGateOfferId);
+    if (!offer) return;
+    const missingSkills = unlockSkillStatus(offer).missingSkills;
+    if (!missingSkills.length) return;
+    offerSkillGateNavigationMode = true;
+    S.playing = false;
+    showPage('invest-event', true);
+    const contract = INVEST.recruitContract;
+    if (
+      !S.recruitContractActive &&
+      S.recruitContractCount < contract.maxCount &&
+      S.rep >= contract.repCost
+    ) {
+      S.recruitSelectingJob = true;
+    }
+    render();
+  }
+  else if (a === 'open-offer-skill-upgrades') {
+    if (offerSkillGateOfferId === null) return;
+    offerSkillGateNavigationMode = true;
+    S.playing = false;
+    showPage('upgrades', true);
+    render();
+  }
+  else if (a === 'return-to-offer-skill-modal') {
+    const offerExists = S.offers.some((offer) => offer.id === offerSkillGateOfferId);
+    offerSkillGateNavigationMode = false;
+    if (!offerExists) {
+      offerSkillGateOfferId = null;
+      showPage('jobs', true);
+      toast('案件の募集は終了しました。', 'bad');
+      render();
+      return;
+    }
+    showPage('jobs', true);
+    render();
+  }
   else if (a === 'employee-view') { S.employeeView = el.dataset.view; render(); }
   else if (a === 'assign') { toggleAssign(Number(el.dataset.job), Number(el.dataset.emp)); render(); }
   else if (a === 'arm-fire-employee') {
@@ -2160,18 +2329,20 @@ document.addEventListener('click', (ev) => {
     done(fireEmployee(Number(el.dataset.id)));
   }
   else if (a === 'accept') {
-    const offer =
-      S.offers.find(
-        (o) => o.id === Number(el.dataset.id)
-      );
-      if (!meetsUnlockSkill(offer)) {
-        toast(
-          '社員能力値が不足しています',
-          'bad'
-        );
-        return;
-      }
-    const r = acceptOffer(Number(el.dataset.id));
+    const offerId = Number(el.dataset.id);
+    const offer = S.offers.find((item) => item.id === offerId);
+    if (offer && !meetsUnlockSkill(offer)) {
+      S.playing = false;
+      offerSkillGateOfferId = offer.id;
+      offerSkillGateNavigationMode = false;
+      render();
+      return;
+    }
+    if (offerSkillGateOfferId === offerId) {
+      offerSkillGateOfferId = null;
+      offerSkillGateNavigationMode = false;
+    }
+    const r = acceptOffer(offerId);
     done(r);
     if (r.ok) {
       S.assignmentJobId = S.jobs[S.jobs.length - 1].id;
@@ -2407,18 +2578,47 @@ document.addEventListener('click', (ev) => {
     renderModal();
     return;
   }
-  else if (a === 'cancel-training-support') {
+  else if (a === 'training-level') {
+    if (
+      S.trainingProgramCount >=
+      INVEST.trainingProgram.maxCount
+    ) {
+      toast(
+        '利用回数の上限です',
+        'bad'
+      );
+      return;
+    }
+    const level = Number(el.dataset.level);
+    const cost = level * 20;
+    if (S.rep < cost) {
+      toast('評判が足りません', 'bad');
+      return;
+    }
+    S.rep -= cost;
+    S.experience += level * 5;
+    S.trainingProgramCount += 1;
+    S.trainingSelecting = false;
+    $('modal').classList.add('hidden');
+    toast(
+      `会社経験値が${level * 5}上昇しました`,
+      'good'
+    );
+    render();
+    return;
+  }
+  else if (a === 'cancel-training') {
     S.trainingSelecting = false;
     $('modal').classList.add('hidden');
     return;
   }
-    else if (a === 'training-support') {
+  else if (a === 'training-support') {
     const key = el.dataset.key;
     const cost =
       (S.trainingSupportChoices.length + 1) * 20;
     if (S.rep < cost) {
-      toast('評判が足りません', 'bad');
-      return;
+    toast('評判が足りません', 'bad');
+    return;
     }
     S.rep -= cost;
     S.trainingSupportChoices.push(key);
@@ -2433,7 +2633,7 @@ document.addEventListener('click', (ev) => {
     }
     S.trainingSelecting = false;
     $('modal').classList.add('hidden');
-    toast('支援プログラムを契約しました', 'good');
+    toast('強化支援プログラムを契約しました', 'good');
     render();
     return;
   }
@@ -2591,5 +2791,36 @@ document.addEventListener('keydown', (ev) => {
   }
 });
 
+// ----- ドット絵アイコン(上のバー・下のメニュー) -----
+const PXI_COLORS = { k: '#2e504a', y: '#ffd34a', Y: '#e8a020', w: '#fafffd', W: '#fff7c8', g: '#6dcfb2', b: '#9fd6f5', B: '#4a90d0', G: '#2f9a78', l: '#cbbcf3', s: '#c8d0d0', S: '#8a9a9a', r: '#e0584a', R: '#a03028', p: '#ffb59e', P: '#f08a8a', n: '#c8935a', N: '#7a5230' };
+const PXI = {
+  bag: ['....kkkk....', '...kyyyyk...', '....kRRk....', '...kkkkkk...', '..kyWyyyyk..', '.kyWyNyyNyYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', '.kYYYYYYYYk.', '..kkkkkkkk..'],
+  starF: ['.....kk.....', '....kyyk....', '...kyyyyk...', 'kkkkyyyykkkk', 'kyWyyyyyyyyk', '.kyykyykyyk.', '.kyykyykyyk.', '.kypykkypyk.', '.kyyyyyyyyk.', '.kyyyyyyyyk.', '.kyyk..kyyk.', '.kkk....kkk.'],
+  people: ['...kkkkkk...', '..kNNNNNNk..', '.kNNNNNNNNk.', '.kNppppppNk.', '.kppppppppk.', '.kppppppppk.', '..kppppppk..', '...kkkkkk...', '.kbbbbbbbbk.', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'],
+  peopleF: ['...kkkkkk...', '..kNNNNNNk..', '.kNNNNNNNNk.', '.kNppppppNk.', '.kpkppppkpk.', '.kpPppppPpk.', '..kppkkppk..', '...kkkkkk...', '.kbbbbbbbbk.', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'],
+  cal: ['..kk....kk..', '.kkkkkkkkkk.', '.kRRRRRRRRk.', '.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kwkwkwkwwk.', '.kwwwwwwwwk.', '.kwkwkwkwwk.', '.kwwwwwwwwk.', '.kwkwwwwrwk.', '.kkkkkkkkkk.', '............'],
+  house: ['.....kk.....', '....kRRk....', '...kRRRRk...', '..kRRRRRRk..', '.kRRRRRRRRk.', 'kkkkkkkkkkkk', '.kwwwwwwwwk.', '.kwbbwwnnwk.', '.kwbbwwnnwk.', '.kwwwwwnnwk.', '.kkkkkkkkkk.', '............'],
+  clip: ['....kkkk....', '...knnnnk...', '.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwkkkkwwwk.', '.kwwwwwwwwk.', '.kkkkkkkkkk.', '............'],
+  clock: ['...kkkkkk...', '..kbbbbbbk..', '.kbwwwwwwbk.', 'kbwwwwkwwwbk', 'kbwwwwkwwwbk', 'kbwwwwkwwwbk', 'kbwwwwkkkwbk', 'kbwwwwwwwwbk', 'kbwwwwwwwwbk', '.kbwwwwwwbk.', '..kbbbbbbk..', '...kkkkkk...'],
+  pen: ['.........kk.', '........kppk', '.......kppkk', '......kyyyk.', '.....kyyYk..', '....kyyYk...', '...kyyYk....', '..kyyYk.....', '.knnYk......', '.knnk.......', '.kkk........', '............'],
+  pc: ['kkkkkkkkkkkk', 'kBBBBBBBBBBk', 'kBwBBBBBBBBk', 'kBBwBBBBBBBk', 'kBwBBBBBBBBk', 'kBBBBBwwwBBk', 'kBBBBBBBBBBk', 'kkkkkkkkkkkk', '.....kk.....', '....kssk....', '..kkkkkkkk..', '..kSSSSSSk..'],
+  bug: ['..k......k..', '...k.kk.k...', '....kggk....', '..kkggggkk..', 'kkkgGggGgkkk', '..kggggggk..', 'kkkgGggGgkkk', '..kggggggk..', 'kkkkggggkkk.', '...kkggkk...', '....kkkk....', '............'],
+  shield: ['.kkkkkkkkkk.', 'kllllllllllk', 'kllllllllllk', 'kllllllllwlk', 'klllllllwllk', 'kllwlllwlllk', 'klllwlwllllk', 'kllllwlllllk', '.kllllllllk.', '..kllllllk..', '...kllllk...', '....kkkk....'],
+  chart: ['............', '............', '.........kkk', '.........kgk', '.........kgk', '.....kkk.kgk', '.....kgk.kgk', '.kkk.kgk.kgk', '.kgk.kgk.kgk', '.kgk.kgk.kgk', '.kgk.kgk.kgk', 'kkkkkkkkkkkk']
+};
+function pxiSvg(name, size) {
+  let r = '';
+  PXI[name].forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.') r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${PXI_COLORS[ch]}"/>`;
+  }));
+  return `<svg class="px-ico" width="${size}" height="${size}" viewBox="0 0 12 12" aria-hidden="true">${r}</svg>`;
+}
+function fillPxIcons() {
+  document.querySelectorAll('[data-pxi]').forEach((el) => {
+    el.innerHTML = pxiSvg(el.dataset.pxi, Number(el.dataset.size) || 28);
+  });
+}
+
 // ----- 起動 -----
+fillPxIcons();
 initializeGame();

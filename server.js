@@ -79,6 +79,8 @@ app.get('/api/events', async (req, res) => {
         triggerCondition: event.trigger_condition,
         triggerRule: event.trigger_rule,
         occurrenceRate: Number(event.occurrence_rate) || 0,
+        isForced: Boolean(event.is_forced),
+        forcedEffects: event.forced_effects,
         choices: [
             { label: event.choice_a, effects: event.choice_a_effects, lesson: event.choice_a_comment },
             { label: event.choice_b, effects: event.choice_b_effects, lesson: event.choice_b_comment },
@@ -102,11 +104,14 @@ app.get('/api/projects', async (req, res) => {
     }
 
     res.json(data.map((project) => {
+        const difficulty = Number(project.difficulty);
+        const requirementRate = difficulty >= 2 ? 1.5 : 1;
+        const scaledRequirement = (value) => Math.round((Number(value) || 0) * requirementRate);
         const requirements = {
-            design: Number(project.required_design) || 0,
-            dev: Number(project.required_development) || 0,
-            security: Number(project.required_security) || 0,
-            infra: Number(project.required_test_maintenance) || 0
+            design: scaledRequirement(project.required_design),
+            dev: scaledRequirement(project.required_development),
+            security: scaledRequirement(project.required_security),
+            infra: scaledRequirement(project.required_test_maintenance)
         };
         return {
             id: String(project.id),
