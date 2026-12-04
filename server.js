@@ -76,6 +76,7 @@ app.get('/api/events', async (req, res) => {
         name: event.event_name,
         type: event.event_type,
         description: event.description,
+        lesson: event.choice_a_comment,
         triggerCondition: event.trigger_condition,
         triggerRule: event.trigger_rule,
         occurrenceRate: Number(event.occurrence_rate) || 0,

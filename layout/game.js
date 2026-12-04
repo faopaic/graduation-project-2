@@ -189,7 +189,16 @@ function log(text, kind) {
 }
 function notify(text, kind) { S.notices.push({ text, kind: kind || 'info' }); }
 function raise(p) { S.queue.push(p); }
-function advance() { S.pending = S.queue.length ? S.queue.shift() : null; S.dirty = true; return S.pending; }
+function resolveAutoConfirmEvent() {
+  const pending = S.pending;
+  if (pending?.autoConfirm && !pending.done) pending.result = resolve(0);
+}
+function advance() {
+  S.pending = S.queue.length ? S.queue.shift() : null;
+  resolveAutoConfirmEvent();
+  S.dirty = true;
+  return S.pending;
+}
 
 
 // ----- ゲーム開始 -----
@@ -1107,6 +1116,7 @@ function triggerDebugEvent(eventId) {
   if (!prompt) return false;
   S.playing = false;
   S.pending = prompt;
+  resolveAutoConfirmEvent();
   S.dirty = true;
   return true;
 }
@@ -1302,6 +1312,7 @@ function buildDatabaseEvent(event, job, resignationEmployee, incidentEmployee) {
     title: event.name,
     body: `${event.description}${resignationDetails}`,
     targets,
+    autoConfirm: event.isForced,
     choices: choices.map((choice) => ({
       label: choice.label,
       tag: 'other',
@@ -1334,7 +1345,9 @@ function buildDatabaseEvent(event, job, resignationEmployee, incidentEmployee) {
         return applied.length ? `${choice.label}。${applied.join('、')}。` : `${choice.label}。`;
       }
     })),
-    lesson: 'データベースに登録されたイベントです。選択肢の結果を確認して、会社への影響を判断してください。'
+    lesson: event.isForced && event.lesson
+      ? event.lesson
+      : 'データベースに登録されたイベントです。選択肢の結果を確認して、会社への影響を判断してください。'
   };
 }
 

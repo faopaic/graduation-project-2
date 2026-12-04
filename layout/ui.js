@@ -1814,6 +1814,20 @@ function renderModal() {
   }
   if (!p || screenMode !== null) return;
 
+  if (p.autoConfirm && p.result) {
+    const text = p.lines ? `<ul class="lines">${p.lines.map((line) => `<li>${line}</li>`).join('')}</ul>` : `<p class="muted">${p.body}</p>`;
+    const targets = p.targets
+      ? `<div class="small muted">${p.targets.job !== null ? `<strong>対象案件:</strong> ${esc(p.targets.job)}<br>` : ''}<strong>対象社員:</strong> ${p.targets.employees.length ? p.targets.employees.map(esc).join('、') : 'なし'}</div>`
+      : '';
+    const chips = p.chips ? `<div class="chips">${p.chips.map((chip) => `<span class="stag">${chip}</span>`).join('')}</div>` : '';
+    body.innerHTML = `<div class="inc-head"><span class="inc-title">⚠ ${p.badge}が発生!</span><span class="small">ゲーム一時停止中</span></div>
+      <div class="inc-status"><h3>${p.title}</h3>${chips}${targets}${text}
+        <div class="auto-event-result"><div class="modal-head"><span class="badge badge-low">結果</span></div>${p.result.text}</div>
+      </div>
+      <button class="choice has-letter" data-act="continue"><span class="ch-letter space-key">Space</span><span class="ch-body"><strong>確認してつづける</strong></span></button>`;
+    return;
+  }
+
   if (stage === 2 && lastResult) {
     body.innerHTML = `<div class="modal-head"><span class="badge badge-low">結果</span></div><h3>${lastResult.title}</h3>
       <div class="result">${lastResult.text}</div>
@@ -2737,6 +2751,11 @@ document.addEventListener('keydown', (ev) => {
     }
   }
   if (S?.pending && ev.code === 'Space') {
+    if (S.pending.autoConfirm && S.pending.result) {
+      ev.preventDefault();
+      nextPending();
+      return;
+    }
     if (stage === 2 && lastResult) {
       ev.preventDefault();
       nextPending();

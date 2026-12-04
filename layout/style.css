@@ -1166,6 +1166,8 @@ button[data-key]::after {
 .inc-status { padding: 8px 12px; border: var(--line-thin); background: #fff7ea; }
 .inc-status h3 { margin: 0 0 4px; font-size: 16px; }
 .inc-status .lines { margin: 4px 0; }
+.auto-event-result { margin-top: 8px; padding-top: 8px; border-top: var(--line-thin); }
+.auto-event-result .modal-head { margin-bottom: 4px; }
 .choice.has-letter { display: flex; align-items: center; gap: 10px; }
 .ch-letter { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: var(--line-thin); background: var(--paper); font-size: 16px; }
 .ch-letter.space-key { width: auto; min-width: 62px; padding: 0 6px; }
