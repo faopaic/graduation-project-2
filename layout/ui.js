@@ -30,7 +30,8 @@ function avatar(skill, label) {
     `<rect class="b-${skill}" x="1" y="3" width="6" height="3" style="fill:${skillColor(skill)}"/>` +
     '<rect class="legs" x="2" y="6" width="1" height="2"/><rect class="legs" x="5" y="6" width="1" height="2"/></svg>';
 }
-const skillTag = (sk, state) => `<span class="stag ${state || ''}" title="${SKILL_HELP[sk]}">${SKILLS[sk]}</span>`;
+const SKILL_ICON = { design: 'pen', dev: 'pc', test: 'bug', infra: 'bug', security: 'shield' };
+const skillTag = (sk, state) => `<span class="stag ${state || ''}" title="${SKILL_HELP[sk]}">${SKILL_ICON[sk] ? pxiSvg(SKILL_ICON[sk], 18) : ''}${SKILLS[sk]}</span>`;
 const pips = (lv, max) => '<span class="pips">' + Array.from({ length: max }, (_, i) => `<span class="${i < lv ? 'on' : ''}"></span>`).join('') + '</span>';
 const seg = (cur, max, cells) => {
   const on = Math.floor(clamp(cur / max, 0, 1) * cells + 1e-9);
@@ -1135,7 +1136,7 @@ function renderJobs() {
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
   $('jobs-body').innerHTML = `<div class="row"><h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
     <button class="help-toggle" type="button" data-act="toggle-jobs-help" aria-label="${jobsHelpOpen ? '案件の説明を閉じる' : '案件の説明を表示'}" aria-expanded="${jobsHelpOpen}" aria-controls="modal" title="案件の説明">?</button></div>
-    ${list}`;
+    <div class="offer-grid">${list}</div>`;
 }
 
 function offerCard(o) {
@@ -1152,10 +1153,13 @@ function offerCard(o) {
   return `<div class="offer offer-${kind} ${difficultyClass} ${locked ? 'locked' : ''}">
     <div class="offer-head"><strong>${o.name}</strong><span class="offer-tag">${o.diff >= 3 ? '大規模' : '案件'}</span></div>
     ${o.diff >= 3 ? '<div class="offer-big">★ 大規模案件 ★</div>' : ''}
-    <div class="offer-row"><span class="muted small">難易度</span><span class="stars">${'★'.repeat(o.diff)}${'☆'.repeat(3 - o.diff)}</span><span class="small">${DIFF_LABEL[o.diff]}</span></div>
-    <div class="offer-row"><span class="muted small">報酬</span><span class="offer-reward">${yen(o.reward)}</span></div>
-    <div class="offer-row"><span class="muted small">納期まで</span><span>${o.days}日</span><span class="muted small">作業量 ${o.work}</span></div>
-    <div class="req">必要能力値: ${requirementText(o)}${unlockSkillText(o)}</div><div class="req">${req}</div>
+    <div class="offer-meta">
+      <span class="meta-chip" title="難易度：${DIFF_LABEL[o.diff]}">${[1, 2, 3].map((i) => `<span class="${i <= o.diff ? '' : 'dim'}">${pxiSvg('starF', 24)}</span>`).join('')}<span class="small">${DIFF_LABEL[o.diff]}</span></span>
+      <span class="meta-chip meta-reward" title="報酬">${pxiSvg('bag', 28)}<span class="offer-reward">${yen(o.reward)}</span></span>
+      <span class="meta-chip" title="納期まで">${pxiSvg('clock', 24)}${o.days}日</span>
+      <span class="meta-chip" title="作業量">${pxiSvg('clip', 24)}${o.work}</span>
+    </div>
+    <div class="req small muted">必要能力値: ${requirementText(o)}${unlockSkillText(o)}</div><div class="req">${req}</div>
     <div class="offer-foot"><span class="small muted" data-expire="${o.expires}">募集終了まであと${o.expires - S.day}日</span>${right}</div>
   </div>`;
 }
@@ -2787,5 +2791,36 @@ document.addEventListener('keydown', (ev) => {
   }
 });
 
+// ----- ドット絵アイコン(上のバー・下のメニュー) -----
+const PXI_COLORS = { k: '#2e504a', y: '#ffd34a', Y: '#e8a020', w: '#fafffd', W: '#fff7c8', g: '#6dcfb2', b: '#9fd6f5', B: '#4a90d0', G: '#2f9a78', l: '#cbbcf3', s: '#c8d0d0', S: '#8a9a9a', r: '#e0584a', R: '#a03028', p: '#ffb59e', P: '#f08a8a', n: '#c8935a', N: '#7a5230' };
+const PXI = {
+  bag: ['....kkkk....', '...kyyyyk...', '....kRRk....', '...kkkkkk...', '..kyWyyyyk..', '.kyWyNyyNyYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', '.kYYYYYYYYk.', '..kkkkkkkk..'],
+  starF: ['.....kk.....', '....kyyk....', '...kyyyyk...', 'kkkkyyyykkkk', 'kyWyyyyyyyyk', '.kyykyykyyk.', '.kyykyykyyk.', '.kypykkypyk.', '.kyyyyyyyyk.', '.kyyyyyyyyk.', '.kyyk..kyyk.', '.kkk....kkk.'],
+  people: ['...kkkkkk...', '..kNNNNNNk..', '.kNNNNNNNNk.', '.kNppppppNk.', '.kppppppppk.', '.kppppppppk.', '..kppppppk..', '...kkkkkk...', '.kbbbbbbbbk.', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'],
+  peopleF: ['...kkkkkk...', '..kNNNNNNk..', '.kNNNNNNNNk.', '.kNppppppNk.', '.kpkppppkpk.', '.kpPppppPpk.', '..kppkkppk..', '...kkkkkk...', '.kbbbbbbbbk.', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'],
+  cal: ['..kk....kk..', '.kkkkkkkkkk.', '.kRRRRRRRRk.', '.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kwkwkwkwwk.', '.kwwwwwwwwk.', '.kwkwkwkwwk.', '.kwwwwwwwwk.', '.kwkwwwwrwk.', '.kkkkkkkkkk.', '............'],
+  house: ['.....kk.....', '....kRRk....', '...kRRRRk...', '..kRRRRRRk..', '.kRRRRRRRRk.', 'kkkkkkkkkkkk', '.kwwwwwwwwk.', '.kwbbwwnnwk.', '.kwbbwwnnwk.', '.kwwwwwnnwk.', '.kkkkkkkkkk.', '............'],
+  clip: ['....kkkk....', '...knnnnk...', '.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwkkkkwwwk.', '.kwwwwwwwwk.', '.kkkkkkkkkk.', '............'],
+  clock: ['...kkkkkk...', '..kbbbbbbk..', '.kbwwwwwwbk.', 'kbwwwwkwwwbk', 'kbwwwwkwwwbk', 'kbwwwwkwwwbk', 'kbwwwwkkkwbk', 'kbwwwwwwwwbk', 'kbwwwwwwwwbk', '.kbwwwwwwbk.', '..kbbbbbbk..', '...kkkkkk...'],
+  pen: ['.........kk.', '........kppk', '.......kppkk', '......kyyyk.', '.....kyyYk..', '....kyyYk...', '...kyyYk....', '..kyyYk.....', '.knnYk......', '.knnk.......', '.kkk........', '............'],
+  pc: ['kkkkkkkkkkkk', 'kBBBBBBBBBBk', 'kBwBBBBBBBBk', 'kBBwBBBBBBBk', 'kBwBBBBBBBBk', 'kBBBBBwwwBBk', 'kBBBBBBBBBBk', 'kkkkkkkkkkkk', '.....kk.....', '....kssk....', '..kkkkkkkk..', '..kSSSSSSk..'],
+  bug: ['..k......k..', '...k.kk.k...', '....kggk....', '..kkggggkk..', 'kkkgGggGgkkk', '..kggggggk..', 'kkkgGggGgkkk', '..kggggggk..', 'kkkkggggkkk.', '...kkggkk...', '....kkkk....', '............'],
+  shield: ['.kkkkkkkkkk.', 'kllllllllllk', 'kllllllllllk', 'kllllllllwlk', 'klllllllwllk', 'kllwlllwlllk', 'klllwlwllllk', 'kllllwlllllk', '.kllllllllk.', '..kllllllk..', '...kllllk...', '....kkkk....'],
+  chart: ['............', '............', '.........kkk', '.........kgk', '.........kgk', '.....kkk.kgk', '.....kgk.kgk', '.kkk.kgk.kgk', '.kgk.kgk.kgk', '.kgk.kgk.kgk', '.kgk.kgk.kgk', 'kkkkkkkkkkkk']
+};
+function pxiSvg(name, size) {
+  let r = '';
+  PXI[name].forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.') r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${PXI_COLORS[ch]}"/>`;
+  }));
+  return `<svg class="px-ico" width="${size}" height="${size}" viewBox="0 0 12 12" aria-hidden="true">${r}</svg>`;
+}
+function fillPxIcons() {
+  document.querySelectorAll('[data-pxi]').forEach((el) => {
+    el.innerHTML = pxiSvg(el.dataset.pxi, Number(el.dataset.size) || 28);
+  });
+}
+
 // ----- 起動 -----
+fillPxIcons();
 initializeGame();
