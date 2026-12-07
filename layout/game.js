@@ -115,7 +115,7 @@ function getSpecialtySkill(skill) {
     : null;
 }
 const remainDays = (job) => job.deadline - S.day;
-const monthlyCost = () => S.employees.reduce((s, e) => s + e.salary, 0) + CONFIG.officeCost;
+const monthlyCost = () => S.employees.reduce((s, e) => s + e.salary, 0) + levelInfo().officeCost;
 const averageEmployeeMorale = () => S.employees.length
   ? Math.round(S.employees.reduce((total, e) => total + e.morale, 0) / S.employees.length)
   : 0;
@@ -146,6 +146,7 @@ function resignEmployee(employee) {
 }
 
 function employeeResignationChance(employee) {
+  if (S.difficulty === 'normal') return 0;
   const morale = clamp(Number(employee.morale) || 0, 0, 100);
   if (morale >= EMPLOYEE_RESIGN_MORALE_THRESHOLD) return 0;
   return clamp(
@@ -684,9 +685,11 @@ function strengthenEmployee(id) {
       return `${EMPLOYEE_STAT_LABELS[key]} ${before}→${e.stats[key]}`;
     });
   const otherStatMessage = otherMessages.length ? `（低確率成長: ${otherMessages.join('、')}）` : '';
-  log(`${e.name}を強化した${statMessage}${otherStatMessage}`, 'good');
+  e.salary += EMPLOYEE_STAT_UPGRADE_SALARY_INCREASE;
+  const salaryMessage = `、月給 +${yen(EMPLOYEE_STAT_UPGRADE_SALARY_INCREASE)}`;
+  log(`${e.name}を強化した${statMessage}${otherStatMessage}${salaryMessage}`, 'good');
   S.dirty = true;
-  return { ok: true, msg: `${e.name}の${EMPLOYEE_STAT_LABELS[statKey]}が上がった${statMessage}${otherStatMessage}` };
+  return { ok: true, msg: `${e.name}の${EMPLOYEE_STAT_LABELS[statKey]}が上がった${statMessage}${otherStatMessage}${salaryMessage}` };
 }
 
 function employeeUpgradeChance(stat) {
@@ -768,19 +771,7 @@ function tick() {
   }
 
   if (resignationCandidate) {
-    const resignationEvent = S.eventDatabase.find(isResignationEvent);
-    if (resignationEvent && eventTriggerMatches(resignationEvent)) {
-      const job = resignationCandidate.job ? jobById(resignationCandidate.job) : null;
-      const eventPrompt = buildDatabaseEvent(resignationEvent, job, resignationCandidate);
-      if (eventPrompt) {
-        raise(eventPrompt);
-        S.marks.push({ day: S.day, kind: 'incident' });
-      } else {
-        resignEmployee(resignationCandidate);
-      }
-    } else {
-      resignEmployee(resignationCandidate);
-    }
+    resignEmployee(resignationCandidate);
   }
 
   // 案件の募集と求職者
@@ -1439,11 +1430,12 @@ function checkLevel() {
 function goalList() {
   const g = CONFIG.goals;
   const goalMoney = getGoalMoney(g.money,S.difficulty);
-  const goalRep = getGoalReputation(g.rep,S.difficulty);
+  const goalRep = getGoalReputation(S.difficulty);
+  const goalBigSuccess = getGoalBigSuccess(S.difficulty);
   const list = [
     { key: 'money', label: '資金', cur: S.money, target: goalMoney, fmt: yen },
     { key: 'rep', label: '評判', cur: S.rep, target: goalRep, fmt: (n) => String(n) },
-    { key: 'big', label: '大規模案件の成功', cur: S.big, target: g.big, fmt: (n) => n + '件' }
+    { key: 'big', label: '大規模案件の成功', cur: S.big, target: goalBigSuccess, fmt: (n) => n + '件' }
   ];
   list.forEach((x) => { x.met = x.cur >= x.target; x.ratio = clamp(x.cur / x.target, 0, 1); });
   return list;

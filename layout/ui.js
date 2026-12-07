@@ -788,7 +788,7 @@ function renderTown() {
   S.jobs.filter((j) => j.late).forEach((j) => alerts.push(`<div class="alert"><span>「${j.name}」は納期を過ぎています。早めに完成させましょう。</span></div>`));
   const tile = (cls, k, v, live) => `<div class="tile ${cls}"><div class="k">${k}</div><div class="v"${live ? ` data-live="${live}"` : ''}>${v}</div></div>`;
   $('town-body').innerHTML = townScene() + `<div class="town-grid"><div>${alerts.join('')}<div class="panel"><div class="panel-title">いまの会社</div><div class="tiles">`
-    + tile('t1', '資金', yen(S.money), 'money') + tile('t2', '評判', `${S.rep} / 100`, 'rep') + tile('t3', '社員', `${S.employees.length} / ${levelInfo().slots}人`, 'staff')
+    + tile('t1', '資金', yen(S.money), 'money') + tile('t2', '評判', `${S.rep} / ${getGoalReputation(S.difficulty)}`, 'rep') + tile('t3', '社員', `${S.employees.length} / ${levelInfo().slots}人`, 'staff')
     + tile('t4', '社員の平均士気', `${averageEmployeeMorale()} / 100`) + tile('t5', '会社Lv', `Lv.${S.level}`)
     + '</div></div></div></div>';
 }
@@ -1694,7 +1694,7 @@ function renderModal() {
           <span id="day-value" class="small muted">${S.day}日目（${Math.min(5, Math.floor(S.day / 365) + 1)}年目）</span>
         </label>
         <label class="debug-field">資金<input type="number" data-debug="money" value="${S.money}"></label>
-        <label class="debug-field">評判<input type="number" data-debug="rep" min="0" max="100" value="${S.rep}"></label>
+        <label class="debug-field">評判<input type="number" data-debug="rep" min="0" max="${getGoalReputation(S.difficulty)}" value="${S.rep}"></label>
         <label class="debug-field">会社レベル<input type="number" data-debug="level" min="1" max="${LEVELS.length}" value="${S.level}"></label>
         <label class="debug-field">会社経験値<input type="number" data-debug="experience" min="0" value="${S.experience}"></label>
         <label class="debug-field">社員数を指定<input type="number" data-debug="employeesCount" min="0" value="${S.employees.length}"></label>
@@ -1893,8 +1893,8 @@ function showTitle() {
     </div>
     <div class="panel-title gap-top">クリア条件 </div>
     <div class="goal-row"><span>目標資金</span><span id="goal-money">${yen(g.money)}</span></div>
-    <div class="goal-row"><span>目標評判</span><span id="goal-rep">${g.rep}</span></div>
-    <div class="goal-row"><span>大規模案件（星３）の成功</span><span>${g.big}件</span></div>
+    <div class="goal-row"><span>目標評判</span><span id="goal-rep">${getGoalReputation(selectedDifficulty)}</span></div>
+    <div class="goal-row"><span>大規模案件（星３）の成功</span><span id="goal-big">${getGoalBigSuccess(selectedDifficulty)}件</span></div>
     <div class="goal-row"><span>開始資金</span><span id="start-money"></span></div></div>
     <div class="row">
       <button class="btn-sub" data-act="back-to-intro">戻る</button>
@@ -1959,13 +1959,16 @@ function showDetailedRules() {
 function updateDifficultyPreview() {
   const g = CONFIG.goals;
   const money = getGoalMoney(g.money, selectedDifficulty);
-  const rep = getGoalReputation(g.rep, selectedDifficulty);
+  const rep = getGoalReputation(selectedDifficulty);
+  const bigSuccess = getGoalBigSuccess(selectedDifficulty);
   document.getElementById('start-money').textContent =
     yen(getStartMoney(CONFIG.startMoney, selectedDifficulty));
   document.getElementById('goal-money').textContent =
     yen(money);
   document.getElementById('goal-rep').textContent =
     rep;
+  document.getElementById('goal-big').textContent =
+    `${bigSuccess}件`;
   document.querySelectorAll('.difficulty-btn').forEach((button) => {
     button.classList.toggle('selected', button.dataset.act === `difficulty-${selectedDifficulty}`);
   });
@@ -2465,7 +2468,7 @@ document.addEventListener('click', (ev) => {
       } else if (Object.prototype.hasOwnProperty.call(S, path)) {
         if (path === 'day') S.day = clamp(Math.floor(value), 0, CONFIG.totalDays);
         else if (path === 'level') S.level = clamp(Math.floor(value), 1, LEVELS.length);
-        else if (path === 'rep') S.rep = clamp(Math.floor(value), 0, 100);
+        else if (path === 'rep') S.rep = clamp(Math.floor(value), 0, getGoalReputation(S.difficulty));
         else if (path === 'speedIdx') S.speedIdx = clamp(Math.floor(value), 0, CONFIG.speeds.length - 1);
         else if (path === 'money') S.money = Math.floor(value);
         else S[path] = Math.max(0, Math.floor(value));

@@ -7,7 +7,6 @@ const CONFIG = {
   totalDays: 365 * 5,       // 5年間
   startMoney: 3500000,
   startRep: 30,
-  officeCost: 80000,        // 毎月の運営費
   paydayOfMonth: 25,        // 給料日
   speeds: [
     { label: 'x1', ms: 400 },   // 1日 = 0.4秒
@@ -15,7 +14,7 @@ const CONFIG = {
     { label: 'x4', ms: 100 }
   ],
   defaultSpeed: 0,
-  goals: { money: 70000000, rep: 100, big: 3 },   // クリア条件
+  goals: { money: 70000000 },   // クリア条件
   incidentGap: [35, 60],    // 障害が起きる間隔(日)
   firstIncidentDay: 12,      // 最初の障害は、案件があればこの日以降に起きる
 };
@@ -47,6 +46,7 @@ const EMPLOYEE_STAT_UPGRADE_AMOUNT = 15;
 const EMPLOYEE_OTHER_STAT_UPGRADE_AMOUNT = 5;
 const EMPLOYEE_OTHER_STAT_UPGRADE_CHANCE = 0.2;
 const EMPLOYEE_STAT_UPGRADE_COST = 250000;
+const EMPLOYEE_STAT_UPGRADE_SALARY_INCREASE = 50000;
 const EMPLOYEE_STAT_UPGRADE_RATE_POINTS = [
   { stat: 0, rate: 0.2 },
   { stat: 20, rate: 0.7 },
@@ -101,11 +101,11 @@ const FIXED_MISSIONS = [
 
 // 会社のレベル。slots = 社員枠、jobs = 同時に受注できる案件数
 const LEVELS = [
-  { lv: 1, slots: 5, jobs: 2 },
-  { lv: 2, slots: 7, jobs: 3, needSuccess: 2, needExp: 20 },
-  { lv: 3, slots: 9, jobs: 4, needSuccess: 5, needExp: 80 },
-  { lv: 4, slots: 11, jobs: 5, needSuccess: 8, needExp: 140 },
-  { lv: 5, slots: 13, jobs: 6, needSuccess: 12, needExp: 220 }
+  { lv: 1, slots: 5, jobs: 2, officeCost: 150000 },
+  { lv: 2, slots: 7, jobs: 3, officeCost: 250000, needSuccess: 2, needExp: 20 },
+  { lv: 3, slots: 9, jobs: 4, officeCost: 400000, needSuccess: 5, needExp: 80 },
+  { lv: 4, slots: 11, jobs: 5, officeCost: 600000, needSuccess: 8, needExp: 140 },
+  { lv: 5, slots: 13, jobs: 6, officeCost: 850000, needSuccess: 12, needExp: 220 }
 ];
 
 // 投資。costs = レベルごとの費用
