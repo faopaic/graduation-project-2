@@ -18,6 +18,7 @@ let debugPreviewMode = false;
 let debugDatabaseRefreshing = false;
 let jobsHelpOpen = false;
 let employeeHelpOpen = false;
+let investmentHelpOpen = false;
 let offerSkillGateOfferId = null;
 let offerSkillGateNavigationMode = false;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
@@ -1329,7 +1330,6 @@ function renderInvestEvent() {
               </div>
               ${btn}
             </div>
-            <div class="small">${inv.help}</div>
             <div class="small muted">
               ${inv.now(S.recruitContractCount,S.recruitContractActive,S.recruitContractJobType)}
             </div>
@@ -1346,7 +1346,6 @@ function renderInvestEvent() {
           ? '<span class="small">全取得済み</span>'
           : `<button class="act" data-act="training-program">契約する 評判${cost}</button>`;
         return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${btn}</div>
-          <div class="small">${inv.help}</div>
           <div class="small muted">${inv.now(S.trainingProgramCount)}</div></div>`;
       }
       if (k === 'trainingSupport') {
@@ -1362,7 +1361,6 @@ function renderInvestEvent() {
           ).join('')
           : '<span class="small">全取得済み</span>';
         return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${buttons}</div>
-          <div class="small">${inv.help}</div>
           <div class="small muted">${inv.now(S.trainingSupportChoices)}</div></div>`;
       }
     const lv = S.invest[k];
@@ -1371,9 +1369,10 @@ function renderInvestEvent() {
       ? '<span class="small">最大</span>'
       : `<button class="act" data-act="invest" data-key="${k}">強化する ${yen(inv.costs[lv])}</button>`;
     return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong> ${pips(lv,max)}
-    </div>${btn}    </div><div class="small">${inv.help}</div><div class="small muted">現在の効果：${inv.now(lv)}</div></div>`;
+    </div>${btn}    </div><div class="small muted">現在の効果：${inv.now(lv)}</div></div>`;
   }).join('');
-  $('invest-event-body').innerHTML = `<div class="row"><h2>投資 <span class="muted small">資金 ${yen(S.money)}</span></h2>${backButton}</div>
+  $('invest-event-body').innerHTML = `<div class="row"><h2>投資 <span class="muted small">資金 ${yen(S.money)}</span></h2>
+    <div><button class="help-toggle" type="button" data-act="toggle-investment-help" aria-label="${investmentHelpOpen ? '投資の説明を閉じる' : '投資の説明を表示'}" aria-expanded="${investmentHelpOpen}" aria-controls="modal" title="投資の説明">?</button> ${backButton}</div></div>
     <p class="small muted legend">資金を使って会社設備を強化できます。</p>${cards}`;
 }
 
@@ -1520,10 +1519,11 @@ function renderModal() {
   const showEmployeeFire = S && S.employeeFiringArmed !== null && !p && !S.recruiting && screenMode === null;
   const showJobsHelp = jobsHelpOpen && S && !p && !S.recruiting && screenMode === null;
   const showEmployeeHelp = employeeHelpOpen && S && !p && !S.recruiting && screenMode === null;
+  const showInvestmentHelp = investmentHelpOpen && S && !p && !S.recruiting && screenMode === null;
   const modal = $('modal');
-  modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp || showOfferSkillGate));
-  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp && !showOfferSkillGate) || screenMode !== null);
-  body.classList.toggle('modal-wide', Boolean(showDebugEvent || showJobsHelp || showEmployeeHelp));
+  modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp || showInvestmentHelp || showOfferSkillGate));
+  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp && !showInvestmentHelp && !showOfferSkillGate) || screenMode !== null);
+  body.classList.toggle('modal-wide', Boolean(showDebugEvent || showJobsHelp || showEmployeeHelp || showInvestmentHelp));
   if (showOfferSkillGate) {
     const offer = S.offers.find((item) => item.id === offerSkillGateOfferId);
     if (!offer) {
@@ -1630,6 +1630,37 @@ function renderModal() {
           <div class="employee-group-member employee-group-medium">${avatar('dev', '中くらいの社員のドット絵')}</div>
           <div class="employee-group-member employee-group-large">${avatar('design', '社員のドット絵')}</div>
         </div>
+      </div>`;
+    return;
+  }
+  if (showInvestmentHelp) {
+    body.innerHTML = `<h1 class="big-title end-title">投資の説明</h1>
+      <ol class="steps">
+        <li>（バックアップ体制について）<br>
+          ${INVEST.backup.help}</li>
+        <li>（セキュリティ対策について）<br>
+          ${INVEST.security.help}</li>
+        <li>（品質管理について）<br>
+          ${INVEST.qa.help}</li>
+        <li>（優先採用について）<br>
+          ${INVEST.recruitContract.help} 評判${INVEST.recruitContract.repCost}を使い、利用は${INVEST.recruitContract.maxCount}回までです。</li>
+        <li>（特別研修について）<br>
+          ${INVEST.trainingProgram.help} 規模が大きいほど必要な評判と獲得経験値が増えます。</li>
+        <li>（社員強化支援について）<br>
+          ${INVEST.trainingSupport.help} 成功率・費用・能力上昇量から選べます。</li>
+      </ol>
+      <div class="help-modal-footer">
+        <button class="btn-main" data-act="close-investment-help">閉じる</button>
+        <svg class="help-modal-art investment-help-art" viewBox="0 0 96 72" role="img" aria-label="成長する棒グラフのドット絵">
+          <rect x="8" y="63" width="80" height="3" fill="var(--ink)"/>
+          <rect x="17" y="46" width="17" height="17" fill="var(--ink)"/>
+          <rect x="20" y="49" width="11" height="14" fill="var(--sky)"/>
+          <rect x="39" y="35" width="17" height="28" fill="var(--ink)"/>
+          <rect x="42" y="38" width="11" height="25" fill="var(--main)"/>
+          <rect x="61" y="23" width="17" height="40" fill="var(--ink)"/>
+          <rect x="64" y="26" width="11" height="37" fill="var(--hl)"/>
+          <path d="M18 39h9v-7h13v-7h14v-7h15v-7h16v7H73v7H58v7H44v7H31v7H18z" fill="var(--ink)"/>
+        </svg>
       </div>`;
     return;
   }
@@ -2294,6 +2325,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'close-jobs-help') { jobsHelpOpen = false; render(); }
   else if (a === 'toggle-employee-help') { employeeHelpOpen = true; render(); }
   else if (a === 'close-employee-help') { employeeHelpOpen = false; render(); }
+  else if (a === 'toggle-investment-help') { investmentHelpOpen = true; render(); }
+  else if (a === 'close-investment-help') { investmentHelpOpen = false; render(); }
   else if (a === 'close-offer-skill-modal') {
     offerSkillGateOfferId = null;
     offerSkillGateNavigationMode = false;
