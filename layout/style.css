@@ -1066,6 +1066,17 @@ button[data-key]::after {
   gap: 12px;
 }
 
+.employee-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.employee-stat {
+  padding: 1px 5px;
+  font-size: 12px;
+}
+
 .offer-skill-upgrade-layout {
   display: grid;
   grid-template-columns: minmax(210px, 0.8fr) minmax(0, 2fr);

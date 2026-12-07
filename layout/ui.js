@@ -31,8 +31,9 @@ function avatar(skill, label) {
     `<rect class="b-${skill}" x="1" y="3" width="6" height="3" style="fill:${skillColor(skill)}"/>` +
     '<rect class="legs" x="2" y="6" width="1" height="2"/><rect class="legs" x="5" y="6" width="1" height="2"/></svg>';
 }
-const SKILL_ICON = { design: 'pen', dev: 'pc', test: 'bug', infra: 'bug', security: 'shield' };
+const SKILL_ICON = { design: 'pen', dev: 'pc', test: 'bug', infra: 'bug', security: 'shield', sales: 'chart' };
 const skillTag = (sk, state) => `<span class="stag ${state || ''}" title="${SKILL_HELP[sk]}">${SKILL_ICON[sk] ? pxiSvg(SKILL_ICON[sk], 18) : ''}${SKILLS[sk]}</span>`;
+const EMPLOYEE_STAT_ICON = { design: 'pen', development: 'pc', security: 'shield', operations: 'bug' };
 const pips = (lv, max) => '<span class="pips">' + Array.from({ length: max }, (_, i) => `<span class="${i < lv ? 'on' : ''}"></span>`).join('') + '</span>';
 const seg = (cur, max, cells) => {
   const on = Math.floor(clamp(cur / max, 0, 1) * cells + 1e-9);
@@ -44,8 +45,12 @@ const progressPct = (job) => {
   if (job.progress >= job.work) return 100;
   return Math.min(99, Math.max(0, Math.floor(job.progress / job.work * 100)));
 };
-const employeeStats = (e) => Object.entries(EMPLOYEE_STAT_LABELS)
-  .map(([key, label]) => `${label} ${e.stats?.[key] ?? 0}/100`).join(' / ');
+const employeeStats = (e) => `<div class="employee-stats">${Object.entries(EMPLOYEE_STAT_LABELS)
+  .map(([key, label]) => {
+    const value = e.stats?.[key] ?? 0;
+    return `<span class="stag employee-stat" title="${label} ${value}" aria-label="${label} ${value}">${pxiSvg(EMPLOYEE_STAT_ICON[key], 18)}${value}</span>`;
+  })
+  .join('')}</div>`;
 const employeeStatus = (e) => {
   const salesRest = e.sales && e.salesCooldownUntil > S.day ? `（休止中 あと${e.salesCooldownUntil - S.day}日）` : '';
   if (isAbsent(e)) return `休職中（あと${e.absentUntil - S.day}日）`;
@@ -184,7 +189,7 @@ const SKILL_COLOR = { design: '#6dcfb2', dev: '#ffb59e', test: '#ffe08a', infra:
 const SKILL_ORDER = ['design', 'dev', 'test', 'infra', 'security', 'sales'];   // 社員一覧の並び順(職種ごと)
 const skillColor = (skill) => SKILL_COLOR[skill] || '#d5d5d5';
 const bySkill = (list) => list.slice().sort((a, b) => (SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)) || (a.id - b.id));
-const skillLegend = () => '<div class="chips">' + SKILL_ORDER.filter((k) => k !== 'infra').map((k) => `<span class="stag" style="background:${skillColor(k)}">${SKILLS[k]}</span>`).join('') + '</div>';
+const skillLegend = () => '<div class="chips">' + SKILL_ORDER.filter((k) => k !== 'infra').map((k) => `<span class="stag" style="background:${skillColor(k)}" title="${SKILL_HELP[k]}">${pxiSvg(SKILL_ICON[k], 18)}${SKILLS[k]}</span>`).join('') + '</div>';
 // ----- 街の背景(山・ビル街・木・街灯など) -----
 const bgRect = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
 const bgRnd = (i) => ((i * 9301 + 49297) % 233280) / 233280;   // 毎回同じ並びになる疑似乱数
@@ -1151,7 +1156,7 @@ function offerCard(o) {
   const lockReason = unlockReason || `評判が${o.minRep}以上で解放`;
   const right = locked ? `<span class="offer-lock">${lockReason}</span>` :
     `<button class="act" data-act="accept" data-id="${o.id}">受注する</button>`;
-  return `<div class="offer offer-${kind} ${difficultyClass} ${locked ? 'locked' : ''}">
+  return `<div class="offer offer-kind-${kind} ${difficultyClass} ${locked ? 'locked' : ''}">
     <div class="offer-head"><strong>${o.name}</strong><span class="offer-tag">${o.diff >= 3 ? '大規模' : '案件'}</span></div>
     ${o.diff >= 3 ? '<div class="offer-big">★ 大規模案件 ★</div>' : ''}
     <div class="offer-meta">
@@ -1214,7 +1219,7 @@ function renderEmployees() {
       return `<div class="employee-card">
         <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員 / 営業担当</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
         ${isAbsent(e) ? employeeStatusMarkup(e) : `<div class="employee-status">${status}</div>`}${employeeMoraleMarkup(e)}<div class="employee-info"><span>営業力</span><strong>${e.salesSkill}/100</strong></div>
-        <div class="small">${employeeStats(e)}</div><div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
+        ${employeeStats(e)}<div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
         <div class="employee-actions">${fireButton(e)}</div></div>`;
     }).join('') || '<div class="card muted">営業担当がいません。社員一覧から担当者を設定してください。</div>';
     $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
@@ -1227,7 +1232,7 @@ function renderEmployees() {
     return `<div class="employee-card">
       <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
       <div class="small employee-help">${SKILL_HELP[e.skill]}</div>${employeeStatusMarkup(e)}${employeeMoraleMarkup(e)}
-      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
+      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div>${employeeStats(e)}
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
   $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
@@ -1259,7 +1264,7 @@ function renderRecruit() {
     return `<div class="employee-card">
       <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
       <div class="small employee-help">${SKILL_HELP[e.skill]}</div>${employeeStatusMarkup(e)}
-      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
+      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div>${e.sales ? `<div class="employee-info"><span>営業力</span><strong>${e.salesSkill}/100</strong></div>` : ''}${employeeStats(e)}
     </div>`;
   }).join('');
   if (S.recruitStage === 'staff') {
