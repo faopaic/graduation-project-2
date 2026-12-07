@@ -517,6 +517,63 @@ button[data-key]::after {
 .job { margin-bottom: 10px; }
 .job .small { display: block; margin-top: 4px; }
 
+.investment-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 12px 14px;
+}
+
+.investment-card-head {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  flex-wrap: wrap;
+}
+
+.investment-card-head > strong,
+.investment-card-title > strong {
+  min-width: 0;
+}
+
+.investment-card-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.investment-card-status {
+  grid-column: 1 / -1;
+  margin-top: 0 !important;
+}
+
+.investment-actions {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.investment-action[data-key]::after { display: none; }
+
+.investment-actions .investment-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px 10px;
+  line-height: 1.4;
+}
+
+.investment-actions .investment-action span {
+  font-size: 12px;
+  color: var(--ink-sub);
+}
+
 .job.locked {
   background: var(--bg);
   border-style: dashed;

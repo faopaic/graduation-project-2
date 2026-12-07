@@ -1323,17 +1323,10 @@ function renderInvestEvent() {
         const btn = disabled
           ? '<span class="small">利用できません</span>'
           : `<button class="act" data-act="recruit-contract">契約する 評判${inv.repCost}</button>`;
-            return `<div class="card job">
-            <div class="row">
-              <div>
-                <strong>${inv.name}</strong>
-              </div>
-              ${btn}
-            </div>
-            <div class="small muted">
-              ${inv.now(S.recruitContractCount,S.recruitContractActive,S.recruitContractJobType)}
-            </div>
-          </div>`;
+            return `<div class="card job investment-card">
+              <div class="row investment-card-head"><strong>${inv.name}</strong>${btn}</div>
+              <div class="small muted investment-card-status">${inv.now(S.recruitContractCount,S.recruitContractActive,S.recruitContractJobType)}</div>
+            </div>`;
       }
       if (k === 'trainingProgram') {
         const selected =
@@ -1345,8 +1338,10 @@ function renderInvestEvent() {
         const btn = disabled
           ? '<span class="small">全取得済み</span>'
           : `<button class="act" data-act="training-program">契約する 評判${cost}</button>`;
-        return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${btn}</div>
-          <div class="small muted">${inv.now(S.trainingProgramCount)}</div></div>`;
+        return `<div class="card job investment-card">
+          <div class="row investment-card-head"><strong>${inv.name}</strong>${btn}</div>
+          <div class="small muted investment-card-status">${inv.now(S.trainingProgramCount)}</div>
+        </div>`;
       }
       if (k === 'trainingSupport') {
         const choices = [
@@ -1357,19 +1352,24 @@ function renderInvestEvent() {
         const cost = (S.trainingSupportChoices.length + 1) * 20;
         const buttons = choices.length
           ? choices.map((choice) =>
-            `<button class="act" data-act="training-support" data-key="${choice.key}">${choice.name} 評判${cost}</button>`
+            `<button class="act investment-action" data-act="training-support" data-key="${choice.key}">${choice.name}<span>評判 ${cost}</span></button>`
           ).join('')
           : '<span class="small">全取得済み</span>';
-        return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong></div>${buttons}</div>
-          <div class="small muted">${inv.now(S.trainingSupportChoices)}</div></div>`;
+        return `<div class="card job investment-card investment-support-card">
+          <div class="row investment-card-head"><strong>${inv.name}</strong></div>
+          <div class="investment-actions">${buttons}</div>
+          <div class="small muted investment-card-status">${inv.now(S.trainingSupportChoices)}</div>
+        </div>`;
       }
     const lv = S.invest[k];
     const max = inv.costs.length;
     const btn = lv >= max
       ? '<span class="small">最大</span>'
-      : `<button class="act" data-act="invest" data-key="${k}">強化する ${yen(inv.costs[lv])}</button>`;
-    return `<div class="card job"><div class="row"><div><strong>${inv.name}</strong> ${pips(lv,max)}
-    </div>${btn}    </div><div class="small muted">現在の効果：${inv.now(lv)}</div></div>`;
+      : `<button class="act investment-action" data-act="invest" data-key="${k}">強化する ${yen(inv.costs[lv])}</button>`;
+    return `<div class="card job investment-card">
+      <div class="row investment-card-head"><div class="investment-card-title"><strong>${inv.name}</strong>${pips(lv,max)}</div>${btn}</div>
+      <div class="small muted investment-card-status">現在の効果：${inv.now(lv)}</div>
+    </div>`;
   }).join('');
   $('invest-event-body').innerHTML = `<div class="row"><h2>投資 <span class="muted small">資金 ${yen(S.money)}</span></h2>
     <div><button class="help-toggle" type="button" data-act="toggle-investment-help" aria-label="${investmentHelpOpen ? '投資の説明を閉じる' : '投資の説明を表示'}" aria-expanded="${investmentHelpOpen}" aria-controls="modal" title="投資の説明">?</button> ${backButton}</div></div>
