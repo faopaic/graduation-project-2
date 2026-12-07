@@ -1565,8 +1565,8 @@ function renderModal() {
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
       <ol class="steps">
         <li><strong>（案件の開放について）</strong><br>
-          星2：会社レベル2かつ星1を5件の成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
-          星3：会社レベル3かつ星2を3件の成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
+          星2：会社レベル2かつ星1を5件成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
+          星3：会社レベル3かつ星2を3件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
         <li><strong>（社員の割り当てについて）</strong><br>
           割り当てた社員の能力値が合算される<br>
           職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>
@@ -1883,7 +1883,7 @@ function showTitle() {
   const g = CONFIG.goals;
   $('screen-body').innerHTML = `<h1 class="big-title end-title">IT会社経営シミュレーター（仮）</h1>
     <p>設立したばかりのIT会社の社長として、5年間で会社を成長させましょう。</p>
-    <div class="panel"><div class="panel-title">会社名</div><input id="company-name" type="text" maxlength="10" value="${esc(companyName)}" placeholder="会社名を入力（10文字まで）" style="width:100%;padding:8px;font:inherit;border:2px solid #2e504a;box-sizing:border-box"></div>
+    <div class="panel"><div class="panel-title">会社名</div><input id="company-name" type="text" maxlength="10" value="${esc(companyName)}" placeholder="会社名を入力（10文字まで）例：PEACE株式会社" style="width:100%;padding:8px;font:inherit;border:2px solid #2e504a;box-sizing:border-box"></div>
     <div class="panel">
     <div class="panel-title">難易度を選択</div>
     <div class="row">
@@ -1933,8 +1933,8 @@ function showDetailedRules() {
   screenMode = 'details';
   $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明（詳細）</h1>
     <div class="panel">
-      <div class="panel-title">案件と納期</div>
-      <p>案件に社員を割り当て、納期までに完成させる。必要能力値を満たした社員を担当させると品質が上がり、納期遅れは報酬や品質、評判が減ります。</p>
+      <div class="panel-title">各機能の詳しい説明</div>
+      <p>案件・社員・その他の機能については、それぞれのタブにある「?」を押すと詳しく確認できます。</p>
     </div>
     <div class="panel">
       <div class="panel-title">障害への対応</div>

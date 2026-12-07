@@ -523,21 +523,91 @@ function autoAssign(targetJob) {
   const idle = S.employees
     .filter((e) => !e.job && !e.sales && !isAbsent(e))
     .sort((a, b) => (b.lv || 0) - (a.lv || 0));
-
   jobs.forEach((job) => {
     const assignedSkills = new Set(
       job.staff.map((id) => empById(id)).filter(Boolean).map((e) => e.skill)
     );
     const requiredSkills = [...new Set(job.skills)];
-
     requiredSkills.forEach((skill) => {
       if (assignedSkills.has(skill)) return;
-      const employeeIndex = idle.findIndex((e) => e.skill === skill);
-      if (employeeIndex < 0) return;
-      const [employee] = idle.splice(employeeIndex, 1);
+      let bestIndex = -1;
+      let bestValue = -1;
+      idle.forEach((employee, index) => {
+        if (employee.skill !== skill) return;
+        const value =
+          employeeStatValue(employee, skill);
+        if (value > bestValue) {
+          bestValue = value;
+          bestIndex = index;
+        }
+      });
+      if (bestIndex < 0) return;
+      const [employee] =
+        idle.splice(bestIndex, 1);
       assign(job, employee);
       assignedSkills.add(skill);
     });
+    while (
+      requirementSkills(job).some(
+        (skill) =>
+          !meetsRequirement(
+            job,
+            skill,
+            job.staff
+              .map((id) => empById(id))
+              .filter(Boolean)
+          )
+      )
+    ) {
+      if (idle.length === 0) break;
+      const assignedEmployees =
+        job.staff
+          .map((id) => empById(id))
+          .filter(Boolean);
+      const lackingSkills =
+        requirementSkills(job).filter(
+          (skill) =>
+            !meetsRequirement(
+              job,
+              skill,
+              assignedEmployees
+            )
+        );
+      if (lackingSkills.length === 0) break;
+      const targetSkill = lackingSkills[0];
+      let bestIndex = -1;
+      let bestValue = -1;
+      idle.forEach((employee, index) => {
+        if (employee.skill !== targetSkill) return;
+        const value =
+          employeeStatValue(
+            employee,
+            targetSkill
+          );
+        if (value > bestValue) {
+          bestValue = value;
+          bestIndex = index;
+        }
+      });
+      if (bestIndex < 0) {
+        bestValue = -1;
+        idle.forEach((employee, index) => {
+          const value =
+            employeeStatValue(
+              employee,
+              targetSkill
+            );
+          if (value > bestValue) {
+            bestValue = value;
+            bestIndex = index;
+          }
+        });
+        if (bestIndex < 0) break;
+      }
+      const [employee] =
+        idle.splice(bestIndex, 1);
+      assign(job, employee);
+    }
   });
   S.dirty = true;
 }
