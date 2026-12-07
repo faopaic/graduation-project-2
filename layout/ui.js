@@ -183,7 +183,7 @@ const SKILL_COLOR = { design: '#6dcfb2', dev: '#ffb59e', test: '#ffe08a', infra:
 const SKILL_ORDER = ['design', 'dev', 'test', 'infra', 'security', 'sales'];   // 社員一覧の並び順(職種ごと)
 const skillColor = (skill) => SKILL_COLOR[skill] || '#d5d5d5';
 const bySkill = (list) => list.slice().sort((a, b) => (SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)) || (a.id - b.id));
-const skillLegend = () => '<div class="chips">色: ' + SKILL_ORDER.filter((k) => k !== 'infra').map((k) => `<span class="stag" style="background:${skillColor(k)}">${SKILLS[k]}</span>`).join('') + '</div>';
+const skillLegend = () => '<div class="chips">' + SKILL_ORDER.filter((k) => k !== 'infra').map((k) => `<span class="stag" style="background:${skillColor(k)}">${SKILLS[k]}</span>`).join('') + '</div>';
 // ----- 街の背景(山・ビル街・木・街灯など) -----
 const bgRect = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
 const bgRnd = (i) => ((i * 9301 + 49297) % 233280) / 233280;   // 毎回同じ並びになる疑似乱数
@@ -1217,6 +1217,7 @@ function renderEmployees() {
         <div class="employee-actions">${fireButton(e)}</div></div>`;
     }).join('') || '<div class="card muted">営業担当がいません。社員一覧から担当者を設定してください。</div>';
     $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
+      <p class="small muted">社員カードの色は職種を表します。</p>${skillLegend()}
       <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
       <h3>営業担当</h3><div class="employee-grid">${sales}</div>`;
     return;
@@ -1229,6 +1230,7 @@ function renderEmployees() {
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
   $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
+    <p class="small muted">社員カードの色は職種を表します。</p>${skillLegend()}
     <div class="employee-morale-summary">全社員の平均士気 <strong>${averageEmployeeMorale()} / 100</strong></div>
     <div class="employee-grid">${cards}</div>`;
 }
@@ -1564,13 +1566,13 @@ function renderModal() {
   if (showJobsHelp) {
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
       <ol class="steps">
-        <li><strong>（案件の開放について）</strong><br>
+        <li>（案件の開放について）<br>
           星2：会社レベル2かつ星1を5件成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
           星3：会社レベル3かつ星2を3件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
-        <li><strong>（社員の割り当てについて）</strong><br>
+        <li>（社員の割り当てについて）<br>
           割り当てた社員の能力値が合算される<br>
           職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>
-        <li><strong>（案件の完成について）</strong><br>
+        <li>（案件の完成について）<br>
           品質60点以上で完成すると成功<br>
           納期遅れや品質不足の場合は報酬や評判が減る可能性がある</li>
       </ol>
@@ -1601,17 +1603,25 @@ function renderModal() {
           <rect x="39" y="50" width="5" height="5" fill="var(--sky)"/>
           <rect x="48" y="51" width="18" height="2" fill="var(--muted)"/>
         </svg>
-      </div>`;
+      </div>`;                                                          
     return;
   }
   if (showEmployeeHelp) {
     body.innerHTML = `<h1 class="big-title end-title">社員の説明</h1>
-      <p class="small muted">社員カードの色は職種を表します。</p>
-      ${skillLegend()}
       <ol class="steps">
-        <li>社員のスキルや担当案件を確認できます。営業担当は毎月、基礎30%に営業力を加味した確率で1〜3件の案件を獲得し、獲得後1〜3か月休みます。</li>
-        <li>士気は社員ごとに変動します。給与支払いで上がり、担当中は仕事の負荷で下がり、待機中は回復します。イベントでも対象社員の士気が上下します。60未満では作業効率が下がり、20未満では退職希望イベントが発生しやすくなります。</li>
-        <li>解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要です。解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がります。</li>
+        <li>（社員のスキルと担当について）<br>
+          社員のスキルや担当案件を確認できる<br>
+          営業担当は毎月案件を確率で獲得し、獲得後は一定期間休職。</li>
+        <li>（士気について）<br>
+          給与を支払えると上がり、案件や営業の担当中は下がる<br>
+          納期遅れ中はさらに下がり、待機中は回復する<br>
+          60未満では作業効率が下がり、20未満では退職しやすくなる</li>
+        <li>（解雇について）<br>
+          解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要<br>
+          解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がる</li>
+        <li>（社員強化について）<br>
+          社員一覧の「社員強化」から得意分野を強化できる<br>
+          投資タブの社員強化支援で、成功率や費用、能力上昇量を改善できます。</li>
       </ol>
       <div class="help-modal-footer">
         <button class="btn-main" data-act="close-employee-help">閉じる</button>
