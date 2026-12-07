@@ -19,6 +19,7 @@ let debugDatabaseRefreshing = false;
 let jobsHelpOpen = false;
 let employeeHelpOpen = false;
 let investmentHelpOpen = false;
+const investDetailOpen = {};
 let offerSkillGateOfferId = null;
 let offerSkillGateNavigationMode = false;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
@@ -31,9 +32,8 @@ function avatar(skill, label) {
     `<rect class="b-${skill}" x="1" y="3" width="6" height="3" style="fill:${skillColor(skill)}"/>` +
     '<rect class="legs" x="2" y="6" width="1" height="2"/><rect class="legs" x="5" y="6" width="1" height="2"/></svg>';
 }
-const SKILL_ICON = { design: 'pen', dev: 'pc', test: 'bug', infra: 'bug', security: 'shield', sales: 'chart' };
+const SKILL_ICON = { design: 'pen', dev: 'pc', test: 'bug', infra: 'bug', security: 'shield' };
 const skillTag = (sk, state) => `<span class="stag ${state || ''}" title="${SKILL_HELP[sk]}">${SKILL_ICON[sk] ? pxiSvg(SKILL_ICON[sk], 18) : ''}${SKILLS[sk]}</span>`;
-const EMPLOYEE_STAT_ICON = { design: 'pen', development: 'pc', security: 'shield', operations: 'bug' };
 const pips = (lv, max) => '<span class="pips">' + Array.from({ length: max }, (_, i) => `<span class="${i < lv ? 'on' : ''}"></span>`).join('') + '</span>';
 const seg = (cur, max, cells) => {
   const on = Math.floor(clamp(cur / max, 0, 1) * cells + 1e-9);
@@ -45,12 +45,8 @@ const progressPct = (job) => {
   if (job.progress >= job.work) return 100;
   return Math.min(99, Math.max(0, Math.floor(job.progress / job.work * 100)));
 };
-const employeeStats = (e) => `<div class="employee-stats">${Object.entries(EMPLOYEE_STAT_LABELS)
-  .map(([key, label]) => {
-    const value = e.stats?.[key] ?? 0;
-    return `<span class="stag employee-stat" title="${label} ${value}" aria-label="${label} ${value}">${pxiSvg(EMPLOYEE_STAT_ICON[key], 18)}${value}</span>`;
-  })
-  .join('')}</div>`;
+const employeeStats = (e) => Object.entries(EMPLOYEE_STAT_LABELS)
+  .map(([key, label]) => `${label} ${e.stats?.[key] ?? 0}/100`).join(' / ');
 const employeeStatus = (e) => {
   const salesRest = e.sales && e.salesCooldownUntil > S.day ? `（休止中 あと${e.salesCooldownUntil - S.day}日）` : '';
   if (isAbsent(e)) return `休職中（あと${e.absentUntil - S.day}日）`;
@@ -189,7 +185,7 @@ const SKILL_COLOR = { design: '#6dcfb2', dev: '#ffb59e', test: '#ffe08a', infra:
 const SKILL_ORDER = ['design', 'dev', 'test', 'infra', 'security', 'sales'];   // 社員一覧の並び順(職種ごと)
 const skillColor = (skill) => SKILL_COLOR[skill] || '#d5d5d5';
 const bySkill = (list) => list.slice().sort((a, b) => (SKILL_ORDER.indexOf(a.skill) - SKILL_ORDER.indexOf(b.skill)) || (a.id - b.id));
-const skillLegend = () => '<div class="chips">' + SKILL_ORDER.filter((k) => k !== 'infra').map((k) => `<span class="stag" style="background:${skillColor(k)}" title="${SKILL_HELP[k]}">${pxiSvg(SKILL_ICON[k], 18)}${SKILLS[k]}</span>`).join('') + '</div>';
+const skillLegend = () => '<div class="chips">' + SKILL_ORDER.filter((k) => k !== 'infra').map((k) => `<span class="stag" style="background:${skillColor(k)}">${SKILLS[k]}</span>`).join('') + '</div>';
 // ----- 街の背景(山・ビル街・木・街灯など) -----
 const bgRect = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
 const bgRnd = (i) => ((i * 9301 + 49297) % 233280) / 233280;   // 毎回同じ並びになる疑似乱数
@@ -1156,7 +1152,7 @@ function offerCard(o) {
   const lockReason = unlockReason || `評判が${o.minRep}以上で解放`;
   const right = locked ? `<span class="offer-lock">${lockReason}</span>` :
     `<button class="act" data-act="accept" data-id="${o.id}">受注する</button>`;
-  return `<div class="offer offer-kind-${kind} ${difficultyClass} ${locked ? 'locked' : ''}">
+  return `<div class="offer offer-${kind} ${difficultyClass} ${locked ? 'locked' : ''}">
     <div class="offer-head"><strong>${o.name}</strong><span class="offer-tag">${o.diff >= 3 ? '大規模' : '案件'}</span></div>
     ${o.diff >= 3 ? '<div class="offer-big">★ 大規模案件 ★</div>' : ''}
     <div class="offer-meta">
@@ -1219,7 +1215,7 @@ function renderEmployees() {
       return `<div class="employee-card">
         <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員 / 営業担当</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
         ${isAbsent(e) ? employeeStatusMarkup(e) : `<div class="employee-status">${status}</div>`}${employeeMoraleMarkup(e)}<div class="employee-info"><span>営業力</span><strong>${e.salesSkill}/100</strong></div>
-        ${employeeStats(e)}<div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
+        <div class="small">${employeeStats(e)}</div><div class="small muted">案件獲得率 ${salesSuccessRate(e.salesSkill)}%（基礎30%） / 獲得後1〜3か月休止</div>
         <div class="employee-actions">${fireButton(e)}</div></div>`;
     }).join('') || '<div class="card muted">営業担当がいません。社員一覧から担当者を設定してください。</div>';
     $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('staff')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
@@ -1232,7 +1228,7 @@ function renderEmployees() {
     return `<div class="employee-card">
       <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
       <div class="small employee-help">${SKILL_HELP[e.skill]}</div>${employeeStatusMarkup(e)}${employeeMoraleMarkup(e)}
-      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div>${employeeStats(e)}
+      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
   $('employees-body').innerHTML = `<div class="row"><h2>社員一覧 <span class="muted small">${S.employees.length} / ${slots}人</span></h2><div><button class="help-toggle" type="button" data-act="toggle-employee-help" aria-label="${employeeHelpOpen ? '社員の説明を閉じる' : '社員の説明を表示'}" aria-expanded="${employeeHelpOpen}" aria-controls="modal" title="社員の説明">?</button> ${viewButton('sales')} <button class="btn-small" data-go="upgrades">社員強化</button></div></div>
@@ -1264,7 +1260,7 @@ function renderRecruit() {
     return `<div class="employee-card">
       <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
       <div class="small employee-help">${SKILL_HELP[e.skill]}</div>${employeeStatusMarkup(e)}
-      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div>${e.sales ? `<div class="employee-info"><span>営業力</span><strong>${e.salesSkill}/100</strong></div>` : ''}${employeeStats(e)}
+      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
     </div>`;
   }).join('');
   if (S.recruitStage === 'staff') {
@@ -1338,62 +1334,89 @@ function renderInvestEvent() {
   const backButton = offerSkillGateNavigationMode && offerSkillGateOfferId !== null
     ? '<button class="btn-small" data-act="return-to-offer-skill-modal">案件の受注画面に戻る</button>'
     : '';
+  const INVEST_VIEW = {
+    backup: { icon: 'backup', color: 'var(--sky)', short: '障害が起きにくくなり、被害も小さくなる' },
+    security: { icon: 'shield', color: 'var(--lav)', short: '情報漏えいを防ぐ' },
+    qa: { icon: 'qa', color: 'var(--main)', short: 'ミスが減り、完成品の質が上がる' },
+    recruitContract: { icon: 'contract', color: 'var(--hl)', short: '次の採用で、選んだ職種だけ紹介される' },
+    trainingProgram: { icon: 'train', color: 'var(--lav)', short: '会社の経験値が増える' },
+    trainingSupport: { icon: 'up', color: 'var(--main)', short: '社員の強化が有利になる' }
+  };
+  const shortTag = (text) => `<span class="inv-short-note">${text}</span>`;
+  const detailBox = (k, rows) => investDetailOpen[k]
+    ? `<div class="inv-detail">${rows.map(([t, v]) => `<div><b>${t}</b>${v}</div>`).join('')}</div>` : '';
+  const card = (k, { title, pipsHtml = '', short, note = '', action = '', extra = '', rows, ng = false, maxed = false }) => {
+    const view = INVEST_VIEW[k];
+    return `<div class="inv-card ${ng ? 'ng' : ''} ${maxed ? 'maxed' : ''}">
+      <div class="inv-main"><div class="inv-tile" style="background:${view.color}">${pxiSvg(view.icon, 36)}</div>
+        <div class="inv-body"><div class="inv-title">${title} ${pipsHtml}</div><div class="inv-short">${short}</div>${note}</div>
+        <button class="help-toggle inv-q ${investDetailOpen[k] ? 'open' : ''}" type="button" data-act="toggle-invest-detail" data-key="${k}" aria-expanded="${Boolean(investDetailOpen[k])}" title="くわしく見る">?</button>
+        ${action}</div>${extra}${detailBox(k, rows)}</div>`;
+  };
   const cards = Object.keys(INVEST).map((k) => {
     const inv = INVEST[k];
-      if (k === 'recruitContract') {
-        const disabled =
-          S.recruitContractCount >= inv.maxCount ||
-          S.recruitContractActive;
-        const btn = disabled
-          ? '<span class="small">利用できません</span>'
-          : `<button class="act" data-act="recruit-contract">契約する 評判${inv.repCost}</button>`;
-            return `<div class="card job investment-card">
-              <div class="row investment-card-head"><strong>${inv.name}</strong>${btn}</div>
-              <div class="small muted investment-card-status">${inv.now(S.recruitContractCount,S.recruitContractActive,S.recruitContractJobType)}</div>
-            </div>`;
-      }
-      if (k === 'trainingProgram') {
-        const selected =
-          S.trainingSupportChoices.length;
-        const cost =
-          (selected + 1) * 20;
-        const disabled =
-          selected >= 3;
-        const btn = disabled
-          ? '<span class="small">全取得済み</span>'
-          : `<button class="act" data-act="training-program">契約する 評判${cost}</button>`;
-        return `<div class="card job investment-card">
-          <div class="row investment-card-head"><strong>${inv.name}</strong>${btn}</div>
-          <div class="small muted investment-card-status">${inv.now(S.trainingProgramCount)}</div>
-        </div>`;
-      }
-      if (k === 'trainingSupport') {
-        const choices = [
-          { key: 'probability', name: '強化成功率向上' },
-          { key: 'cost', name: '強化費用削減' },
-          { key: 'growth', name: '能力上昇量増加' }
-        ].filter((choice) => !S.trainingSupportChoices.includes(choice.key));
-        const cost = (S.trainingSupportChoices.length + 1) * 20;
-        const buttons = choices.length
-          ? choices.map((choice) =>
-            `<button class="act investment-action" data-act="training-support" data-key="${choice.key}">${choice.name}<span>評判 ${cost}</span></button>`
-          ).join('')
-          : '<span class="small">全取得済み</span>';
-        return `<div class="card job investment-card investment-support-card">
-          <div class="row investment-card-head"><strong>${inv.name}</strong></div>
-          <div class="investment-actions">${buttons}</div>
-          <div class="small muted investment-card-status">${inv.now(S.trainingSupportChoices)}</div>
-        </div>`;
-      }
+    const view = INVEST_VIEW[k];
+    if (k === 'recruitContract') {
+      const disabled = S.recruitContractCount >= inv.maxCount || S.recruitContractActive;
+      const ng = !disabled && S.rep < inv.repCost;
+      const action = disabled
+        ? '<span class="small muted">利用できません</span>'
+        : `<button class="act ${ng ? 'ng' : ''}" data-act="recruit-contract">契約する 評判${inv.repCost}</button>`;
+      const status = inv.now(S.recruitContractCount, S.recruitContractActive, S.recruitContractJobType);
+      return card(k, {
+        title: inv.name, action, ng, maxed: disabled,
+        short: S.recruitContractActive ? status : view.short,
+        note: ng ? shortTag(`あと評判${inv.repCost - S.rep}`) : '',
+        rows: [['くわしく', inv.help], ['いまの状態', status]]
+      });
+    }
+    if (k === 'trainingProgram') {
+      const selected = S.trainingSupportChoices.length;
+      const cost = (selected + 1) * 20;
+      const disabled = selected >= 3;
+      const ng = !disabled && S.rep < cost;
+      const action = disabled
+        ? '<span class="small muted">全取得済み</span>'
+        : `<button class="act ${ng ? 'ng' : ''}" data-act="training-program">契約する 評判${cost}</button>`;
+      return card(k, {
+        title: inv.name, action, ng, maxed: disabled, short: view.short,
+        note: ng ? shortTag(`あと評判${cost - S.rep}`) : '',
+        rows: [['くわしく', inv.help], ['いまの状態', inv.now(S.trainingProgramCount)]]
+      });
+    }
+    if (k === 'trainingSupport') {
+      const taken = S.trainingSupportChoices;
+      const cost = (taken.length + 1) * 20;
+      const opts = [
+        { key: 'probability', ico: 'pc', name: '強化成功率向上', eff: '成功率 +15%' },
+        { key: 'cost', ico: 'bag', name: '強化費用削減', eff: '費用 ×0.5' },
+        { key: 'growth', ico: 'up', name: '能力上昇量増加', eff: '上昇量 +10' }
+      ];
+      const lacking = S.rep < cost;
+      const extra = '<div class="inv-opts">' + opts.map((o) => taken.includes(o.key)
+        ? `<span class="inv-opt done">${pxiSvg(o.ico, 24)}<span>${o.name}<small>契約済み</small></span></span>`
+        : `<button class="inv-opt ${lacking ? 'ng' : ''}" data-act="training-support" data-key="${o.key}">${pxiSvg(o.ico, 24)}<span>${o.name}<small>${lacking ? `あと評判${cost - S.rep}` : o.eff}</small></span><em>評判 ${cost}</em></button>`
+      ).join('') + '</div>';
+      return card(k, {
+        title: inv.name, pipsHtml: pips(taken.length, 3), short: view.short, extra,
+        ng: lacking && taken.length < 3, maxed: taken.length >= 3,
+        rows: [['くわしく', inv.help], ['いまの状態', inv.now(taken)]]
+      });
+    }
     const lv = S.invest[k];
     const max = inv.costs.length;
-    const btn = lv >= max
-      ? '<span class="small">最大</span>'
-      : `<button class="act investment-action" data-act="invest" data-key="${k}">強化する ${yen(inv.costs[lv])}</button>`;
-    return `<div class="card job investment-card">
-      <div class="row investment-card-head"><div class="investment-card-title"><strong>${inv.name}</strong>${pips(lv,max)}</div>${btn}</div>
-      <div class="small muted investment-card-status">現在の効果：${inv.now(lv)}</div>
-    </div>`;
+    const cost = inv.costs[lv];
+    const maxed = lv >= max;
+    const ng = !maxed && S.money < cost;
+    const action = maxed
+      ? '<span class="small muted">最大</span>'
+      : `<button class="act ${ng ? 'ng' : ''}" data-act="invest" data-key="${k}">強化する ${yen(cost)}</button>`;
+    const rows = [['くわしく', inv.help], ['現在の効果', inv.now(lv)]];
+    if (!maxed) rows.push(['つぎのレベル', inv.now(lv + 1)]);
+    return card(k, {
+      title: inv.name, pipsHtml: pips(lv, max), short: view.short, action, ng, maxed, rows,
+      note: ng ? shortTag(`あと ${yen(cost - S.money)}`) : ''
+    });
   }).join('');
   $('invest-event-body').innerHTML = `<div class="row"><h2>投資 <span class="muted small">資金 ${yen(S.money)}</span></h2>
     <div><button class="help-toggle" type="button" data-act="toggle-investment-help" aria-label="${investmentHelpOpen ? '投資の説明を閉じる' : '投資の説明を表示'}" aria-expanded="${investmentHelpOpen}" aria-controls="modal" title="投資の説明">?</button> ${backButton}</div></div>
@@ -2459,6 +2482,7 @@ document.addEventListener('click', (ev) => {
     render();
   }
   else if (a === 'upgrade-employee') { done(strengthenEmployee(Number(el.dataset.id))); }
+  else if (a === 'toggle-invest-detail') { investDetailOpen[el.dataset.key] = !investDetailOpen[el.dataset.key]; render(); }
   else if (a === 'invest') { done(buyInvest(el.dataset.key)); }
   else if (a === 'finish-invest') {
     showPage('home', true);
@@ -2895,6 +2919,11 @@ const PXI = {
   pc: ['kkkkkkkkkkkk', 'kBBBBBBBBBBk', 'kBwBBBBBBBBk', 'kBBwBBBBBBBk', 'kBwBBBBBBBBk', 'kBBBBBwwwBBk', 'kBBBBBBBBBBk', 'kkkkkkkkkkkk', '.....kk.....', '....kssk....', '..kkkkkkkk..', '..kSSSSSSk..'],
   bug: ['..k......k..', '...k.kk.k...', '....kggk....', '..kkggggkk..', 'kkkgGggGgkkk', '..kggggggk..', 'kkkgGggGgkkk', '..kggggggk..', 'kkkkggggkkk.', '...kkggkk...', '....kkkk....', '............'],
   shield: ['.kkkkkkkkkk.', 'kllllllllllk', 'kllllllllllk', 'kllllllllwlk', 'klllllllwllk', 'kllwlllwlllk', 'klllwlwllllk', 'kllllwlllllk', '.kllllllllk.', '..kllllllk..', '...kllllk...', '....kkkk....'],
+  backup: ['..kkkkkkkk..', '.kbbbbbbbbk.', '.kbbbbbbggk.', '.kkkkkkkkkk.', '.kbbbbbbbbk.', '.kbbbbbbggk.', '.kkkkkkkkkk.', '.kbbbbbbbbk.', '.kbbbbbbggk.', '.kkkkkkkkkk.', '............', '............'],
+  qa: ['..kkkkkk....', '.kbwwwwbk...', 'kbwwwwGwbk..', 'kbwwwGGwbk..', 'kbGwGGwwbk..', 'kbwGGwwwbk..', '.kbwwwwbk...', '..kkkkkNk...', '......kNNk..', '.......kNNk.', '........kkk.', '............'],
+  contract: ['....kkkk....', '...knnnnk...', '.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwkkwwrrwk.', '.kwwwwwrrwk.', '.kkkkkkkkkk.', '............'],
+  train: ['............', '.....kk.....', '...kkllkk...', '.kkllllllkk.', 'kllllllllllk', '.kkllllllkk.', '...kllllk..y', '...kllllk..y', '....kkkk...y', '...........y', '............', '............'],
+  up: ['....kk......', '...kggk.....', '..kggggk....', '.kggggggk...', 'kkkkggkkkk..', '...kggk.....', '...kggk.....', '...kggk.....', '...kkkk.....', '............', '............', '............'],
   chart: ['............', '............', '.........kkk', '.........kgk', '.........kgk', '.....kkk.kgk', '.....kgk.kgk', '.kkk.kgk.kgk', '.kgk.kgk.kgk', '.kgk.kgk.kgk', '.kgk.kgk.kgk', 'kkkkkkkkkkkk']
 };
 function pxiSvg(name, size) {
