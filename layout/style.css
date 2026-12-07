@@ -1066,6 +1066,23 @@ button[data-key]::after {
   gap: 12px;
 }
 
+.offer-skill-upgrade-layout {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.8fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.offer-skill-gap {
+  position: sticky;
+  top: 12px;
+}
+
+.offer-skill-gap .lines {
+  margin-bottom: 0;
+  line-height: 1.7;
+}
+
 .employee-card {
   display: flex;
   flex-direction: column;
@@ -1163,6 +1180,8 @@ button[data-key]::after {
 
 @media (max-width: 700px) {
   .employee-grid { grid-template-columns: 1fr; }
+  .offer-skill-upgrade-layout { grid-template-columns: 1fr; }
+  .offer-skill-gap { position: static; }
 }
 
 /* ===== トラブルのウィンドウ ===== */

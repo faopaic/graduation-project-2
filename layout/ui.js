@@ -1304,8 +1304,27 @@ function renderUpgrades() {
   const backButton = offerSkillGateNavigationMode && offerSkillGateOfferId !== null
     ? '<button class="btn-small" data-act="return-to-offer-skill-modal">案件の受注画面に戻る</button>'
     : '<button class="btn-small" data-go="employees">← 社員一覧に戻る</button>';
+  const offer = offerSkillGateNavigationMode
+    ? S.offers.find((item) => item.id === offerSkillGateOfferId)
+    : null;
+  const status = offer ? unlockSkillStatus(offer) : null;
+  const skillGapPanel = status
+    ? `<aside class="panel offer-skill-gap">
+        <div class="panel-title">「${esc(offer.name)}」の必要能力</div>
+        <p class="small muted">各職種で、必要能力以上の社員が1人必要です。</p>
+        <ul class="lines">${status.skills.map((skill) => {
+          if (skill.value === null) {
+            return `<li><strong>${esc(skill.label)}:</strong> 社員なし（採用が必要）</li>`;
+          }
+          const gap = Math.max(0, status.required - skill.value);
+          return `<li><strong>${esc(skill.label)}:</strong> ${skill.value}/${status.required}${gap ? ` <span class="neg">あと${gap}</span>` : ' <span class="pos">達成</span>'}</li>`;
+        }).join('')}</ul>
+        ${status.meets ? '<p class="small pos">受注条件を満たしました。</p>' : ''}
+      </aside>`
+    : '';
+  const upgradeCards = `<p class="small muted legend">資金を使って社員の得意分野を強化できます。得意分野は大きく伸び、それ以外のステータスも低確率で少し伸びます。</p>${cards}`;
   $('upgrades-body').innerHTML = `<div class="row"><h2>社員強化</h2>${backButton}</div>
-    <p class="small muted legend">資金を使って社員の得意分野を強化できます。得意分野は大きく伸び、それ以外のステータスも低確率で少し伸びます。</p>${cards}`;
+    ${status ? `<div class="offer-skill-upgrade-layout">${skillGapPanel}<div>${upgradeCards}</div></div>` : upgradeCards}`;
 }
 
 // ----- 投資イベント -----
