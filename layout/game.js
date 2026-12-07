@@ -115,7 +115,7 @@ function getSpecialtySkill(skill) {
     : null;
 }
 const remainDays = (job) => job.deadline - S.day;
-const monthlyCost = () => S.employees.reduce((s, e) => s + e.salary, 0) + CONFIG.officeCost;
+const monthlyCost = () => S.employees.reduce((s, e) => s + e.salary, 0) + levelInfo().officeCost;
 const averageEmployeeMorale = () => S.employees.length
   ? Math.round(S.employees.reduce((total, e) => total + e.morale, 0) / S.employees.length)
   : 0;
@@ -146,6 +146,7 @@ function resignEmployee(employee) {
 }
 
 function employeeResignationChance(employee) {
+  if (S.difficulty === 'normal') return 0;
   const morale = clamp(Number(employee.morale) || 0, 0, 100);
   if (morale >= EMPLOYEE_RESIGN_MORALE_THRESHOLD) return 0;
   return clamp(
@@ -522,21 +523,91 @@ function autoAssign(targetJob) {
   const idle = S.employees
     .filter((e) => !e.job && !e.sales && !isAbsent(e))
     .sort((a, b) => (b.lv || 0) - (a.lv || 0));
-
   jobs.forEach((job) => {
     const assignedSkills = new Set(
       job.staff.map((id) => empById(id)).filter(Boolean).map((e) => e.skill)
     );
     const requiredSkills = [...new Set(job.skills)];
-
     requiredSkills.forEach((skill) => {
       if (assignedSkills.has(skill)) return;
-      const employeeIndex = idle.findIndex((e) => e.skill === skill);
-      if (employeeIndex < 0) return;
-      const [employee] = idle.splice(employeeIndex, 1);
+      let bestIndex = -1;
+      let bestValue = -1;
+      idle.forEach((employee, index) => {
+        if (employee.skill !== skill) return;
+        const value =
+          employeeStatValue(employee, skill);
+        if (value > bestValue) {
+          bestValue = value;
+          bestIndex = index;
+        }
+      });
+      if (bestIndex < 0) return;
+      const [employee] =
+        idle.splice(bestIndex, 1);
       assign(job, employee);
       assignedSkills.add(skill);
     });
+    while (
+      requirementSkills(job).some(
+        (skill) =>
+          !meetsRequirement(
+            job,
+            skill,
+            job.staff
+              .map((id) => empById(id))
+              .filter(Boolean)
+          )
+      )
+    ) {
+      if (idle.length === 0) break;
+      const assignedEmployees =
+        job.staff
+          .map((id) => empById(id))
+          .filter(Boolean);
+      const lackingSkills =
+        requirementSkills(job).filter(
+          (skill) =>
+            !meetsRequirement(
+              job,
+              skill,
+              assignedEmployees
+            )
+        );
+      if (lackingSkills.length === 0) break;
+      const targetSkill = lackingSkills[0];
+      let bestIndex = -1;
+      let bestValue = -1;
+      idle.forEach((employee, index) => {
+        if (employee.skill !== targetSkill) return;
+        const value =
+          employeeStatValue(
+            employee,
+            targetSkill
+          );
+        if (value > bestValue) {
+          bestValue = value;
+          bestIndex = index;
+        }
+      });
+      if (bestIndex < 0) {
+        bestValue = -1;
+        idle.forEach((employee, index) => {
+          const value =
+            employeeStatValue(
+              employee,
+              targetSkill
+            );
+          if (value > bestValue) {
+            bestValue = value;
+            bestIndex = index;
+          }
+        });
+        if (bestIndex < 0) break;
+      }
+      const [employee] =
+        idle.splice(bestIndex, 1);
+      assign(job, employee);
+    }
   });
   S.dirty = true;
 }
@@ -684,9 +755,11 @@ function strengthenEmployee(id) {
       return `${EMPLOYEE_STAT_LABELS[key]} ${before}→${e.stats[key]}`;
     });
   const otherStatMessage = otherMessages.length ? `（低確率成長: ${otherMessages.join('、')}）` : '';
-  log(`${e.name}を強化した${statMessage}${otherStatMessage}`, 'good');
+  e.salary += EMPLOYEE_STAT_UPGRADE_SALARY_INCREASE;
+  const salaryMessage = `、月給 +${yen(EMPLOYEE_STAT_UPGRADE_SALARY_INCREASE)}`;
+  log(`${e.name}を強化した${statMessage}${otherStatMessage}${salaryMessage}`, 'good');
   S.dirty = true;
-  return { ok: true, msg: `${e.name}の${EMPLOYEE_STAT_LABELS[statKey]}が上がった${statMessage}${otherStatMessage}` };
+  return { ok: true, msg: `${e.name}の${EMPLOYEE_STAT_LABELS[statKey]}が上がった${statMessage}${otherStatMessage}${salaryMessage}` };
 }
 
 function employeeUpgradeChance(stat) {
@@ -768,19 +841,7 @@ function tick() {
   }
 
   if (resignationCandidate) {
-    const resignationEvent = S.eventDatabase.find(isResignationEvent);
-    if (resignationEvent && eventTriggerMatches(resignationEvent)) {
-      const job = resignationCandidate.job ? jobById(resignationCandidate.job) : null;
-      const eventPrompt = buildDatabaseEvent(resignationEvent, job, resignationCandidate);
-      if (eventPrompt) {
-        raise(eventPrompt);
-        S.marks.push({ day: S.day, kind: 'incident' });
-      } else {
-        resignEmployee(resignationCandidate);
-      }
-    } else {
-      resignEmployee(resignationCandidate);
-    }
+    resignEmployee(resignationCandidate);
   }
 
   // 案件の募集と求職者
@@ -1439,11 +1500,12 @@ function checkLevel() {
 function goalList() {
   const g = CONFIG.goals;
   const goalMoney = getGoalMoney(g.money,S.difficulty);
-  const goalRep = getGoalReputation(g.rep,S.difficulty);
+  const goalRep = getGoalReputation(S.difficulty);
+  const goalBigSuccess = getGoalBigSuccess(S.difficulty);
   const list = [
     { key: 'money', label: '資金', cur: S.money, target: goalMoney, fmt: yen },
     { key: 'rep', label: '評判', cur: S.rep, target: goalRep, fmt: (n) => String(n) },
-    { key: 'big', label: '大規模案件の成功', cur: S.big, target: g.big, fmt: (n) => n + '件' }
+    { key: 'big', label: '大規模案件の成功', cur: S.big, target: goalBigSuccess, fmt: (n) => n + '件' }
   ];
   list.forEach((x) => { x.met = x.cur >= x.target; x.ratio = clamp(x.cur / x.target, 0, 1); });
   return list;
