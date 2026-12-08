@@ -700,6 +700,98 @@ button[data-key]::after {
   overflow-y: auto;
 }
 
+.modal.report-modal {
+  max-width: 980px;
+}
+
+.report-head {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.report-period {
+  display: flex;
+  gap: 6px;
+}
+
+.report-period .selected {
+  background: var(--hl);
+}
+
+.report-section {
+  margin-top: 12px;
+  padding: 10px;
+  border: var(--line-thin);
+  background: var(--bg);
+}
+
+.report-section h3 {
+  margin: 0 0 6px;
+}
+
+.report-chart-wrap,
+.report-table-wrap {
+  overflow-x: auto;
+}
+
+.report-chart {
+  display: block;
+  max-width: none;
+}
+
+.report-grid-line {
+  stroke: #b7d2ca;
+  stroke-width: 1;
+}
+
+.report-axis-label {
+  fill: var(--ink-sub);
+  font: 10px "DotGothic16", "Hiragino Sans", "Yu Gothic", Meiryo, monospace;
+}
+
+.report-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.report-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.report-legend-item i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+}
+
+.report-table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.report-table th,
+.report-table td {
+  padding: 4px 8px;
+  border: 1px solid var(--ink-sub);
+  text-align: right;
+}
+
+.report-table th:first-child {
+  text-align: left;
+}
+
+.report-table thead {
+  background: var(--hl);
+}
+
 .modal-head {
   display: flex;
   align-items: center;

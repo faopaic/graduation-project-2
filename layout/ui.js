@@ -17,6 +17,8 @@ let debugPreviewMode = false;
 let debugDatabaseRefreshing = false;
 let jobsHelpOpen = false;
 let employeeHelpOpen = false;
+let reportsOpen = false;
+let reportPeriod = 'monthly';
 const investDetailOpen = {};
 let offerSkillGateOfferId = null;
 let offerSkillGateNavigationMode = false;
@@ -940,6 +942,29 @@ function endStatsTable(title) {
     <tr><td>会社Lv</td><td>Lv.${S.level}</td></tr></table>`;
 }
 
+function renderCompanyHighlights() {
+  if (!S.monthlyHighlights?.length) {
+    return '';
+  }
+  return `
+    <div class="panel">
+      <div class="panel-title">
+        会社のハイライト
+      </div>
+      ${S.monthlyHighlights
+        .map(
+          (h) => `
+          <div class="row">
+            <strong>${h.year}年目${h.month}月</strong>
+            <span>${esc(h.text)}</span>
+          </div>
+        `
+        )
+        .join('')}
+    </div>
+  `;
+}
+
 function endPanels(end) {
   const o = S.over;
   const years = (o.day / 365).toFixed(1);
@@ -953,7 +978,8 @@ function endPanels(end) {
       <div class="small muted" style="text-align:center;margin-top:4px">S:1年以内 / A:2年 / B:3年 / C:4年 / D:5年</div></div>
       <div class="lesson"><div class="small muted">あなたの判断</div>${judgementText()}</div>`;
     right = `<div class="panel"><div class="panel-title">達成した目標</div>${endGoalBars(end)}</div>
-      <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>`;
+      <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>
+      ${renderCompanyHighlights()}`;
   } else if (end === 'bankrupt') {
     const events = S.log.slice(0, 4).reverse().map((l) => `<div class="end-log"><span class="small muted">${dateLabel(l.day)}</span> ${esc(l.text)}</div>`).join('') || '<div class="small muted">記録はない。</div>';
     left = `<div class="panel"><div class="panel-title">結果</div>
@@ -961,7 +987,8 @@ function endPanels(end) {
       <div class="panel"><div class="panel-title">倒産までのできごと</div>${events}</div>
       <div class="hint">次にためすこと: 給料日(毎月${CONFIG.paydayOfMonth}日)の前に、資金に余裕があるか確認しよう。人を増やす前に、お金を貯めておくと安心。</div>`;
     right = `<div class="panel"><div class="panel-title">目標の進み具合</div>${endGoalBars(end)}</div>
-      <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>`;
+      <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>
+      ${renderCompanyHighlights()}`;
   } else {
     left = `<div class="panel"><div class="panel-title">結果</div>
       <div class="medal-wrap"><div class="medal medal-E medal-word"><b>終</b></div><div class="medal-lead">5年以内に、すべての目標を<br>達成できなかった。</div></div></div>
@@ -1012,6 +1039,7 @@ function renderHome() {
     : '';
   $('home-side').innerHTML = levelPanel() + goalPanel()
     + '<button class="btn-small mission-toggle" data-act="toggle-missions">ミッションを見る</button>'
+    + '<button class="btn-small report-toggle" data-act="toggle-reports">グラフを見る</button>'
     + missionUnlockStatus;
 }
 
@@ -1126,6 +1154,135 @@ function missionPanel() {
   }
   if (!lists) return '<div class="panel panel-hl"><div class="panel-title">ミッション</div><div class="small">すべてのミッションを達成しました。</div></div>';
   return `<div class="panel panel-hl"><div class="panel-title">ミッション</div><ul class="mission">${lists}</ul></div>`;
+}
+
+function reportRows(period) {
+  const rows = [
+    ...S.monthlyReports,
+    {
+      monthIndex: S.reportMonthIndex,
+      sales: S.reportSales,
+      expenses: S.reportExpenses,
+      profit: S.reportSales - S.reportExpenses,
+      money: S.money,
+      reputation: S.rep,
+      employees: S.employees.length
+    }
+  ];
+  if (period === 'monthly') return rows;
+
+  const years = new Map();
+  rows.forEach((row) => {
+    const yearIndex = Math.floor(row.monthIndex / 12);
+    let year = years.get(yearIndex);
+    if (!year) {
+      year = {
+        yearIndex,
+        sales: 0,
+        expenses: 0,
+        profit: 0,
+        money: row.money,
+        reputation: row.reputation,
+        employees: row.employees
+      };
+      years.set(yearIndex, year);
+    }
+    year.sales += row.sales;
+    year.expenses += row.expenses;
+    year.profit += row.profit;
+    year.money = row.money;
+    year.reputation = row.reputation;
+    year.employees = row.employees;
+  });
+  return [...years.values()];
+}
+
+function reportLabel(row, period) {
+  if (period === 'yearly') return `${row.yearIndex + 1}年目`;
+  const date = new Date(CONFIG.startYear, CONFIG.startMonth + row.monthIndex, 1);
+  return `${date.getFullYear()}/${date.getMonth() + 1}`;
+}
+
+function reportChart(title, rows, series, period) {
+  const width = Math.max(640, rows.length * 52 + 64);
+  const height = 220;
+  const left = 64;
+  const right = 16;
+  const top = 18;
+  const bottom = 42;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const values = rows.flatMap((row) => series.map((item) => row[item.key]));
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const hasRange = max !== min;
+  const range = hasRange ? max - min : 1;
+  const formatAxis = series.length === 1
+    ? series[0].format
+    : (value) => Math.abs(value) >= 10000 ? `${Math.round(value / 10000)}万円` : yen(value);
+  const x = (index) => left + (rows.length === 1 ? plotWidth / 2 : index * plotWidth / (rows.length - 1));
+  const y = (value) => hasRange
+    ? top + (max - value) / range * plotHeight
+    : top + plotHeight / 2;
+  const labelStep = Math.max(1, Math.ceil(rows.length / 12));
+  const grid = (hasRange ? [0, 0.5, 1] : [0.5]).map((ratio) => {
+    const value = hasRange ? max - range * ratio : min;
+    const yPos = top + plotHeight * ratio;
+    return `<line x1="${left}" y1="${yPos}" x2="${width - right}" y2="${yPos}" class="report-grid-line"/>
+      <text x="${left - 8}" y="${yPos + 4}" text-anchor="end" class="report-axis-label">${formatAxis(value)}</text>`;
+  }).join('');
+  const lines = series.map((item) => {
+    const points = rows.map((row, index) => `${x(index)},${y(row[item.key])}`).join(' ');
+    const dots = rows.map((row, index) =>
+      `<circle cx="${x(index)}" cy="${y(row[item.key])}" r="3" fill="${item.color}"><title>${reportLabel(row, period)} ${item.label}: ${item.format(row[item.key])}</title></circle>`
+    ).join('');
+    return `<polyline points="${points}" fill="none" stroke="${item.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${dots}`;
+  }).join('');
+  const labels = rows.map((row, index) => index % labelStep === 0 || index === rows.length - 1
+    ? `<text x="${x(index)}" y="${height - 12}" text-anchor="middle" class="report-axis-label">${reportLabel(row, period)}</text>`
+    : '').join('');
+  const legend = series.map((item) =>
+    `<span class="report-legend-item"><i style="background:${item.color}"></i>${item.label}</span>`
+  ).join('');
+  return `<section class="report-section">
+    <h3>${title}</h3>
+    <div class="report-chart-wrap"><svg class="report-chart" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}の推移">
+      ${grid}${lines}${labels}
+    </svg></div>
+    <div class="report-legend">${legend}</div>
+  </section>`;
+}
+
+function reportPanel() {
+  const rows = reportRows(reportPeriod);
+  const periodLabel = reportPeriod === 'monthly' ? '月次' : '年次';
+  const salesSeries = [
+    { key: 'sales', label: '売上・収入', color: '#2f7d63', format: yen },
+    { key: 'expenses', label: '支出', color: '#c2453a', format: yen },
+    { key: 'profit', label: '利益', color: '#5965b3', format: yen }
+  ];
+  const metrics = [
+    { key: 'reputation', label: '評判', color: '#d59b18', format: (value) => `${Math.round(value)}` },
+    { key: 'employees', label: '社員数', color: '#4188b5', format: (value) => `${Math.round(value)}人` }
+  ];
+  const tableRows = [...rows].reverse().map((row) =>
+    `<tr><th scope="row">${reportLabel(row, reportPeriod)}</th><td>${yen(row.sales)}</td><td>${yen(row.expenses)}</td><td>${yen(row.profit)}</td><td>${row.reputation}</td><td>${row.employees}人</td></tr>`
+  ).join('');
+  return `<div class="modal-head report-head">
+      <span class="badge badge-low">${periodLabel}レポート</span>
+      <div class="report-period">
+        <button class="btn-small ${reportPeriod === 'monthly' ? 'selected' : ''}" data-act="report-period" data-period="monthly" aria-pressed="${reportPeriod === 'monthly'}">月次</button>
+        <button class="btn-small ${reportPeriod === 'yearly' ? 'selected' : ''}" data-act="report-period" data-period="yearly" aria-pressed="${reportPeriod === 'yearly'}">年次</button>
+      </div>
+      <button class="btn-small" data-act="toggle-reports">閉じる</button>
+    </div>
+    <p class="small muted">売上・収入には案件報酬やイベント等の収入、支出には給与・運営費や投資等を含みます。利益は売上・収入 − 支出です。今月は進行中の累計です。</p>
+    ${reportChart('売上・支出・利益', rows, salesSeries, reportPeriod)}
+    ${metrics.map((metric) => reportChart(metric.label, rows, [metric], reportPeriod)).join('')}
+    <div class="report-table-wrap"><table class="report-table">
+      <thead><tr><th>期間</th><th>売上・収入</th><th>支出</th><th>利益</th><th>評判</th><th>社員数</th></tr></thead>
+      <tbody>${tableRows}</tbody>
+    </table></div>`;
 }
 
 // ----- 案件 -----
@@ -1568,10 +1725,12 @@ function renderModal() {
   const showEmployeeFire = S && S.employeeFiringArmed !== null && !p && !S.recruiting && screenMode === null;
   const showJobsHelp = jobsHelpOpen && S && !p && !S.recruiting && screenMode === null;
   const showEmployeeHelp = employeeHelpOpen && S && !p && !S.recruiting && screenMode === null;
+  const showReports = reportsOpen && S && !p && !S.recruiting && screenMode === null;
   const modal = $('modal');
-  modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp || showOfferSkillGate));
-  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp && !showOfferSkillGate) || screenMode !== null);
-  body.classList.toggle('modal-wide', Boolean(showDebugEvent || showJobsHelp || showEmployeeHelp));
+  modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp || showReports || showOfferSkillGate));
+  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp && !showReports && !showOfferSkillGate) || screenMode !== null);
+  body.classList.toggle('modal-wide', Boolean(showDebugEvent || showJobsHelp || showEmployeeHelp || showReports));
+  body.classList.toggle('report-modal', Boolean(showReports));
   if (showOfferSkillGate) {
     const offer = S.offers.find((item) => item.id === offerSkillGateOfferId);
     if (!offer) {
@@ -1705,6 +1864,10 @@ function renderModal() {
   }
   if (showMission) {
     $('modal-body').innerHTML = `<div class="modal-head"><span class="badge badge-low">ミッション</span><button class="btn-small" data-act="toggle-missions">閉じる</button></div>${missionPanel()}`;
+    return;
+  }
+  if (showReports) {
+    body.innerHTML = reportPanel();
     return;
   }
   if (showDebugEvent) {
@@ -2034,6 +2197,7 @@ function updateDifficultyPreview() {
 
 function showEnd() {
   // 終了画面は、街の画面を使って表示する(上: 街の様子 / 下: 結果のパネル)
+  reportsOpen = false;
   screenMode = 'end';
   endView = 'result';
   S.pending = null;
@@ -2048,6 +2212,7 @@ function showEnd() {
 function startGame() {
   offerSkillGateOfferId = null;
   offerSkillGateNavigationMode = false;
+  reportsOpen = false;
   const difficulty = selectedDifficulty;
   newGame(S.employeeDatabase, S.eventDatabase, S.projectDatabase, S.missionDatabase, companyName, difficulty);
   console.log('難易度', difficulty);
@@ -2064,6 +2229,7 @@ function restart() {
   clearTimeout(timer);
   offerSkillGateOfferId = null;
   offerSkillGateNavigationMode = false;
+  reportsOpen = false;
   delete document.body.dataset.end;
   endView = 'result';
   newGame(S.employeeDatabase, S.eventDatabase, S.projectDatabase, S.missionDatabase, companyName, S.difficulty);
@@ -2338,6 +2504,17 @@ document.addEventListener('click', (ev) => {
     }
   }
   else if (a === 'toggle-missions') { S.missionsOpen = !S.missionsOpen; render(); }
+  else if (a === 'toggle-reports') {
+    reportsOpen = !reportsOpen;
+    if (reportsOpen) S.missionsOpen = false;
+    render();
+  }
+  else if (a === 'report-period') {
+    if (['monthly', 'yearly'].includes(el.dataset.period)) {
+      reportPeriod = el.dataset.period;
+      renderModal();
+    }
+  }
   else if (a === 'toggle-jobs-help') { jobsHelpOpen = true; render(); }
   else if (a === 'close-jobs-help') { jobsHelpOpen = false; render(); }
   else if (a === 'toggle-employee-help') { employeeHelpOpen = true; render(); }
@@ -2789,6 +2966,11 @@ document.addEventListener('keydown', (ev) => {
       renderModal();
       return;
     }
+    if (reportsOpen) {
+      reportsOpen = false;
+      renderModal();
+      return;
+    }
     showPage('home');
     return;
   }
@@ -2905,6 +3087,29 @@ function fillPxIcons() {
   document.querySelectorAll('[data-pxi]').forEach((el) => {
     el.innerHTML = pxiSvg(el.dataset.pxi, Number(el.dataset.size) || 28);
   });
+}
+
+function renderCompanyHighlights() {
+  if (
+    !S.monthlyHighlights?.length
+  ) {
+    return '';
+  }
+  return `
+    <div class="card">
+      <h3>会社のハイライト</h3>
+      ${S.monthlyHighlights
+        .map(
+          (h) => `
+          <div class="row">
+            <strong>${h.year}年目${h.month}月</strong>
+            <span>${h.text}</span>
+          </div>
+        `
+        )
+        .join('')}
+    </div>
+  `;
 }
 
 // ----- 起動 -----
