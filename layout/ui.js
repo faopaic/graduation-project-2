@@ -942,25 +942,67 @@ function endStatsTable(title) {
     <tr><td>会社Lv</td><td>Lv.${S.level}</td></tr></table>`;
 }
 
+function highlightType(text) {
+  if (text.includes('すべての目標を達成した')) {
+    return 'clear';
+  }
+  if (text.includes('設立した')) {
+    return 'founding';
+  }
+  if (text.includes('会社が Lv.')) {
+    return 'level';
+  }
+  if (text.includes('採用した')) {
+    return 'hire';
+  }
+  if (text.includes('大規模')) {
+    return 'big';
+  }
+  return 'normal';
+}
+function highlightSymbol(type) {
+  switch (type) {
+    case 'founding':
+      return '創';
+    case 'level':
+      return 'Lv';
+    case 'hire':
+      return '採';
+    case 'big':
+      return '大';
+    case 'clear':
+      return '★';
+    default:
+      return '・';
+  }
+}
+  
 function renderCompanyHighlights() {
   if (!S.monthlyHighlights?.length) {
     return '';
   }
+
   return `
     <div class="panel">
       <div class="panel-title">
-        会社のハイライト
+        会社ヒストリーマップ
       </div>
-      ${S.monthlyHighlights
-        .map(
-          (h) => `
-          <div class="row">
-            <strong>${h.year}年目${h.month}月</strong>
-            <span>${esc(h.text)}</span>
-          </div>
-        `
-        )
-        .join('')}
+      <div class="history-grid">
+        ${S.monthlyHighlights.map((h) => {
+          const type = highlightType(h.text);
+          return `
+            <div
+              class="history-cell ${type}"
+              title="${esc(`${h.year}年目${h.month}月\n${h.text}`)}"
+            >
+              ${highlightSymbol(type)}
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="small muted" style="margin-top:8px;">
+        創:設立 / 採:採用 / Lv:レベルアップ / 大:大規模案件 / ★:クリア
+      </div>
     </div>
   `;
 }
@@ -1277,16 +1319,36 @@ function reportPanel() {
 }
 
 // ----- 案件 -----
+// 次の難易度の解放条件（難易度のはしご）
+function unlockLadder(gate) {
+  const stars = (n) => [1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'dim'}">${pxiSvg('starF', 24)}</span>`).join('');
+  const tiers = [1, 2, 3].map((d) => {
+    const state = d < gate.difficulty ? 'done' : d === gate.difficulty ? 'next' : 'far';
+    const sub = state === 'done' ? '解放済み'
+      : state === 'next' ? `あと 案件${Math.max(0, gate.target - S[gate.successField])}件${S.level < gate.requiredLevel ? ` / Lv.${S.level}→${gate.requiredLevel}` : ''}`
+      : 'まだ先';
+    return `<div class="ul-tier ${state}" title="${DIFF_LABEL[d]}難易度">
+      <div class="ul-stars">${stars(d)}</div>
+      <div class="ul-name">${state === 'next' ? `<span class="ul-lock">${pxiSvg('lock', 18)}</span>` : ''}${DIFF_LABEL[d]}</div><div class="ul-sub">${sub}</div></div>`;
+  });
+  const done = Math.min(gate.target, Math.max(0, S[gate.successField]));
+  const lv = Math.min(S.level, gate.requiredLevel);
+  const bar = (icon, label, cur, max) => `<div class="ul-cond"><span class="ul-cond-label">${pxiSvg(icon, 20)}<span>${label}</span></span>
+      <span class="ul-bar"><i style="width:${max ? Math.round(cur / max * 100) : 0}%"></i></span><b>${cur}/${max}</b></div>`;
+  return `<div class="unlock-box" title="次の難易度（${gate.label}）の解放条件">
+    <div class="ul-ladder">${tiers.join('<span class="ul-arrow">▶</span>')}</div>
+    <div class="ul-conds">${bar('clip', `${gate.successLabel}成功`, done, gate.target)}${bar('house', '会社Lv.', lv, gate.requiredLevel)}</div>
+  </div>`;
+}
+
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
   const gate = nextProjectDifficultyGate();
-  const gateProgress = gate
-    ? `次の難易度（${gate.label}）解放まで：${gate.successLabel}成功 ${Math.min(gate.target, Math.max(0, S[gate.successField]))}/${gate.target}件（あと${Math.max(0, gate.target - S[gate.successField])}件）・会社Lv.${Math.min(S.level, gate.requiredLevel)}/${gate.requiredLevel}`
-    : 'すべての難易度が解放されています';
+  const gateProgress = gate ? unlockLadder(gate) : '<p class="small muted">すべての難易度が解放されています</p>';
   $('jobs-body').innerHTML = `<div class="row"><div class="row-title"><h2>案件を選ぶ <span class="muted small">同時進行 ${S.jobs.length}/${info.jobs}件</span></h2>
     <button class="help-toggle" type="button" data-act="toggle-jobs-help" aria-label="${jobsHelpOpen ? '案件の説明を閉じる' : '案件の説明を表示'}" aria-expanded="${jobsHelpOpen}" aria-controls="modal" title="案件の説明">?</button></div></div>
-    <p class="small muted">${gateProgress}</p>
+    ${gateProgress}
     <div class="offer-grid">${list}</div>`;
 }
 
@@ -3055,6 +3117,8 @@ document.addEventListener('keydown', (ev) => {
 const PXI_COLORS = { k: '#2e504a', y: '#ffd34a', Y: '#e8a020', w: '#fafffd', W: '#fff7c8', g: '#6dcfb2', b: '#9fd6f5', B: '#4a90d0', G: '#2f9a78', l: '#cbbcf3', s: '#c8d0d0', S: '#8a9a9a', r: '#e0584a', R: '#a03028', p: '#ffb59e', P: '#f08a8a', n: '#c8935a', N: '#7a5230' };
 const PXI = {
   bag: ['....kkkk....', '...kyyyyk...', '....kRRk....', '...kkkkkk...', '..kyWyyyyk..', '.kyWyNyyNyYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', '.kYYYYYYYYk.', '..kkkkkkkk..'],
+  heartF: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krrkrrrrkrrk', 'kPPrrkkrrPPk', '.krrrrrrrrk.', '..krrrrrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
+  lock: ['...kkkk.....', '..k....k....', '..k....k....', '.kkkkkkkk...', '.kYYYYYYk...', '.kYYkkYYk...', '.kYYkkYYk...', '.kYYYYYYk...', '.kkkkkkkk...', '............', '............', '............'],
   starF: ['.....kk.....', '....kyyk....', '...kyyyyk...', 'kkkkyyyykkkk', 'kyWyyyyyyyyk', '.kyykyykyyk.', '.kyykyykyyk.', '.kypykkypyk.', '.kyyyyyyyyk.', '.kyyyyyyyyk.', '.kyyk..kyyk.', '.kkk....kkk.'],
   people: ['...kkkkkk...', '..kNNNNNNk..', '.kNNNNNNNNk.', '.kNppppppNk.', '.kppppppppk.', '.kppppppppk.', '..kppppppk..', '...kkkkkk...', '.kbbbbbbbbk.', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'],
   peopleF: ['...kkkkkk...', '..kNNNNNNk..', '.kNNNNNNNNk.', '.kNppppppNk.', '.kpkppppkpk.', '.kpPppppPpk.', '..kppkkppk..', '...kkkkkk...', '.kbbbbbbbbk.', 'kbbbbbbbbbbk', 'kbbbbbbbbbbk', 'kkkkkkkkkkkk'],
@@ -3084,29 +3148,6 @@ function fillPxIcons() {
   document.querySelectorAll('[data-pxi]').forEach((el) => {
     el.innerHTML = pxiSvg(el.dataset.pxi, Number(el.dataset.size) || 28);
   });
-}
-
-function renderCompanyHighlights() {
-  if (
-    !S.monthlyHighlights?.length
-  ) {
-    return '';
-  }
-  return `
-    <div class="card">
-      <h3>会社のハイライト</h3>
-      ${S.monthlyHighlights
-        .map(
-          (h) => `
-          <div class="row">
-            <strong>${h.year}年目${h.month}月</strong>
-            <span>${h.text}</span>
-          </div>
-        `
-        )
-        .join('')}
-    </div>
-  `;
 }
 
 // ----- 起動 -----

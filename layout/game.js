@@ -203,9 +203,13 @@ function recordMonthlyReport() {
 }
 
 function log(text, kind) {
-  S.log.unshift({ day: S.day, text, kind: kind || '' });
-  if (S.log.length > 60) S.log.pop();
+  const entry = {
+    day: S.day,text,kind: kind || ''
+  };
+  S.log.unshift(entry);
+  S.fullHistory.push(entry);
 }
+
 function notify(text, kind) { S.notices.push({ text, kind: kind || 'info' }); }
 function raise(p) { S.queue.push(p); }
 function resolveAutoConfirmEvent() {
@@ -319,6 +323,8 @@ function newGame(
     nextOfferDay: 14,
     nextCandDay: 60,
     log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', assignmentJobId: null,
+    monthlyHighlights: [],
+    log: [],fullHistory: [],
     monthlyReports: [], reportMonthIndex: 0, reportSales: 0, reportExpenses: 0,
     tally: {
       honest: 0,
@@ -368,7 +374,7 @@ function newGame(
   if (randomProject) initialProjects.push({ template: randomProject });
   initialProjects.slice(0, 3).forEach(({ template, skills }) => newOffer(template.id, skills));
   refreshCandidates();
-  log(`${S.companyName ? `「${S.companyName}」という会社を` : '会社を'}設立した。まずは案件を受注しよう。`);
+  log(`${S.companyName ? `「${S.companyName}」という会社を` : '会社を'}設立した。まずは案件を受注しよう。`,'founding');
   return S;
 }
 function selectInitialStaff(employeeDatabase) {
@@ -1521,21 +1527,60 @@ function checkLevel() {
 
 function buildMonthlyHighlights() {
   const byMonth = {};
-  S.log.forEach((entry) => {
+  S.fullHistory.forEach((entry) => {
     const date = dateOf(entry.day);
     const year = Math.floor(entry.day / 365) + 1;
     const month = date.getMonth() + 1;
-    let priority = 10;
-    if (entry.text.includes('会社が Lv.')) {
+    let priority = 1;
+    const historyTexts = S.fullHistory.slice(0,S.fullHistory.indexOf(entry)).map((e) => e.text);
+    const isFirstHire = entry.text.includes('採用した') &&!historyTexts.some((t) =>t.includes('採用した'));
+    const isFirstUpgrade = entry.text.includes('強化した') &&!historyTexts.some((t) =>t.includes('強化した'));
+    const isFirstLargeReceive = entry.text.includes('受注した') && entry.text.includes('大規模') &&
+      !historyTexts.some((t) =>t.includes('受注した') &&t.includes('大規模'));
+    const isFirstLargeComplete =entry.text.includes('完成した') &&entry.text.includes('大規模') &&
+      !historyTexts.some((t) =>t.includes('完成した') &&t.includes('大規模'));
+    if (
+      entry.text.includes('すべての目標を達成した')
+    ) {
+      priority = 9999;
+    } else if (
+      entry.text.includes('設立した')
+    ) {
+      priority = 9000;
+    } else if (isFirstHire) {
+      priority = 8500;
+    } else if (isFirstUpgrade) {
+      priority = 8400;
+    } else if (isFirstLargeReceive) {
+      priority = 8300;
+    } else if (
+      entry.text.includes('会社が Lv.')
+    ) {
+      priority = 900;
+    } else if (
+      entry.text.includes('大規模')
+    ) {
+      priority = 700;
+    } else if (
+      entry.text.includes('採用した')
+    ) {
+      priority = 600;
+    } else if (
+      entry.text.includes('強化した')
+    ) {
+      priority = 500;
+    } else if (
+      entry.text.includes('受注した')
+    ) {
+      priority = 300;
+    } else if (
+      entry.text.includes('完成した')
+    ) {
       priority = 100;
-    } else if (entry.text.includes('採用した')) {
-      priority = 80;
-    } else if (entry.text.includes('完成した')) {
-      priority = 70;
-    } else if (entry.text.includes('強化した')) {
-      priority = 60;
-    } else if (entry.text.includes('受注した')) {
-      priority = 40;
+    } else if (
+      entry.text.includes('給料と運営費')
+    ) {
+      priority = 0;
     }
     const key = `${year}-${month}`;
     if (
@@ -1587,7 +1632,13 @@ function checkEnd() {
     S.over = { type: 'bankrupt' };
   }
   else if (goalsMet()) {
-    S.over = { type: 'clear' };
+    log(
+      'すべての目標を達成した',
+      'clear'
+    );
+    S.over = {
+      type: 'clear'
+    };
   }
   else if (S.day >= CONFIG.totalDays) {
     S.over = { type: 'timeout' };
