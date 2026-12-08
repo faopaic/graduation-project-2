@@ -1110,7 +1110,7 @@ function renderTimeline() {
 }
 
 function hintText() {
-  if (S.counts.accepted === 0) return 'まずは「案件」ページで案件を受注しましょう。最初は難易度の低い案件がおすすめです。';
+  if (S.counts.accepted === 0) return 'まずは「案件」ページで案件を受注しましょう。';
   if (S.jobs.length === 0) return '案件がない間も給与は発生します。「案件」ページで次の案件を受注しましょう。';
   if (S.jobs.some((j) => j.staff.length === 0)) return '担当者が決まっていない案件があります。「担当」で社員を割り当てましょう。';
   if (!S.playing && S.day === 0) return '準備ができたら、上の「再生」ボタンを押して時間を進めましょう。';
