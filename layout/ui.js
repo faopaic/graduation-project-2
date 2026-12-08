@@ -942,25 +942,67 @@ function endStatsTable(title) {
     <tr><td>会社Lv</td><td>Lv.${S.level}</td></tr></table>`;
 }
 
+function highlightType(text) {
+  if (text.includes('すべての目標を達成した')) {
+    return 'clear';
+  }
+  if (text.includes('設立した')) {
+    return 'founding';
+  }
+  if (text.includes('会社が Lv.')) {
+    return 'level';
+  }
+  if (text.includes('採用した')) {
+    return 'hire';
+  }
+  if (text.includes('大規模')) {
+    return 'big';
+  }
+  return 'normal';
+}
+function highlightSymbol(type) {
+  switch (type) {
+    case 'founding':
+      return '創';
+    case 'level':
+      return 'Lv';
+    case 'hire':
+      return '採';
+    case 'big':
+      return '大';
+    case 'clear':
+      return '★';
+    default:
+      return '・';
+  }
+}
+  
 function renderCompanyHighlights() {
   if (!S.monthlyHighlights?.length) {
     return '';
   }
+
   return `
     <div class="panel">
       <div class="panel-title">
-        会社のハイライト
+        会社ヒストリーマップ
       </div>
-      ${S.monthlyHighlights
-        .map(
-          (h) => `
-          <div class="row">
-            <strong>${h.year}年目${h.month}月</strong>
-            <span>${esc(h.text)}</span>
-          </div>
-        `
-        )
-        .join('')}
+      <div class="history-grid">
+        ${S.monthlyHighlights.map((h) => {
+          const type = highlightType(h.text);
+          return `
+            <div
+              class="history-cell ${type}"
+              title="${esc(`${h.year}年目${h.month}月\n${h.text}`)}"
+            >
+              ${highlightSymbol(type)}
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="small muted" style="margin-top:8px;">
+        創:設立 / 採:採用 / Lv:レベルアップ / 大:大規模案件 / ★:クリア
+      </div>
     </div>
   `;
 }
@@ -3087,29 +3129,6 @@ function fillPxIcons() {
   document.querySelectorAll('[data-pxi]').forEach((el) => {
     el.innerHTML = pxiSvg(el.dataset.pxi, Number(el.dataset.size) || 28);
   });
-}
-
-function renderCompanyHighlights() {
-  if (
-    !S.monthlyHighlights?.length
-  ) {
-    return '';
-  }
-  return `
-    <div class="card">
-      <h3>会社のハイライト</h3>
-      ${S.monthlyHighlights
-        .map(
-          (h) => `
-          <div class="row">
-            <strong>${h.year}年目${h.month}月</strong>
-            <span>${h.text}</span>
-          </div>
-        `
-        )
-        .join('')}
-    </div>
-  `;
 }
 
 // ----- 起動 -----

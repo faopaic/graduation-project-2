@@ -1535,18 +1535,16 @@ function buildMonthlyHighlights() {
       entry.text.includes('設立した')
     ) {
       priority = 9000;
-    } else if (isFirstLargeComplete) {
-      priority = 8200;
+    } else if (isFirstHire) {
+      priority = 8500;
+    } else if (isFirstUpgrade) {
+      priority = 8400;
     } else if (isFirstLargeReceive) {
       priority = 8300;
     } else if (
       entry.text.includes('会社が Lv.')
     ) {
       priority = 900;
-    } else if (isFirstHire) {
-      priority = 8500;
-    } else if (isFirstUpgrade) {
-      priority = 8400;
     } else if (
       entry.text.includes('大規模')
     ) {
