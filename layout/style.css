@@ -1535,3 +1535,22 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
 .history-cell.normal{
   background:#dcdcdc;
 }
+
+/* ===== 難易度解放ボックス ===== */
+.unlock-box{border:2px solid var(--line,#2e504a);border-radius:10px;padding:8px;margin:8px 0;background:#fff}
+.ul-ladder{display:flex;align-items:stretch;gap:4px}
+.ul-arrow{align-self:center;font-size:10px;color:#8a9a9a}
+.ul-tier{flex:1;min-width:0;border:2px solid #2e504a;border-radius:8px;padding:4px 6px;text-align:center}
+.ul-tier.done{background:var(--main,#6dcfb2)}
+.ul-tier.next{background:var(--hl,#fff7c8)}
+.ul-tier.far{background:var(--bg,#f1fbf7);border-style:dashed;opacity:.8}
+.ul-stars{display:flex;justify-content:center;align-items:center;gap:1px}
+.ul-tier.far .ul-stars span{opacity:.3;filter:grayscale(1)}
+.ul-stars .dim{opacity:.3;filter:grayscale(1)}
+.ul-name{font-weight:bold;font-size:13px}
+.ul-sub{font-size:11px}
+.ul-conds{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.ul-cond{flex:1;min-width:200px;display:flex;align-items:center;gap:6px;font-size:12px}
+.ul-cond-label{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.ul-bar{flex:1;height:10px;border:2px solid #2e504a;border-radius:6px;background:#fff;overflow:hidden}
+.ul-bar i{display:block;height:100%;background:#6dcfb2}
