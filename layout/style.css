@@ -1501,3 +1501,37 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
 .inv-opt.done { border: var(--line-thin); border-style: dashed; background: var(--bg); opacity: .6; cursor: default; }
 @media (max-width: 700px) { .inv-opts { flex-direction: column; } }
 .inv-card button[data-key]::after { display: none; }
+
+.history-grid{
+  display:grid;
+  grid-template-columns:repeat(10,1fr);
+  gap:4px;
+  margin-top:8px;
+}
+.history-cell{
+  height:36px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--line);
+  font-size:12px;
+  font-weight:bold;
+}
+.history-cell.founding{
+  background:#ffe08a;
+}
+.history-cell.level{
+  background:#8fd4ff;
+}
+.history-cell.hire{
+  background:#9df0a8;
+}
+.history-cell.big{
+  background:#d9b3ff;
+}
+.history-cell.clear{
+  background:#ff8f8f;
+}
+.history-cell.normal{
+  background:#dcdcdc;
+}
