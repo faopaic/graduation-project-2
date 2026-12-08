@@ -782,6 +782,7 @@ function townScene() {
     ${backdrop.front}${decor}${walkers}<rect x="3" y="3" width="27" height="8" fill="#fafffd" stroke="#2e504a" stroke-width=".6"/><text x="16.5" y="9" font-size="4.4" text-anchor="middle" fill="#2e504a">${theme.name}・${month}月</text>
   </svg><div class="small muted" style="text-align:center;margin-top:4px">▲ 会社をクリックすると、社内画面を開けます。</div>`;
 }
+let townSceneSig = null;
 function renderTown() {
   if (S.over) { renderEndTown(); return; }
   const theme = SEASONS[seasonOf(S.day)];
@@ -792,10 +793,20 @@ function renderTown() {
   if (S.money < monthlyCost() * 1.5) alerts.push('<div class="alert"><span>資金が少なくなっています。このままでは、来月の給与を支払えない可能性があります。</span></div>');
   S.jobs.filter((j) => j.late).forEach((j) => alerts.push(`<div class="alert"><span>「${j.name}」は納期を過ぎています。早めに完成させましょう。</span></div>`));
   const tile = (cls, k, v, live) => `<div class="tile ${cls}"><div class="k">${k}</div><div class="v"${live ? ` data-live="${live}"` : ''}>${v}</div></div>`;
-  $('town-body').innerHTML = townScene() + `<div class="town-grid"><div>${alerts.join('')}<div class="panel"><div class="panel-title">いまの会社</div><div class="tiles">`
+  const gridHtml = `<div class="town-grid"><div>${alerts.join('')}<div class="panel"><div class="panel-title">いまの会社</div><div class="tiles">`
     + tile('t1', '資金', yen(S.money), 'money') + tile('t2', '評判', `${S.rep} / ${getGoalReputation(S.difficulty)}`, 'rep') + tile('t3', '社員', `${S.employees.length} / ${levelInfo().slots}人`, 'staff')
     + tile('t4', '社員の平均士気', `${averageEmployeeMorale()} / 100`) + tile('t5', '会社Lv', `Lv.${S.level}`)
     + '</div></div></div></div>';
+  // 街の絵が前と同じなら作り直さず、下の表だけ入れかえる(作り直すとアニメーションが途切れてカクつく)
+  const scene = townScene();
+  const sig = scene.replace(/(--delay|--d|animation-delay):\s*-?[\d.]+s/g, '');
+  const body = $('town-body'), oldGrid = body.querySelector('.town-grid');
+  if (sig === townSceneSig && oldGrid && body.querySelector('svg.town-scene')) {
+    oldGrid.outerHTML = gridHtml;
+    return;
+  }
+  townSceneSig = sig;
+  body.innerHTML = scene + gridHtml;
 }
 
 // ===== ゲーム終了画面(クリア / ゲームオーバー / タイムアップ) =====
@@ -1060,6 +1071,7 @@ function renderEndTown() {
   } else {
     below = `<div class="end-chip end-chip-${end}">${endChipText(end)}</div>` + endPanels(end);
   }
+  townSceneSig = null;
   $('town-body').innerHTML = endScene(end) + below;
 }
 
