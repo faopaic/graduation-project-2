@@ -2,7 +2,7 @@
 // game.js の計算結果(S)を、画面に表示する。
 
 const $ = (id) => document.getElementById(id);
-const DIFF_LABEL = ['', '低', '中', '高'];
+const DIFF_LABEL = ['', '★1', '★2', '★3'];
 const DIFFICULTY_NAME = { normal: 'Normal', hard: 'Hard', expert: 'Expert' };
 
 let stage = 1;           // 決断画面: 1 = 選ぶ / 2 = 結果と解説
@@ -1148,11 +1148,12 @@ function levelPanel() {
     const current = levelInfo();
     return `    <div class="panel"><div class="panel-title">会社レベル${current.lv}</div><div class="small">社員枠は${current.slots}人、同時に受注できる案件は${current.jobs}件です。</div></div>`;
   }
+  const requiredExp = getLevelNeedExp(next.lv, S.difficulty);
   const successMet = S.successes >= next.needSuccess;
-  const experienceMet = S.experience >= next.needExp;
+  const experienceMet = S.experience >= requiredExp;
   return `<div class="panel"><div class="panel-title">会社レベル${next.lv}までの条件</div>
     <div class="goal-row ${successMet ? 'met' : 'not-met'}"><span>案件成功${successMet ? '（達成）' : '（未達成）'}</span><span>${S.successes} / ${next.needSuccess}</span></div>${seg(S.successes, next.needSuccess, next.needSuccess)}
-    <div class="goal-row ${experienceMet ? 'met' : 'not-met'}"><span>会社経験値${experienceMet ? '（達成）' : '（未達成）'}</span><span>${S.experience} / ${next.needExp}</span></div>${seg(S.experience, next.needExp, 10)}</div>`;
+    <div class="goal-row ${experienceMet ? 'met' : 'not-met'}"><span>会社経験値${experienceMet ? '（達成）' : '（未達成）'}</span><span>${S.experience} / ${requiredExp}</span></div>${seg(S.experience, requiredExp, 10)}</div>`;
 }
 
 function goalPanel() {
@@ -1322,22 +1323,25 @@ function reportPanel() {
 // 次の難易度の解放条件（難易度のはしご）
 function unlockLadder(gate) {
   const stars = (n) => [1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'dim'}">${pxiSvg('starF', 24)}</span>`).join('');
+  const done = Math.min(gate.target, Math.max(0, S[gate.successField]));
+  const lv = Math.min(S.level, gate.requiredLevel);
   const tiers = [1, 2, 3].map((d) => {
     const state = d < gate.difficulty ? 'done' : d === gate.difficulty ? 'next' : 'far';
     const sub = state === 'done' ? '解放済み'
-      : state === 'next' ? `あと 案件${Math.max(0, gate.target - S[gate.successField])}件${S.level < gate.requiredLevel ? ` / Lv.${S.level}→${gate.requiredLevel}` : ''}`
+      : state === 'next' ? '解放条件未達'
       : 'まだ先';
-    return `<div class="ul-tier ${state}" title="${DIFF_LABEL[d]}難易度">
+    return `<div class="ul-tier ${state}" title="難易度${DIFF_LABEL[d]}">
       <div class="ul-stars">${stars(d)}</div>
-      <div class="ul-name">${state === 'next' ? `<span class="ul-lock">${pxiSvg('lock', 18)}</span>` : ''}${DIFF_LABEL[d]}</div><div class="ul-sub">${sub}</div></div>`;
+      <div class="ul-name">案件${DIFF_LABEL[d]}${state === 'next' ? `<span class="ul-lock">${pxiSvg('lock', 18)}</span>` : ''}</div><div class="ul-sub">${sub}</div></div>`;
   });
-  const done = Math.min(gate.target, Math.max(0, S[gate.successField]));
-  const lv = Math.min(S.level, gate.requiredLevel);
-  const bar = (icon, label, cur, max) => `<div class="ul-cond"><span class="ul-cond-label">${pxiSvg(icon, 20)}<span>${label}</span></span>
+  const bar = (icon, label, cur, max) => {
+    const met = cur >= max;
+    return `<div class="ul-cond${met ? ' met' : ''}"><span class="ul-cond-label">${pxiSvg(icon, 20)}<span>${label}</span>${met ? '<span class="ul-cond-check" title="達成">✓</span>' : ''}</span>
       <span class="ul-bar"><i style="width:${max ? Math.round(cur / max * 100) : 0}%"></i></span><b>${cur}/${max}</b></div>`;
+  };
   return `<div class="unlock-box" title="次の難易度（${gate.label}）の解放条件">
     <div class="ul-ladder">${tiers.join('<span class="ul-arrow">▶</span>')}</div>
-    <div class="ul-conds">${bar('clip', `${gate.successLabel}成功`, done, gate.target)}${bar('house', '会社Lv.', lv, gate.requiredLevel)}</div>
+    <div class="ul-conds">${bar('clip', `${gate.successLabel}成功`, done, gate.target)}${bar('house', '会社レベル', lv, gate.requiredLevel)}</div>
   </div>`;
 }
 
@@ -1367,7 +1371,7 @@ function offerCard(o) {
     <div class="offer-head"><strong>${o.name}</strong><span class="offer-tag">${o.diff >= 3 ? '大規模' : '案件'}</span></div>
     ${o.diff >= 3 ? '<div class="offer-big">★ 大規模案件 ★</div>' : ''}
     <div class="offer-meta">
-      <span class="meta-chip" title="難易度：${DIFF_LABEL[o.diff]}">${[1, 2, 3].map((i) => `<span class="${i <= o.diff ? '' : 'dim'}">${pxiSvg('starF', 24)}</span>`).join('')}<span class="small">${DIFF_LABEL[o.diff]}</span></span>
+      <span class="meta-chip" title="難易度${DIFF_LABEL[o.diff]}">${[1, 2, 3].map((i) => `<span class="${i <= o.diff ? '' : 'dim'}">${pxiSvg('starF', 24)}</span>`).join('')}<span class="small">${DIFF_LABEL[o.diff]}</span></span>
       <span class="meta-chip meta-reward" title="報酬">${pxiSvg('bag', 28)}<span class="offer-reward">${yen(o.reward)}</span></span>
       <span class="meta-chip" title="納期まで">${pxiSvg('clock', 24)}${o.days}日</span>
       <span class="meta-chip" title="作業量">${pxiSvg('clip', 24)}${o.work}</span>
@@ -1824,11 +1828,13 @@ function renderModal() {
     return;
   }
   if (showJobsHelp) {
+    const star2Gate = getProjectUnlockGate(S.difficulty, 2);
+    const star3Gate = getProjectUnlockGate(S.difficulty, 3);
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
       <ol class="steps">
         <li>（案件の開放について）<br>
-          星2：会社レベル2かつ星1を5件成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
-          星3：会社レベル3かつ星2を3件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
+          ★2：会社レベル${star2Gate.requiredLevel}かつ★1案件を${star2Gate.target}件成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
+          ★3：会社レベル${star3Gate.requiredLevel}かつ★2案件を${star3Gate.target}件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
         <li>（社員の割り当てについて）<br>
           割り当てた社員の能力値が合算される<br>
           職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>

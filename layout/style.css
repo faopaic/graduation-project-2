@@ -1540,7 +1540,7 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
 .unlock-box{border:2px solid var(--line,#2e504a);border-radius:10px;padding:8px;margin:8px 0;background:#fff}
 .ul-ladder{display:flex;align-items:stretch;gap:4px}
 .ul-arrow{align-self:center;font-size:10px;color:#8a9a9a}
-.ul-lock{display:inline-block;vertical-align:middle;line-height:0;margin-right:3px}
+.ul-lock{display:inline-block;vertical-align:middle;line-height:0;margin-left:3px}
 .ul-tier{position:relative;flex:1;min-width:0;border:2px solid #2e504a;border-radius:8px;padding:4px 6px;text-align:center}
 .ul-tier.done{background:var(--main,#6dcfb2)}
 .ul-tier.next{background:var(--hl,#fff7c8)}
@@ -1553,5 +1553,7 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
 .ul-conds{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
 .ul-cond{flex:1;min-width:200px;display:flex;align-items:center;gap:6px;font-size:12px}
 .ul-cond-label{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.ul-cond-check{font-weight:bold;color:#2a9d6f}
+.ul-cond.met .ul-cond-label{color:#26785b}
 .ul-bar{flex:1;height:10px;border:2px solid #2e504a;border-radius:6px;background:#fff;overflow:hidden}
 .ul-bar i{display:block;height:100%;background:#6dcfb2}

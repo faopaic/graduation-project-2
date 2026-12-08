@@ -32,35 +32,35 @@ function eventOccurrenceRate(event) {
   if (isQaIncident(event)) rate *= 1 - 0.25 * S.invest.qa;
   return rate;
 }
-const PROJECT_DIFFICULTY_GATES = [
-  {
-    difficulty: 2,
-    label: '中難易度（★2）',
-    successLabel: '低難易度案件',
-    successField: 'lowDifficultySuccesses',
-    target: 5,
-    requiredLevel: 2
-  },
-  {
-    difficulty: 3,
-    label: '高難易度（★3）',
-    successLabel: '中難易度案件',
-    successField: 'mediumDifficultySuccesses',
-    target: 3,
-    requiredLevel: 3
-  }
-];
+function projectDifficultyGates() {
+  return [
+    {
+      difficulty: 2,
+      label: '★2案件',
+      successLabel: '★1案件',
+      successField: 'lowDifficultySuccesses',
+      ...getProjectUnlockGate(S.difficulty, 2)
+    },
+    {
+      difficulty: 3,
+      label: '★3案件',
+      successLabel: '★2案件',
+      successField: 'mediumDifficultySuccesses',
+      ...getProjectUnlockGate(S.difficulty, 3)
+    }
+  ];
+}
 function nextProjectDifficultyGate() {
-  return PROJECT_DIFFICULTY_GATES.find((gate) =>
+  return projectDifficultyGates().find((gate) =>
     S.level < gate.requiredLevel || S[gate.successField] < gate.target
   ) || null;
 }
 function projectUnlockReason(project) {
-  const requiredLevel = Math.min(3, Math.max(1, Number(project.diff) || 1));
   const difficulty = Number(project.diff);
-  const gate = PROJECT_DIFFICULTY_GATES.find((item) =>
+  const gate = projectDifficultyGates().find((item) =>
     item.difficulty === difficulty || (item.difficulty === 3 && difficulty > 3)
   );
+  const requiredLevel = gate?.requiredLevel ?? Math.min(3, Math.max(1, difficulty || 1));
   const requirements = [];
   if (S.level < requiredLevel) requirements.push(`会社レベル${requiredLevel}`);
   if (gate && S[gate.successField] < gate.target) {
@@ -1507,11 +1507,12 @@ function checkLevel() {
   while (true) {
     const nextIndex = Math.min(S.level, LEVELS.length - 1);
     const next = LEVELS[nextIndex];
+    const requiredExp = next ? getLevelNeedExp(next.lv, S.difficulty) : 0;
     if (!next || S.level >= LEVELS.length ||
         S.successes < next.needSuccess ||
-        S.experience < next.needExp) break;
+        S.experience < requiredExp) break;
 
-    S.experience -= next.needExp;
+    S.experience -= requiredExp;
     S.level++;
     S.successes = 0;
     checkMissionRewards();
