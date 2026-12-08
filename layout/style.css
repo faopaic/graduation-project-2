@@ -145,7 +145,7 @@ button:focus-visible {
   border-bottom: var(--line);
 }
 
-.hud-title { font-size: 15px; cursor: pointer; }
+.hud-title { font-size: 15px; }
 
 .tag {
   margin-left: 6px;
