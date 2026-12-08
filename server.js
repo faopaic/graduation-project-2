@@ -123,8 +123,7 @@ app.get('/api/projects', async (req, res) => {
             work: Math.round(Number(project.deadline_days) * (1 + Number(project.difficulty) * 0.5)),
             skills: Object.keys(requirements).filter((skill) => requirements[skill] > 0),
             requirements,
-            minRep: 0,
-            risk: ''
+            minRep: 0
         };
     }));
 });
@@ -134,6 +133,7 @@ app.get('/api/missions', async (req, res) => {
     const { data, error } = await supabase
         .from('missions')
         .select('*')
+        .eq('tier', 'チャレンジ')
         .order('id', { ascending: true });
 
     if (error) {
