@@ -5,18 +5,6 @@
 let rand = Math.random;
 const INCIDENT_COOLDOWN_DAYS = 15;
 
-// テスト用: 同じ乱数の並びで再現できるようにする
-function setSeed(seed) {
-  let a = seed >>> 0;
-  rand = function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-
 const ri = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(rand() * arr.length)];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -44,15 +32,39 @@ function eventOccurrenceRate(event) {
   if (isQaIncident(event)) rate *= 1 - 0.25 * S.invest.qa;
   return rate;
 }
+const PROJECT_DIFFICULTY_GATES = [
+  {
+    difficulty: 2,
+    label: '中難易度（★2）',
+    successLabel: '低難易度案件',
+    successField: 'lowDifficultySuccesses',
+    target: 5,
+    requiredLevel: 2
+  },
+  {
+    difficulty: 3,
+    label: '高難易度（★3）',
+    successLabel: '中難易度案件',
+    successField: 'mediumDifficultySuccesses',
+    target: 3,
+    requiredLevel: 3
+  }
+];
+function nextProjectDifficultyGate() {
+  return PROJECT_DIFFICULTY_GATES.find((gate) =>
+    S.level < gate.requiredLevel || S[gate.successField] < gate.target
+  ) || null;
+}
 function projectUnlockReason(project) {
   const requiredLevel = Math.min(3, Math.max(1, Number(project.diff) || 1));
+  const difficulty = Number(project.diff);
+  const gate = PROJECT_DIFFICULTY_GATES.find((item) =>
+    item.difficulty === difficulty || (item.difficulty === 3 && difficulty > 3)
+  );
   const requirements = [];
   if (S.level < requiredLevel) requirements.push(`会社レベル${requiredLevel}`);
-  if (Number(project.diff) === 2 && S.lowDifficultySuccesses < 5) {
-    requirements.push(`低難易度案件を5件成功（${S.lowDifficultySuccesses}/5）`);
-  }
-  if (Number(project.diff) >= 3 && S.mediumDifficultySuccesses < 3) {
-    requirements.push(`中難易度案件を3件成功（${S.mediumDifficultySuccesses}/3）`);
+  if (gate && S[gate.successField] < gate.target) {
+    requirements.push(`${gate.successLabel}を${gate.target}件成功（${S[gate.successField]}/${gate.target}）`);
   }
   return requirements.length ? `${requirements.join(' / ')}で解放` : '';
 }
@@ -83,19 +95,6 @@ function meetsRequirement(job, skill, employees) {
   const hasMatchingSkill = employees.some((employee) => employee?.skill === skill);
   return hasMatchingSkill && abilityTotalWithoutSkillMatch(employees, skill) >= required;
 }
-function getMaxSpecialtySkill() {
-  if (!S.employees.length) return 0;
-  let maxSkill = 0;
-  S.employees.forEach((employee) => {
-    const statKey = EMPLOYEE_SPECIALTY_STATS[employee.skill];
-    if (!statKey) return;
-    const value = employee.stats?.[statKey] || 0;
-    if (value > maxSkill) {
-      maxSkill = value;
-    }
-  });
-  return maxSkill;
-}
 function getSpecialtySkill(skill) {
   let maxValue = 0;
   let found = false;
@@ -122,7 +121,6 @@ const averageEmployeeMorale = () => S.employees.length
 const newId = () => S.nextId++;
 const addMoney = (n) => { S.money += n; };
 const addRep = (n) => { S.rep = Math.max(0, S.rep + n); };
-const addProgress = (job, frac) => { job.progress = clamp(job.progress + frac * job.work, 0, job.work * 0.99); };
 const schedule = (afterDays, type, data) => { S.schedule.push(Object.assign({ day: S.day + afterDays, type }, data)); };
 
 function adjustEmployeeMorale(employee, amount) {
@@ -424,7 +422,7 @@ function newOffer(tid, skillsOverride) {
   S.offers.push({
     id: newId(), tid: t.id, name: t.name, diff: t.diff, reward, days: t.days, work: t.work,
     skills: skillsOverride || t.skills, requirements: t.requirements || {},
-    minRep: t.minRep, risk: t.risk, expires: S.day + 45
+    minRep: t.minRep, expires: S.day + 45
   });
   if (S.offers.length > 6) S.offers.shift();
   S.dirty = true;
@@ -1197,15 +1195,6 @@ function pickOccurringWeighted(items, weightOf) {
   let value = rand() * totalWeight;
   const index = weighted.findIndex((entry) => (value -= entry.weight) < 0);
   return weighted[index]?.item || null;
-}
-
-function pickWeighted(items, weightOf) {
-  const weighted = items.map((item) => Math.max(0, Number(weightOf(item)) || 0));
-  const total = weighted.reduce((sum, weight) => sum + weight, 0);
-  if (!total) return null;
-  let value = rand() * total;
-  const index = weighted.findIndex((weight) => (value -= weight) < 0);
-  return items[index] || null;
 }
 
 function applyDatabaseEventEffects(effects, job, targetEmployee, event, choiceLabel) {
