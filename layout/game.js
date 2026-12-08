@@ -265,12 +265,9 @@ function newGame(
     nextOfferDay: 14,
     nextCandDay: 60,
     log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', assignmentJobId: null,
-<<<<<<< HEAD
     monthlyHighlights: [],
     log: [],fullHistory: [],
-=======
     monthlyReports: [], reportMonthIndex: 0, reportSales: 0, reportExpenses: 0,
->>>>>>> bcb21804c1dda0dd30efc9a7c5f8511d3c71972d
     tally: {
       honest: 0,
       hide: 0,
