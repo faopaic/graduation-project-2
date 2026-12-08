@@ -1330,15 +1330,15 @@ function reportPanel() {
 // ----- 案件 -----
 // 次の難易度の解放条件（難易度のはしご）
 function unlockLadder(gate) {
-  const stars = (n) => [1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'dim'}">${pxiSvg('starF', 18)}</span>`).join('');
+  const stars = (n) => [1, 2, 3].map((i) => `<span class="${i <= n ? '' : 'dim'}">${pxiSvg('starF', 24)}</span>`).join('');
   const tiers = [1, 2, 3].map((d) => {
     const state = d < gate.difficulty ? 'done' : d === gate.difficulty ? 'next' : 'far';
     const sub = state === 'done' ? '解放済み'
       : state === 'next' ? `あと 案件${Math.max(0, gate.target - S[gate.successField])}件${S.level < gate.requiredLevel ? ` / Lv.${S.level}→${gate.requiredLevel}` : ''}`
       : 'まだ先';
     return `<div class="ul-tier ${state}" title="${DIFF_LABEL[d]}難易度">
-      <div class="ul-stars">${state === 'next' ? pxiSvg('lock', 18) : ''}${stars(d)}</div>
-      <div class="ul-name">${DIFF_LABEL[d]}</div><div class="ul-sub">${sub}</div></div>`;
+      <div class="ul-stars">${stars(d)}</div>
+      <div class="ul-name">${state === 'next' ? `<span class="ul-lock">${pxiSvg('lock', 18)}</span>` : ''}${DIFF_LABEL[d]}</div><div class="ul-sub">${sub}</div></div>`;
   });
   const done = Math.min(gate.target, Math.max(0, S[gate.successField]));
   const lv = Math.min(S.level, gate.requiredLevel);
