@@ -219,6 +219,64 @@ function advance() {
   return S.pending;
 }
 
+function missionProgress(conditionType, state) {
+  const progress = {
+    accepted: state.counts.accepted,
+    hired: state.counts.hired,
+    handled: state.counts.handled,
+    done: state.done,
+    completed: state.done,
+    level: state.level,
+    successes: state.totalSuccessfulJobs,
+    invest_total: Object.values(state.invest).reduce((sum, level) => sum + level, 0),
+    investments: Object.values(state.invest).reduce((sum, level) => sum + level, 0),
+    employees: state.employees.length,
+    big: state.big,
+    advanced_successes: state.advancedSuccesses,
+    advancedSuccesses: state.advancedSuccesses
+  };
+  if (conditionType === 'max_investments' || conditionType === 'all_investments_max') {
+    return ['backup', 'security', 'qa'].every((key) =>
+      state.invest[key] >= INVEST[key].costs.length
+    ) ? 1 : 0;
+  }
+  return Number(progress[conditionType]) || 0;
+}
+
+function buildMissions(missionDatabase) {
+  const challengeMissions = [...new Map(
+    missionDatabase
+      .filter((mission) => mission.tier === 'チャレンジ')
+      .filter((mission) => ['exp', 'money', 'reputation'].includes(mission.rewardType))
+      .map((mission) => [mission.id, mission])
+  ).values()];
+  for (let i = challengeMissions.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [challengeMissions[i], challengeMissions[j]] = [challengeMissions[j], challengeMissions[i]];
+  }
+  const selectedChallengeMissions = challengeMissions.slice(0, 3).map((mission) => ({
+    ...mission,
+    tier: 'チャレンジ',
+    target: ['max_investments', 'all_investments_max'].includes(mission.conditionType)
+      ? 1
+      : mission.target
+  }));
+  return [...FIXED_MISSIONS, ...selectedChallengeMissions].map((mission) => ({
+    ...mission,
+    met: (state) => missionProgress(mission.conditionType, state) >= mission.target
+  }));
+}
+
+function isMissionTierUnlocked(tier) {
+  const tierNames = ['初級', '中級', '上級'];
+  const index = tierNames.indexOf(tier);
+  if (index === -1) return true;
+  if (index === 0) return true;
+  return MISSIONS
+    .filter((mission) => mission.tier === tierNames[index - 1])
+    .every((mission) => S.missionRewards?.[mission.id] || S.debugMissions?.[mission.id]);
+}
+
 
 // ----- ゲーム開始 -----
 function newGame(
@@ -281,30 +339,7 @@ function newGame(
     employeeView: 'staff', employeeFiringArmed: null,
     employeeDatabase, eventDatabase, projectDatabase, missionDatabase
   };
-  const challengeMissions = [...new Map(
-    missionDatabase
-      .filter((mission) => mission.tier === 'チャレンジ')
-      .filter((mission) => ['exp', 'money', 'reputation'].includes(mission.rewardType))
-      .map((mission) => [mission.id, mission])
-  ).values()];
-  for (let i = challengeMissions.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [challengeMissions[i], challengeMissions[j]] = [challengeMissions[j], challengeMissions[i]];
-  }
-  const selectedChallengeMissions = challengeMissions
-    .slice(0, 3)
-    .map((mission) => ({
-      ...mission,
-      tier: 'チャレンジ',
-      target: ['max_investments', 'all_investments_max'].includes(mission.conditionType)
-        ? 1
-        : mission.target
-    }));
-
-  MISSIONS = [...FIXED_MISSIONS, ...selectedChallengeMissions].map((mission) => ({
-    ...mission,
-    met: (state) => missionProgress(mission.conditionType, state) >= mission.target
-  }));
+  MISSIONS = buildMissions(missionDatabase);
   console.log('newGame難易度', difficulty);
   console.log('開始資金', S.money);
   const initialStaff = selectInitialStaff(employeeDatabase);
@@ -326,29 +361,6 @@ function newGame(
     });
   }
 
-  function missionProgress(conditionType, state) {
-    const progress = {
-      accepted: state.counts.accepted,
-      hired: state.counts.hired,
-      handled: state.counts.handled,
-      done: state.done,
-      completed: state.done,
-      level: state.level,
-      successes: state.successes,
-      invest_total: Object.values(state.invest).reduce((sum, level) => sum + level, 0),
-      investments: Object.values(state.invest).reduce((sum, level) => sum + level, 0),
-      employees: state.employees.length,
-      big: state.big,
-      advanced_successes: state.advancedSuccesses,
-      advancedSuccesses: state.advancedSuccesses
-    };
-    if (conditionType === 'max_investments' || conditionType === 'all_investments_max') {
-      return ['backup', 'security', 'qa'].every((key) =>
-        state.invest[key] >= INVEST[key].costs.length
-      ) ? 1 : 0;
-    }
-    return Number(progress[conditionType]) || 0;
-  }
   const remainingProjects = availableProjects.filter((template) =>
     !initialProjects.some((initial) => initial.template.id === template.id)
   );
@@ -397,7 +409,7 @@ function addEmployee(name, skill, salesSkill, stats, sourceId, salary, sales) {
 
 function checkMissionRewards() {
   MISSIONS.forEach((mission) => {
-    if (!mission.met(S) || S.missionRewards[mission.id]) return;
+    if (!isMissionTierUnlocked(mission.tier) || !mission.met(S) || S.missionRewards[mission.id]) return;
     S.missionRewards[mission.id] = true;
     const reward = mission.rewardAmount;
     if (mission.rewardType === 'money') addMoney(reward);
@@ -414,9 +426,9 @@ function checkMissionRewards() {
   const tiers = ['初級', '中級', '上級'];
   tiers.slice(0, -1).forEach((tier, index) => {
     const nextTier = tiers[index + 1];
-    const complete = MISSIONS
-      .filter((mission) => mission.tier === tier)
-      .every((mission) => mission.met(S) || S.debugMissions?.[mission.id]);
+    const tierMissions = MISSIONS.filter((mission) => mission.tier === tier);
+    const complete = tierMissions.length > 0 && tierMissions
+      .every((mission) => S.missionRewards[mission.id] || S.debugMissions?.[mission.id]);
     if (complete && !S.missionUnlockNotices[nextTier]) {
       S.missionUnlockNotices[nextTier] = true;
       notify(`${nextTier}ミッションが解放されました`, 'good');

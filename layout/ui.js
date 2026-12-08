@@ -1120,15 +1120,6 @@ function goalPanel() {
 }
 
 
-function isMissionTierUnlocked(tier) {
-  const tierNames = ['初級', '中級', '上級'];
-  const index = tierNames.indexOf(tier);
-  if (index <= 0) return index === 0;
-  return MISSIONS
-    .filter((mission) => mission.tier === tierNames[index - 1])
-    .every((mission) => mission.met(S) || S.debugMissions?.[mission.id]);
-}
-
 function missionPanel() {
   const tierNames = ['初級', '中級', '上級'];
   const tiers = tierNames.filter((tier, index) =>
@@ -1877,7 +1868,7 @@ function renderModal() {
     ).join('');
     const missionFields = MISSIONS.map((mission) =>
       `<label class="debug-field">
-        <input type="checkbox" data-debug-mission="${esc(mission.id)}" ${S.debugMissions?.[mission.id] ? 'checked' : ''}>
+        <input type="checkbox" data-debug-mission="${esc(mission.id)}" ${S.debugMissions?.[mission.id] ? 'checked' : ''} ${isMissionTierUnlocked(mission.tier) ? '' : 'disabled'}>
         ${esc(mission.label)}
       </label>`
     ).join('');
@@ -1920,7 +1911,8 @@ function renderModal() {
         <label class="debug-field">会社経験値<input type="number" data-debug="experience" min="0" value="${S.experience}"></label>
         <label class="debug-field">社員数を指定<input type="number" data-debug="employeesCount" min="0" value="${S.employees.length}"></label>
         <label class="debug-field">完成案件数<input type="number" data-debug="done" min="0" value="${S.done}"></label>
-        <label class="debug-field">成功案件数<input type="number" data-debug="successes" min="0" value="${S.successes}"></label>
+        <label class="debug-field">レベル進行用成功案件数<input type="number" data-debug="successes" min="0" value="${S.successes}"></label>
+        <label class="debug-field">累計成功案件数<input type="number" data-debug="totalSuccessfulJobs" min="0" value="${S.totalSuccessfulJobs}"></label>
         <label class="debug-field">上級成功案件数<input type="number" data-debug="advancedSuccesses" min="0" value="${S.advancedSuccesses}"></label>
         <label class="debug-field">受注案件数<input type="number" data-debug="counts.accepted" min="0" value="${S.counts.accepted}"></label>
         <label class="debug-field">採用人数<input type="number" data-debug="counts.hired" min="0" value="${S.counts.hired}"></label>
@@ -2274,7 +2266,9 @@ async function refreshDebugDatabases() {
     S.eventDatabase = eventDatabase;
     S.projectDatabase = projectDatabase;
     S.missionDatabase = missionDatabase;
-    toast(`DBデータを再読み込みしました（社員${employeeDatabase.length}件 / イベント${eventDatabase.length}件 / 案件${projectDatabase.length}件 / ミッション${missionDatabase.length}件）`, 'good');
+    MISSIONS = buildMissions(missionDatabase);
+    checkMissionRewards();
+    toast(`DBデータを再読み込みしました（社員${employeeDatabase.length}件 / イベント${eventDatabase.length}件 / 案件${projectDatabase.length}件 / ミッション${missionDatabase.length}件）。チャレンジは3件を選出しました`, 'good');
     return true;
   } catch (error) {
     console.error('デバッグ画面用のDBデータを再読み込みできませんでした。', error);
@@ -2710,10 +2704,13 @@ document.addEventListener('click', (ev) => {
         else S[path] = Math.max(0, Math.floor(value));
       }
     });
+    S.jobs.slice()
+      .filter((job) => job.progress >= job.work)
+      .forEach((job) => completeJob(job));
     document.querySelectorAll('[data-debug-mission]').forEach((checkbox) => {
       const missionId = checkbox.dataset.debugMission;
       const mission = MISSIONS.find((item) => item.id === missionId);
-      if (!mission) return;
+      if (!mission || !isMissionTierUnlocked(mission.tier)) return;
       if (checkbox.checked) {
         S.debugMissions ||= {};
         S.debugMissions[missionId] = true;
