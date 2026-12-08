@@ -765,10 +765,11 @@ function buyInvest(key) {
 function strengthenEmployee(id) {
   const e = empById(id);
   if (!e) return { ok: false, msg: 'この社員は見つからない' };
-  const statKey = EMPLOYEE_SPECIALTY_STATS[e.skill];
-  if (!statKey) return { ok: false, msg: 'この社員の得意ステータスが設定されていない' };
-  const currentStat = e.stats[statKey];
-  if (currentStat >= 100) return { ok: false, msg: 'この社員の得意ステータスは最大になっている' };
+  const isSales = Boolean(e.sales);
+  const statKey = isSales ? null : EMPLOYEE_SPECIALTY_STATS[e.skill];
+  if (!isSales && !statKey) return { ok: false, msg: 'この社員の得意ステータスが設定されていない' };
+  const currentStat = isSales ? e.salesSkill : e.stats[statKey];
+  if (currentStat >= 100) return { ok: false, msg: `${isSales ? '営業力' : '得意ステータス'}は最大になっている` };
   const cost = Math.floor(EMPLOYEE_STAT_UPGRADE_COST * S.upgradeCostRate);
   if (S.money < cost) return { ok: false, msg: `資金が足りない(${yen(cost)}必要)` };
   addMoney(-cost);
@@ -780,11 +781,16 @@ function strengthenEmployee(id) {
     S.dirty = true;
     return { ok: false, msg: `${e.name}の強化に失敗した(成功率${Math.round(chance * 100)}%)` };
   }
-  const beforeStat = statKey ? e.stats[statKey] : null;
-  if (statKey) e.stats[statKey] = clamp(e.stats[statKey] + EMPLOYEE_STAT_UPGRADE_AMOUNT +
-    S.upgradeGrowthBonus, 0, 100);
-  const statMessage = statKey ? `、${EMPLOYEE_STAT_LABELS[statKey]} ${beforeStat}→${e.stats[statKey]}` : '';
-  const otherMessages = Object.keys(e.stats)
+  let statMessage;
+  if (isSales) {
+    e.salesSkill = clamp(e.salesSkill + EMPLOYEE_STAT_UPGRADE_AMOUNT + S.upgradeGrowthBonus, 0, 100);
+    statMessage = `、営業力 ${currentStat}→${e.salesSkill}`;
+  } else {
+    e.stats[statKey] = clamp(e.stats[statKey] + EMPLOYEE_STAT_UPGRADE_AMOUNT +
+      S.upgradeGrowthBonus, 0, 100);
+    statMessage = `、${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}→${e.stats[statKey]}`;
+  }
+  const otherMessages = isSales ? [] : Object.keys(e.stats)
     .filter((key) => key !== statKey && rand() < EMPLOYEE_OTHER_STAT_UPGRADE_CHANCE)
     .map((key) => {
       const before = e.stats[key];
@@ -796,7 +802,7 @@ function strengthenEmployee(id) {
   const salaryMessage = `、月給 +${yen(EMPLOYEE_STAT_UPGRADE_SALARY_INCREASE)}`;
   log(`${e.name}を強化した${statMessage}${otherStatMessage}${salaryMessage}`, 'good');
   S.dirty = true;
-  return { ok: true, msg: `${e.name}の${EMPLOYEE_STAT_LABELS[statKey]}が上がった${statMessage}${otherStatMessage}${salaryMessage}` };
+  return { ok: true, msg: `${e.name}の${isSales ? '営業力' : EMPLOYEE_STAT_LABELS[statKey]}が上がった${statMessage}${otherStatMessage}${salaryMessage}` };
 }
 
 function employeeUpgradeChance(stat) {

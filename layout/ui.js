@@ -1443,7 +1443,7 @@ function renderEmployees() {
     return `<div class="employee-card">
       <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
       <div class="small employee-help">${SKILL_HELP[e.skill]}</div>${employeeStatusMarkup(e)}${employeeMoraleMarkup(e)}
-      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
+      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">${employeeStats(e)}</div>
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
   $('employees-body').innerHTML = `<div class="row"><div class="row-title"><h2>社員一覧</h2>
@@ -1476,7 +1476,7 @@ function renderRecruit() {
     return `<div class="employee-card">
       <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
       <div class="small employee-help">${SKILL_HELP[e.skill]}</div>${employeeStatusMarkup(e)}
-      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
+      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div>${e.sales ? `<div class="small">営業力 ${e.salesSkill}/100</div>` : ''}<div class="small">${employeeStats(e)}</div>
     </div>`;
   }).join('');
   if (S.recruitStage === 'staff') {
@@ -1503,16 +1503,18 @@ function renderRecruit() {
 // ----- 社員強化一覧 -----
 function renderUpgrades() {
   const cards = bySkill(S.employees).map((e) => {
-    const statKey = EMPLOYEE_SPECIALTY_STATS[e.skill];
-    const currentStat = statKey ? (e.stats?.[statKey] ?? 0) : 0;
+    const isSales = Boolean(e.sales);
+    const statKey = isSales ? null : EMPLOYEE_SPECIALTY_STATS[e.skill];
+    const currentStat = isSales ? (e.salesSkill ?? 0) : statKey ? (e.stats?.[statKey] ?? 0) : 0;
     const maxed = currentStat >= 100;
     const chance = Math.round(Math.min(1,employeeUpgradeChance(currentStat) +
       (S.upgradeSuccessBonus / 100)) * 100);
-    const statText = statKey
-      ? `${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}${maxed ? '' :
+    const statLabel = isSales ? '営業力' : statKey ? EMPLOYEE_STAT_LABELS[statKey] : '';
+    const statText = statLabel
+      ? `${statLabel} ${currentStat}${maxed ? '' :
         ` → ${Math.min(100,currentStat + EMPLOYEE_STAT_UPGRADE_AMOUNT + S.upgradeGrowthBonus)}`}`
       : '';
-    const button = maxed ? '<span class="small">最大値</span>' : `
+    const button = !statLabel ? '<span class="small">強化対象外</span>' : maxed ? '<span class="small">最大値</span>' : `
       <button class="act" data-act="upgrade-employee" data-id="${e.id}">強化する ${yen(Math.floor(EMPLOYEE_STAT_UPGRADE_COST * S.upgradeCostRate))}</button>`;
     return `<div class="card job"><div class="row"><div class="who">${avatar(e.skill, e.name + 'のドット絵')}
       <div><strong>${e.name}</strong> <span class="small muted">${SKILLS[e.skill]}</span></div></div>${button}</div>
@@ -1540,7 +1542,7 @@ function renderUpgrades() {
         ${status.meets ? '<p class="small pos">受注条件を満たしました。</p>' : ''}
       </aside>`
     : '';
-  const upgradeCards = `<p class="small muted legend">資金を使って社員の得意分野を強化できます。得意分野は大きく伸び、それ以外のステータスも低確率で少し伸びます。</p>${cards}`;
+  const upgradeCards = `<p class="small muted legend">資金を使って社員の能力を強化できます。営業担当は営業力のみが上がり、その他の能力値は変わりません。</p>${cards}`;
   $('upgrades-body').innerHTML = `<div class="row"><h2>社員強化</h2>${backButton}</div>
     ${status ? `<div class="offer-skill-upgrade-layout">${skillGapPanel}<div>${upgradeCards}</div></div>` : upgradeCards}`;
 }
@@ -1842,8 +1844,6 @@ function renderModal() {
           品質60点以上で完成すると成功<br>
           納期遅れや品質不足の場合は報酬や評判が減る可能性がある</li>
       </ol>
-      <p class="small muted">現在：会社レベル${S.level}／星1の成功 ${S.lowDifficultySuccesses}/5件／星2の成功 ${S.mediumDifficultySuccesses}/3件</p>
-      <p class="small muted">必要能力値の達成状況は、緑が達成、赤が未達です。</p>
       <div class="help-modal-footer">
         <button class="btn-main" data-act="close-jobs-help">閉じる</button>
         <svg class="help-modal-art project-help-art" viewBox="0 0 96 72" role="img" aria-label="進行計画とチェックリストが描かれたプロジェクト資料のドット絵">
@@ -1947,7 +1947,7 @@ function renderModal() {
       return `<div class="debug-group"><strong>${esc(employee.name)} (ID ${employee.id})</strong>
         <div class="debug-grid">
           <label class="debug-field">月給<input type="number" data-debug="employee.${employee.id}.salary" min="0" value="${employee.salary}"></label>
-          <label class="debug-field">営業力<input type="number" data-debug="employee.${employee.id}.salesSkill" min="0" max="100" value="${employee.salesSkill}"></label>
+          ${employee.sales ? `<label class="debug-field">営業力<input type="number" data-debug="employee.${employee.id}.salesSkill" min="0" max="100" value="${employee.salesSkill}"></label>` : ''}
           ${stats}
         </div>
         <button class="btn-small" data-act="debug-remove-employee" data-id="${employee.id}">この社員を削除</button></div>`;
