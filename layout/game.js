@@ -120,7 +120,12 @@ const averageEmployeeMorale = () => S.employees.length
   ? Math.round(S.employees.reduce((total, e) => total + e.morale, 0) / S.employees.length)
   : 0;
 const newId = () => S.nextId++;
-const addMoney = (n) => { S.money += n; };
+function addMoney(amount) {
+  S.money += amount;
+  if (amount > 0) S.reportSales += amount;
+  else if (amount < 0) S.reportExpenses -= amount;
+  S.dirty = true;
+}
 const addRep = (n) => { S.rep = Math.max(0, S.rep + n); };
 const addProgress = (job, frac) => { job.progress = clamp(job.progress + frac * job.work, 0, job.work * 0.99); };
 const schedule = (afterDays, type, data) => { S.schedule.push(Object.assign({ day: S.day + afterDays, type }, data)); };
@@ -183,6 +188,21 @@ function dateLabel(day) {
   const yearNo = Math.min(5, Math.floor(day / 365) + 1);
   return `${yearNo}年目 ${d.getMonth() + 1}月${d.getDate()}日`;
 }
+function recordMonthlyReport() {
+  S.monthlyReports.push({
+    monthIndex: S.reportMonthIndex,
+    sales: S.reportSales,
+    expenses: S.reportExpenses,
+    profit: S.reportSales - S.reportExpenses,
+    money: S.money,
+    reputation: S.rep,
+    employees: S.employees.length
+  });
+  S.reportMonthIndex++;
+  S.reportSales = 0;
+  S.reportExpenses = 0;
+  S.dirty = true;
+}
 
 function log(text, kind) {
   S.log.unshift({ day: S.day, text, kind: kind || '' });
@@ -243,6 +263,7 @@ function newGame(
     nextOfferDay: 14,
     nextCandDay: 60,
     log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', assignmentJobId: null,
+    monthlyReports: [], reportMonthIndex: 0, reportSales: 0, reportExpenses: 0,
     tally: {
       honest: 0,
       hide: 0,
@@ -381,7 +402,7 @@ function checkMissionRewards() {
     if (!mission.met(S) || S.missionRewards[mission.id]) return;
     S.missionRewards[mission.id] = true;
     const reward = mission.rewardAmount;
-    if (mission.rewardType === 'money') S.money += reward;
+    if (mission.rewardType === 'money') addMoney(reward);
     else if (mission.rewardType === 'reputation') addRep(reward);
     else S.experience += reward;
     const rewardLabel = mission.rewardType === 'money'
@@ -717,7 +738,7 @@ function buyInvest(key) {
   if (lv >= inv.costs.length) return { ok: false, msg: 'もう最大まで強化している' };
   const cost = inv.costs[lv];
   if (S.money < cost) return { ok: false, msg: `資金が足りない(${yen(cost)}必要)` };
-  S.money -= cost;
+  addMoney(-cost);
   S.invest[key]++;
   checkMissionRewards();
   log(`${inv.name}を強化した(Lv.${S.invest[key]})`);
@@ -734,7 +755,7 @@ function strengthenEmployee(id) {
   if (currentStat >= 100) return { ok: false, msg: 'この社員の得意ステータスは最大になっている' };
   const cost = Math.floor(EMPLOYEE_STAT_UPGRADE_COST * S.upgradeCostRate);
   if (S.money < cost) return { ok: false, msg: `資金が足りない(${yen(cost)}必要)` };
-  S.money -= cost;
+  addMoney(-cost);
   const chance =
   Math.min(
     1,employeeUpgradeChance(currentStat) + (S.upgradeSuccessBonus / 100));
@@ -805,6 +826,7 @@ function tick() {
   if (!S || S.over || S.pending) return;
   S.day++;
   const date = dateOf(S.day);
+  if (S.day > 0 && date.getDate() === 1) recordMonthlyReport();
   let resignationCandidate = null;
 
   S.employees.forEach((e) => {
@@ -834,7 +856,7 @@ function tick() {
   // 給料日
   if (date.getDate() === CONFIG.paydayOfMonth) {
     const c = monthlyCost();
-    S.money -= c;
+    addMoney(-c);
     log(`給料と運営費 ${yen(c)} を支払った`);
     resignationCandidate = updateEmployeeMorale();
     runSales();
