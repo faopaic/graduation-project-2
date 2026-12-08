@@ -946,6 +946,29 @@ function endStatsTable(title) {
     <tr><td>会社Lv</td><td>Lv.${S.level}</td></tr></table>`;
 }
 
+function renderCompanyHighlights() {
+  if (!S.monthlyHighlights?.length) {
+    return '';
+  }
+  return `
+    <div class="panel">
+      <div class="panel-title">
+        会社のハイライト
+      </div>
+      ${S.monthlyHighlights
+        .map(
+          (h) => `
+          <div class="row">
+            <strong>${h.year}年目${h.month}月</strong>
+            <span>${esc(h.text)}</span>
+          </div>
+        `
+        )
+        .join('')}
+    </div>
+  `;
+}
+
 function endPanels(end) {
   const o = S.over;
   const years = (o.day / 365).toFixed(1);
@@ -959,7 +982,8 @@ function endPanels(end) {
       <div class="small muted" style="text-align:center;margin-top:4px">S:1年以内 / A:2年 / B:3年 / C:4年 / D:5年</div></div>
       <div class="lesson"><div class="small muted">あなたの判断</div>${judgementText()}</div>`;
     right = `<div class="panel"><div class="panel-title">達成した目標</div>${endGoalBars(end)}</div>
-      <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>`;
+      <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>
+      ${renderCompanyHighlights()}`;
   } else if (end === 'bankrupt') {
     const events = S.log.slice(0, 4).reverse().map((l) => `<div class="end-log"><span class="small muted">${dateLabel(l.day)}</span> ${esc(l.text)}</div>`).join('') || '<div class="small muted">記録はない。</div>';
     left = `<div class="panel"><div class="panel-title">結果</div>
@@ -967,7 +991,8 @@ function endPanels(end) {
       <div class="panel"><div class="panel-title">倒産までのできごと</div>${events}</div>
       <div class="hint">次にためすこと: 給料日(毎月${CONFIG.paydayOfMonth}日)の前に、資金に余裕があるか確認しよう。人を増やす前に、お金を貯めておくと安心。</div>`;
     right = `<div class="panel"><div class="panel-title">目標の進み具合</div>${endGoalBars(end)}</div>
-      <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>`;
+      <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>
+      ${renderCompanyHighlights()}`;
   } else {
     left = `<div class="panel"><div class="panel-title">結果</div>
       <div class="medal-wrap"><div class="medal medal-E medal-word"><b>終</b></div><div class="medal-lead">5年以内に、すべての目標を<br>達成できなかった。</div></div></div>
@@ -3094,6 +3119,29 @@ function fillPxIcons() {
   document.querySelectorAll('[data-pxi]').forEach((el) => {
     el.innerHTML = pxiSvg(el.dataset.pxi, Number(el.dataset.size) || 28);
   });
+}
+
+function renderCompanyHighlights() {
+  if (
+    !S.monthlyHighlights?.length
+  ) {
+    return '';
+  }
+  return `
+    <div class="card">
+      <h3>会社のハイライト</h3>
+      ${S.monthlyHighlights
+        .map(
+          (h) => `
+          <div class="row">
+            <strong>${h.year}年目${h.month}月</strong>
+            <span>${h.text}</span>
+          </div>
+        `
+        )
+        .join('')}
+    </div>
+  `;
 }
 
 // ----- 起動 -----
