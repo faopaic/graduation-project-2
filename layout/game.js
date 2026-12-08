@@ -243,6 +243,7 @@ function newGame(
     nextOfferDay: 14,
     nextCandDay: 60,
     log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', assignmentJobId: null,
+    monthlyHighlights: [],
     tally: {
       honest: 0,
       hide: 0,
@@ -1496,6 +1497,43 @@ function checkLevel() {
   }
 }
 
+function buildMonthlyHighlights() {
+  const byMonth = {};
+  S.log.forEach((entry) => {
+    const date = dateOf(entry.day);
+    const year = Math.floor(entry.day / 365) + 1;
+    const month = date.getMonth() + 1;
+    let priority = 10;
+    if (entry.text.includes('会社が Lv.')) {
+      priority = 100;
+    } else if (entry.text.includes('採用した')) {
+      priority = 80;
+    } else if (entry.text.includes('完成した')) {
+      priority = 70;
+    } else if (entry.text.includes('強化した')) {
+      priority = 60;
+    } else if (entry.text.includes('受注した')) {
+      priority = 40;
+    }
+    const key = `${year}-${month}`;
+    if (
+      !byMonth[key] ||
+      priority >
+        byMonth[key].priority
+    ) {
+      byMonth[key] = {
+        year,month,text: entry.text,priority
+      };
+    }
+  });
+  return Object.values(byMonth)
+    .sort((a, b) =>
+      a.year === b.year
+        ? a.month - b.month
+        : a.year - b.year
+    );
+}
+
 // ----- クリア判定 -----
 function goalList() {
   const g = CONFIG.goals;
@@ -1531,6 +1569,13 @@ function checkEnd() {
   }
   else if (S.day >= CONFIG.totalDays) {
     S.over = { type: 'timeout' };
+  }
+  if (
+    S.over &&
+    S.over.type === 'clear'
+  ) {
+    S.monthlyHighlights =
+      buildMonthlyHighlights();
   }
   if (S.over) S.over.day = S.day;
 }
