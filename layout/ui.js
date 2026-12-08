@@ -1345,6 +1345,8 @@ function unlockLadder(gate) {
   </div>`;
 }
 
+const helpChip = (inner, gold) => `<span class="help-chip${gold ? ' gold' : ''}">${inner}</span>`;
+
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
@@ -1832,13 +1834,13 @@ function renderModal() {
     const star3Gate = getProjectUnlockGate(S.difficulty, 3);
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
       <ol class="steps">
-        <li>（案件の開放について）<br>
+        <li>（案件の開放について）${helpChip(pxiSvg('starF', 18) + '難易度')}<br>
           ★2：会社レベル${star2Gate.requiredLevel}かつ★1案件を${star2Gate.target}件成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
           ★3：会社レベル${star3Gate.requiredLevel}かつ★2案件を${star3Gate.target}件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
-        <li>（社員の割り当てについて）<br>
+        <li>（社員の割り当てについて）${helpChip(pxiSvg('pc', 18) + pxiSvg('pen', 18) + '能力値')}<br>
           割り当てた社員の能力値が合算される<br>
           職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>
-        <li>（案件の完成について）<br>
+        <li>（案件の完成について）${helpChip(pxiSvg('clip', 18) + '作業量')}${helpChip(pxiSvg('clock', 18) + '納期')}${helpChip(pxiSvg('bag', 20) + '報酬', true)}<br>
           品質60点以上で完成すると成功<br>
           納期遅れや品質不足の場合は報酬や評判が減る可能性がある</li>
       </ol>
