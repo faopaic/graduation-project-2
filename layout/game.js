@@ -55,6 +55,14 @@ function nextProjectDifficultyGate() {
     S.level < gate.requiredLevel || S[gate.successField] < gate.target
   ) || null;
 }
+function salesProjectDifficulty() {
+  const nextGate = nextProjectDifficultyGate();
+  return nextGate ? nextGate.difficulty - 1 : 3;
+}
+function projectDifficultyTier(project) {
+  const difficulty = Number(project?.diff) || 0;
+  return difficulty >= 3 ? 3 : difficulty >= 2 ? 2 : 1;
+}
 function projectUnlockReason(project) {
   const difficulty = Number(project.diff);
   const gate = projectDifficultyGates().find((item) =>
@@ -443,13 +451,14 @@ function checkMissionRewards() {
 }
 
 // ----- 案件の募集 -----
-function newOffer(tid, skillsOverride) {
+function newOffer(tid, skillsOverride, requiredDifficulty = null) {
   let t;
   if (tid) {
     t = S.projectDatabase.find((x) => x.id === tid);
   } else {
     const ok = S.projectDatabase.filter((x) =>
       isProjectUnlocked(x)
+      && (requiredDifficulty === null || projectDifficultyTier(x) === requiredDifficulty)
       && x.minRep <= S.rep + 30
       && S.offers.filter((o) => o.tid === x.id).length < 2
     );
@@ -730,13 +739,14 @@ function recruitDatabaseEmployee(eventName) {
 }
 
 function runSales() {
+  const targetDifficulty = salesProjectDifficulty();
   S.employees.filter((e) => e.sales && !isAbsent(e) && S.day >= e.salesCooldownUntil).forEach((e) => {
     if (rand() * 100 >= salesSuccessRate(e.salesSkill)) return;
     const count = ri(1, 3);
     let added = 0;
     for (let i = 0; i < count; i++) {
       const before = S.offers.length;
-      newOffer();
+      newOffer(null, null, targetDifficulty);
       if (S.offers.length > before) added++;
     }
     e.salesCooldownUntil = S.day + ri(30, 90);
