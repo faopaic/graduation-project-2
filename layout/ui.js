@@ -141,11 +141,22 @@ function showPage(name, force = false) {
     $('page-' + p).classList.toggle('hidden', p !== name));
   document.querySelector('.bottom-nav').classList.toggle('hidden', name === 'town');
   $('timeline-container').classList.toggle('hidden', name === 'town');   // 街の画面では「会社の歩み」を隠す
-  document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('active', b.dataset.go === name));
+  document.querySelectorAll('.nav').forEach((b) => {
+    const active = b.dataset.go === name;
+    b.classList.toggle('active', active);
+    if (active) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   currentPage = name;
   const hud = document.querySelector('.hud');
   if (hud) hud.classList.toggle('on-town', name === 'town');   // 街の画面ではヘッダーの太陽・月を隠す
   fitTownHeight();
+}
+
+function showPageFromShortcut(name) {
+  showPage(name);
+  if (currentPage !== name || S.pending || S.recruiting) return;
+  document.querySelector(`.nav[data-go="${name}"]`)?.focus();
 }
 
 // 街の画面は下のメニューがないので、枠の下の余白が上と同じ細さになるまで枠を伸ばす
@@ -3266,22 +3277,22 @@ document.addEventListener('keydown', (ev) => {
   }
   if (ev.code === 'Digit1') {
     ev.preventDefault();
-    showPage('home');
+    showPageFromShortcut('home');
     return;
   }
   if (ev.code === 'Digit2') {
     ev.preventDefault();
-    showPage('jobs');
+    showPageFromShortcut('jobs');
     return;
   }
   if (ev.code === 'Digit3') {
     ev.preventDefault();
-    showPage('employees');
+    showPageFromShortcut('employees');
     return;
   }
   if (ev.code === 'Digit4') {
     ev.preventDefault();
-    showPage('invest-event');
+    showPageFromShortcut('invest-event');
     return;
   }
     if (ev.code === 'KeyS') {

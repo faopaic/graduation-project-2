@@ -668,6 +668,8 @@ button[data-key]::after {
 .nav.active {
   border-bottom-width: 2px;
   margin-top: 3px;
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 /* ===== 決断画面・タイトル・終了 ===== */
