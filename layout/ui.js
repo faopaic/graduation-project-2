@@ -133,6 +133,17 @@ async function fetchJson(url) {
 }
 
 // ----- 画面の切り替え -----
+// 「街へ戻る」ボタンに、キー M(マップ)を割り当てる(ボタンの文言か data-go に「街」「town」があるものを探す)
+function tagTownButton() {
+  document.querySelectorAll('#page-home button, #page-home a').forEach((b) => {
+    if (b.dataset.key) return;
+    if (b.dataset.go === 'town' || (b.textContent.includes('街') && b.textContent.includes('戻'))) {
+      b.dataset.key = 'M';
+      b.setAttribute('aria-keyshortcuts', 'M');
+    }
+  });
+}
+
 function showPage(name, force = false) {
   if (name === 'company') name = 'home';
   const eventPage = S.recruiting ? 'recruit' : null;
@@ -148,6 +159,7 @@ function showPage(name, force = false) {
     else b.removeAttribute('aria-current');
   });
   currentPage = name;
+  tagTownButton();
   const hud = document.querySelector('.hud');
   if (hud) hud.classList.toggle('on-town', name === 'town');   // 街の画面ではヘッダーの太陽・月を隠す
   fitTownHeight();
@@ -3281,6 +3293,11 @@ document.addEventListener('keydown', (ev) => {
   if (ev.code === 'Space') {
     ev.preventDefault();
     document.getElementById('play-btn')?.click();
+    return;
+  }
+  if (ev.code === 'KeyM') {   // マップ(街)へ。どの画面からでも、街へ戻る
+    ev.preventDefault();
+    showPageFromShortcut('town');
     return;
   }
   if (ev.code === 'Digit1') {
