@@ -1590,16 +1590,12 @@ function buildMonthlyHighlights() {
         byMonth[key].priority
     ) {
       byMonth[key] = {
-        year,month,text: entry.text,priority
+        year,month,day: entry.day,text: entry.text,priority
       };
     }
   });
   return Object.values(byMonth)
-    .sort((a, b) =>
-      a.year === b.year
-        ? a.month - b.month
-        : a.year - b.year
-    );
+    .sort((a, b) => a.day - b.day);
 }
 
 // ----- クリア判定 -----
