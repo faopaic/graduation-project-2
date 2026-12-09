@@ -1068,7 +1068,10 @@ function endPanels(end) {
   const dbg = debugPreviewMode ? '<button class="btn-small" data-act="debug-preview-back">デバッグ画面へ戻る</button>' : '';
   const again = `<button class="btn-main" data-act="restart" ${debugPreviewMode ? 'disabled' : ''}>もう一度あそぶ</button>`;
   const review = `<button class="btn-main btn-sub" data-act="end-town">街の画面で${end === 'clear' ? '余韻にひたる' : '振り返る'}</button>`;
-  return `<div class="town-grid end-grid"><div>${left}</div><div>${right}</div></div><div class="end-btns">${again}${review}</div>${dbg}`;
+  const chartButton = end === 'clear'
+    ? '<div class="end-chart-action"><button class="btn-small" data-act="toggle-reports">グラフを見る</button></div>'
+    : '';
+  return `<div class="town-grid end-grid"><div>${left}</div><div>${right}</div></div>${chartButton}<div class="end-btns">${again}${review}</div>${dbg}`;
 }
 
 function renderEndTown() {
@@ -1972,10 +1975,11 @@ function renderModal() {
   const showEmployeeFire = S && S.employeeFiringArmed !== null && !p && !S.recruiting && screenMode === null;
   const showJobsHelp = jobsHelpOpen && S && !p && !S.recruiting && screenMode === null;
   const showEmployeeHelp = employeeHelpOpen && S && !p && !S.recruiting && screenMode === null;
-  const showReports = reportsOpen && S && !p && !S.recruiting && screenMode === null;
+  const canShowEndReport = screenMode === 'end' && S.over?.type === 'clear';
+  const showReports = reportsOpen && S && !p && !S.recruiting && (screenMode === null || canShowEndReport);
   const modal = $('modal');
   modal.classList.toggle('overlay-centered', Boolean(showJobsHelp || showEmployeeHelp || showReports || showOfferSkillGate));
-  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp && !showReports && !showOfferSkillGate) || screenMode !== null);
+  modal.classList.toggle('hidden', (!p && !showMission && !showRecruitment && !showDebugEvent && !showEmployeeFire && !showJobsHelp && !showEmployeeHelp && !showReports && !showOfferSkillGate) || (screenMode !== null && !showReports));
   body.classList.toggle('modal-wide', Boolean(showDebugEvent || showJobsHelp || showEmployeeHelp || showReports));
   body.classList.toggle('report-modal', Boolean(showReports));
   if (showOfferSkillGate) {
@@ -2728,7 +2732,10 @@ document.addEventListener('click', (ev) => {
   }
   if (a === 'end-town') { endView = 'town'; renderTown(); return; }
   if (a === 'end-result') { endView = 'result'; renderTown(); return; }
-  if (screenMode !== null) return;
+  const endReportAction = screenMode === 'end'
+    && S.over?.type === 'clear'
+    && ['toggle-reports', 'report-period'].includes(a);
+  if (screenMode !== null && !endReportAction) return;
 
   if (a === 'play') {
     if (S.pending || S.recruiting ) return;

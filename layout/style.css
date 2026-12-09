@@ -1422,6 +1422,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .end-chip-timeout { background: #e1dcf1; }
 .end-grid { margin-top: 12px; }
 .end-grid .panel, .end-grid .lesson, .end-grid .hint { margin-bottom: 10px; }
+.end-chart-action { margin-bottom: 10px; }
+.end-chart-action button { width: 100%; background: var(--hl); }
 .end-goal { margin-bottom: 8px; }
 .end-log { padding: 3px 0; border-bottom: 1px dashed var(--muted); font-size: 13px; }
 .end-log:last-child { border-bottom: 0; }
