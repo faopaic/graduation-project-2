@@ -143,6 +143,8 @@ function showPage(name, force = false) {
   $('timeline-container').classList.toggle('hidden', name === 'town');   // 街の画面では「会社の歩み」を隠す
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('active', b.dataset.go === name));
   currentPage = name;
+  const hud = document.querySelector('.hud');
+  if (hud) hud.classList.toggle('on-town', name === 'town');   // 街の画面ではヘッダーの太陽・月を隠す
   fitTownHeight();
 }
 
@@ -496,10 +498,13 @@ function bgLanterns() {   // 提灯
   return side(48, [52, 58, 64]) + side(132, [136, 142, 148]);
 }
 const bgBigMoon = () => bgRect(144, 4, 22, 22, '#ffe8a0') + bgRect(149, 9, 4, 4, '#f0d080') + bgRect(157, 15, 5, 5, '#f0d080') + bgRect(150, 18, 3, 3, '#f0d080');
-function bgMoonViewing() {   // すすき・月見団子・うさぎ
+const bgSusukiRow = () => {   // すすき(柵の後ろ)
   const susuki = (x, h) => bgRect(x, 80 - h, .6, h, '#c8a060') + bgRect(x - 1, 80 - h - 3, 2.6, 4, '#e8d29a') + bgRect(x - 2, 80 - h - 1, 1, 2, '#e8d29a') + bgRect(x + 1.6, 80 - h - 1, 1, 2, '#e8d29a');
+  return [8, 14, 20, 172, 180, 188].map((x, i) => susuki(x, 10 + (i % 3) * 3)).join('');
+};
+function bgMoonViewing() {   // 月見団子・うさぎ
   const dango = [[59.3, 76], [62.5, 76], [65.7, 76], [60.9, 73], [64.1, 73], [62.5, 70]].map(([x, y]) => bgRect(x, y, 3, 3, '#fff', 'stroke="#2e504a" stroke-width=".3"')).join('');
-  return [8, 14, 20, 172, 180, 188].map((x, i) => susuki(x, 10 + (i % 3) * 3)).join('') + bgRect(58, 79, 12, 4, '#c8a070') + bgRect(56, 83, 16, 1, '#8a6a3a') + dango + bgBunny(150, 79);
+  return bgRect(58, 79, 12, 4, '#c8a070') + bgRect(56, 83, 16, 1, '#8a6a3a') + dango + bgBunny(150, 79);
 }
 const bgLeaves = () => Array.from({ length: 34 }, (_, i) => bgRect((4 + bgRnd(i + 7) * 192).toFixed(1), (i % 4 === 0 ? 95 + bgRnd(i + 21) * 4 : 76 + bgRnd(i + 21) * 8).toFixed(1), 1.4, 1.2, ['#e0693a', '#f0b030', '#c2453a'][i % 3])).join('');   // 落ち葉
 function bgXmasTree() {
@@ -720,7 +725,7 @@ const MONTH_DECOR = {
   5: { cloud: '#9aa4b2', fore: bgHydrangea, front: bgRain },
   6: { pre: () => bgMoonSmall() + bgStars(), night: true, behind: bgTanabata },
   7: { pre: () => bgMoonSmall() + bgStars(true), sky: bgFireworks, fore: bgSunflowers, front: bgLanterns },
-  8: { pre: () => bgBigMoon() + bgStars(true), cloud: '#c9bde0', night: true, fore: bgMoonViewing },
+  8: { pre: () => bgBigMoon() + bgStars(true), cloud: '#c9bde0', night: true, mid: bgSusukiRow, fore: bgMoonViewing },
   9: { pre: () => bgMoon() + bgStars(true), cloud: '#d7c3ea', sky: () => bgBats() + bgGhost(160, 38, 1.2) + bgGhost(22, 46, .9), fore: bgPumpkins },
   10: { fore: bgLeaves },
   11: { sky: bgSleigh, behind: bgXmasTree, front: bgRoofLights }
@@ -733,7 +738,7 @@ function townBackdrop(theme, season, monthIdx, geo) {
   return {
     back: (m.pre ? m.pre() : '') + bgHills(theme.far2, 16, 4, 1) + bgSkyline(theme) + bgHills(theme.far1, 5, 2, 2.3)
       + bgCloud(11, 1.2, 70, 0.1, m.cloud) + bgCloud(5, 1, 90, 0.45, m.cloud) + bgCloud(15, 1, 80, 0.8, m.cloud) + (m.sky ? m.sky() : m.night ? '' : bgBirds()),
-    fore: (m.behind ? m.behind() : '') + bgLamp(48) + bgLamp(152) + bgTree(8, 52, theme, snow, 1) + bgTree(176, 52, rightTree, snow, 1) + bgFence() + bgFlowers(snow) + bgRoad() + bgTraffic() + (m.fore ? m.fore() : '') + (BG_LOW[monthIdx] ? BG_LOW[monthIdx]() : ''),
+    fore: (m.behind ? m.behind() : '') + bgLamp(48) + bgLamp(152) + bgTree(8, 52, theme, snow, 1) + bgTree(176, 52, rightTree, snow, 1) + (m.mid ? m.mid() : '') + bgFence() + bgFlowers(snow) + bgRoad() + bgTraffic() + (m.fore ? m.fore() : '') + (BG_LOW[monthIdx] ? BG_LOW[monthIdx]() : ''),
     front: m.front ? m.front(geo) : ''
   };
 }
@@ -777,6 +782,7 @@ function townScene() {
     ${backdrop.front}${decor}${walkers}<rect x="3" y="3" width="27" height="8" fill="#fafffd" stroke="#2e504a" stroke-width=".6"/><text x="16.5" y="9" font-size="4.4" text-anchor="middle" fill="#2e504a">${theme.name}・${month}月</text>
   </svg><div class="small muted" style="text-align:center;margin-top:4px">▲ 会社をクリックすると、社内画面を開けます。</div>`;
 }
+let townSceneSig = null;
 function renderTown() {
   if (S.over) { renderEndTown(); return; }
   const theme = SEASONS[seasonOf(S.day)];
@@ -787,10 +793,20 @@ function renderTown() {
   if (S.money < monthlyCost() * 1.5) alerts.push('<div class="alert"><span>資金が少なくなっています。このままでは、来月の給与を支払えない可能性があります。</span></div>');
   S.jobs.filter((j) => j.late).forEach((j) => alerts.push(`<div class="alert"><span>「${j.name}」は納期を過ぎています。早めに完成させましょう。</span></div>`));
   const tile = (cls, k, v, live) => `<div class="tile ${cls}"><div class="k">${k}</div><div class="v"${live ? ` data-live="${live}"` : ''}>${v}</div></div>`;
-  $('town-body').innerHTML = townScene() + `<div class="town-grid"><div>${alerts.join('')}<div class="panel"><div class="panel-title">いまの会社</div><div class="tiles">`
+  const gridHtml = `<div class="town-grid"><div>${alerts.join('')}<div class="panel"><div class="panel-title">いまの会社</div><div class="tiles">`
     + tile('t1', '資金', yen(S.money), 'money') + tile('t2', '評判', `${S.rep} / ${getGoalReputation(S.difficulty)}`, 'rep') + tile('t3', '社員', `${S.employees.length} / ${levelInfo().slots}人`, 'staff')
     + tile('t4', '社員の平均士気', `${averageEmployeeMorale()} / 100`) + tile('t5', '会社Lv', `Lv.${S.level}`)
     + '</div></div></div></div>';
+  // 街の絵が前と同じなら作り直さず、下の表だけ入れかえる(作り直すとアニメーションが途切れてカクつく)
+  const scene = townScene();
+  const sig = scene.replace(/(--delay|--d|animation-delay):\s*-?[\d.]+s/g, '');
+  const body = $('town-body'), oldGrid = body.querySelector('.town-grid');
+  if (sig === townSceneSig && oldGrid && body.querySelector('svg.town-scene')) {
+    oldGrid.outerHTML = gridHtml;
+    return;
+  }
+  townSceneSig = sig;
+  body.innerHTML = scene + gridHtml;
 }
 
 // ===== ゲーム終了画面(クリア / ゲームオーバー / タイムアップ) =====
@@ -1055,6 +1071,7 @@ function renderEndTown() {
   } else {
     below = `<div class="end-chip end-chip-${end}">${endChipText(end)}</div>` + endPanels(end);
   }
+  townSceneSig = null;
   $('town-body').innerHTML = endScene(end) + below;
 }
 
@@ -1110,7 +1127,7 @@ function renderTimeline() {
 }
 
 function hintText() {
-  if (S.counts.accepted === 0) return 'まずは「案件」ページで案件を受注しましょう。最初は難易度の低い案件がおすすめです。';
+  if (S.counts.accepted === 0) return 'まずは「案件」ページで案件を受注しましょう。';
   if (S.jobs.length === 0) return '案件がない間も給与は発生します。「案件」ページで次の案件を受注しましょう。';
   if (S.jobs.some((j) => j.staff.length === 0)) return '担当者が決まっていない案件があります。「担当」で社員を割り当てましょう。';
   if (!S.playing && S.day === 0) return '準備ができたら、上の「再生」ボタンを押して時間を進めましょう。';
@@ -1345,6 +1362,8 @@ function unlockLadder(gate) {
   </div>`;
 }
 
+const helpChip = (inner, gold) => `<span class="help-chip${gold ? ' gold' : ''}">${inner}</span>`;
+
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
@@ -1443,7 +1462,7 @@ function renderEmployees() {
     return `<div class="employee-card">
       <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
       <div class="small employee-help">${SKILL_HELP[e.skill]}</div>${employeeStatusMarkup(e)}${employeeMoraleMarkup(e)}
-      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
+      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">${employeeStats(e)}</div>
       <div class="employee-actions">${fireButton(e)}</div></div>`;
   }).join('') || '<div class="card muted">営業担当以外の社員はいません。「営業担当を見る」から確認できます。</div>';
   $('employees-body').innerHTML = `<div class="row"><div class="row-title"><h2>社員一覧</h2>
@@ -1476,7 +1495,7 @@ function renderRecruit() {
     return `<div class="employee-card">
       <div class="employee-card-head" style="background:${skillColor(e.skill)}"><div class="employee-avatar">${avatar(e.skill, e.name + 'のドット絵')}</div><div><div class="small muted">社員</div><strong class="employee-name">${e.name}</strong><span class="employee-skill">${SKILLS[e.skill]}</span></div></div>
       <div class="small employee-help">${SKILL_HELP[e.skill]}</div>${employeeStatusMarkup(e)}
-      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div><div class="small">営業力 ${e.salesSkill}/100</div><div class="small">${employeeStats(e)}</div>
+      <div class="employee-info"><span>月給</span><strong>${yen(e.salary)}</strong></div>${e.sales ? `<div class="small">営業力 ${e.salesSkill}/100</div>` : ''}<div class="small">${employeeStats(e)}</div>
     </div>`;
   }).join('');
   if (S.recruitStage === 'staff') {
@@ -1503,16 +1522,18 @@ function renderRecruit() {
 // ----- 社員強化一覧 -----
 function renderUpgrades() {
   const cards = bySkill(S.employees).map((e) => {
-    const statKey = EMPLOYEE_SPECIALTY_STATS[e.skill];
-    const currentStat = statKey ? (e.stats?.[statKey] ?? 0) : 0;
+    const isSales = Boolean(e.sales);
+    const statKey = isSales ? null : EMPLOYEE_SPECIALTY_STATS[e.skill];
+    const currentStat = isSales ? (e.salesSkill ?? 0) : statKey ? (e.stats?.[statKey] ?? 0) : 0;
     const maxed = currentStat >= 100;
     const chance = Math.round(Math.min(1,employeeUpgradeChance(currentStat) +
       (S.upgradeSuccessBonus / 100)) * 100);
-    const statText = statKey
-      ? `${EMPLOYEE_STAT_LABELS[statKey]} ${currentStat}${maxed ? '' :
+    const statLabel = isSales ? '営業力' : statKey ? EMPLOYEE_STAT_LABELS[statKey] : '';
+    const statText = statLabel
+      ? `${statLabel} ${currentStat}${maxed ? '' :
         ` → ${Math.min(100,currentStat + EMPLOYEE_STAT_UPGRADE_AMOUNT + S.upgradeGrowthBonus)}`}`
       : '';
-    const button = maxed ? '<span class="small">最大値</span>' : `
+    const button = !statLabel ? '<span class="small">強化対象外</span>' : maxed ? '<span class="small">最大値</span>' : `
       <button class="act" data-act="upgrade-employee" data-id="${e.id}">強化する ${yen(Math.floor(EMPLOYEE_STAT_UPGRADE_COST * S.upgradeCostRate))}</button>`;
     return `<div class="card job"><div class="row"><div class="who">${avatar(e.skill, e.name + 'のドット絵')}
       <div><strong>${e.name}</strong> <span class="small muted">${SKILLS[e.skill]}</span></div></div>${button}</div>
@@ -1540,7 +1561,7 @@ function renderUpgrades() {
         ${status.meets ? '<p class="small pos">受注条件を満たしました。</p>' : ''}
       </aside>`
     : '';
-  const upgradeCards = `<p class="small muted legend">資金を使って社員の得意分野を強化できます。得意分野は大きく伸び、それ以外のステータスも低確率で少し伸びます。</p>${cards}`;
+  const upgradeCards = `<p class="small muted legend">資金を使って社員の能力を強化できます。営業担当は営業力のみが上がり、その他の能力値は変わりません。</p>${cards}`;
   $('upgrades-body').innerHTML = `<div class="row"><h2>社員強化</h2>${backButton}</div>
     ${status ? `<div class="offer-skill-upgrade-layout">${skillGapPanel}<div>${upgradeCards}</div></div>` : upgradeCards}`;
 }
@@ -1645,7 +1666,165 @@ function renderTrack() {
   $('track-marks').innerHTML = S.marks.map((m) => `<span class="marker marker-${m.kind}" style="left:${(m.day / CONFIG.totalDays * 100).toFixed(2)}%"></span>`).join('');
 }
 
+// ----- 上のバー(HUD)の空: 街の画面の空と同じ色・同じ動きにする -----
+const HD_CSS = `
+  .hud { position: relative; overflow: hidden; background: var(--hd-sky, var(--main)); }
+  .hud.on-town .hd-lum, .hud.on-town .hd-sleigh { display: none; }
+  .hud-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .hud > *:not(.hud-sky) { position: relative; z-index: 1; }
+  .hud-title { color: var(--hd-ink, var(--ink)); }
+  .hud .tag, .hud-items { color: var(--ink); }
+  .timebar { background: var(--hd-band, var(--bg)); }
+  .timebar .years { color: var(--hd-years, var(--ink-sub)); }
+  .hd-cl { animation: hd-drift var(--t, 80s) linear infinite; animation-delay: var(--d, 0s); }
+  .hd-fly { animation: hd-fly var(--t, 40s) linear infinite; animation-delay: var(--d, 0s); }
+  .hd-bob { animation: hd-bob 1.6s ease-in-out infinite; }
+  .hd-wa { animation: hd-wa .5s steps(1, end) infinite; }
+  .hd-wb { animation: hd-wb .5s steps(1, end) infinite; }
+  .hd-tw { transform-box: fill-box; transform-origin: 50% 50%; animation: hd-tw 1.2s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .hd-burst { transform-origin: 0 0; animation: hd-burst 3.6s ease-out infinite; animation-delay: var(--d, 0s); }
+  .hd-kite { transform-box: fill-box; transform-origin: 50% 0%; animation: hd-swing 3s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .hd-ghost { animation: hd-ghost 6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .hd-sleigh { animation: hd-sleigh 26s linear infinite; animation-delay: var(--d, 0s); }
+  .hd-rain { animation: hd-rain .7s linear infinite; }
+  @keyframes hd-drift { from { transform: translateX(-60px); } to { transform: translateX(960px); } }
+  @keyframes hd-fly { from { transform: translateX(-60px); } to { transform: translateX(980px); } }
+  @keyframes hd-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  @keyframes hd-wa { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes hd-wb { 0% { opacity: 0; } 50% { opacity: 1; } }
+  @keyframes hd-tw { 0%, 100% { transform: scale(.45) rotate(0deg); opacity: .4; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+  @keyframes hd-burst { 0% { transform: scale(.15); opacity: 1; } 55% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
+  @keyframes hd-swing { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+  @keyframes hd-ghost { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(6px, -3px); } }
+  @keyframes hd-sleigh { from { transform: translateX(-120px); } to { transform: translateX(1000px); } }
+  @keyframes hd-rain { to { transform: translateY(93.4px); } }
+  @media (prefers-reduced-motion: reduce) { .hd-cl, .hd-fly, .hd-bob, .hd-wa, .hd-wb, .hd-tw, .hd-burst, .hd-kite, .hd-ghost, .hd-sleigh, .hd-rain { animation: none; } }`;
+// 月ごとの空の飾り(街の画面の MONTH_DECOR と同じ内容)
+const HD_FX = {
+  0: { sunrise: 1, kites: 1, birds: 1 },
+  1: { sun: 1, birds: 1 }, 2: { sun: 1, birds: 1 }, 3: { sun: 1, birds: 1 }, 4: { sun: 1, birds: 1 },
+  5: { sun: 1, birds: 1, rain: 1 },
+  6: { moon: 1, stars: 'full' },
+  7: { moon: 1, stars: 'few', bursts: 1 },
+  8: { moon: 2, stars: 'few' },
+  9: { moon: 3, stars: 'few', bats: 1, ghosts: 1 },
+  10: { sun: 1, birds: 1 },
+  11: { sun: 1, sleigh: 1 }
+};
+const HD_DARK = new Set([1, 6, 7, 8, 9, 11]);   // 空が暗い月は、タイトルの文字を白にする
+const HD_YEARS = { 5: '#3f5560', 6: '#fafffd', 7: '#fafffd', 8: '#fafffd', 1: '#2e504a', 9: '#2e504a', 11: '#2e504a' };
+function hdSky(idx, theme) {
+  const f = HD_FX[idx] || {};
+  const R = bgRect;
+  const cloudCol = (MONTH_DECOR[idx] && MONTH_DECOR[idx].cloud) || '#fff';
+  let a = ((idx + 3) * 2654435761) >>> 0;
+  const rnd = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+  let out = R(0, 0, 934, 64, theme.sky);   // 上は空の色だけ。薄い帯の色は下の時間バー側
+  let lum = '';
+  if (f.sun) lum += R(330, 8, 22, 22, '#fff3b0');
+  if (f.sunrise) lum += R(344, 34, 26, 26, '#ff6a3c') + R(348, 38, 18, 18, '#ff8a4c');
+  if (f.moon === 1) lum += R(340, 8, 20, 20, '#fff3c0') + R(344, 12, 4, 4, '#e8dca0');
+  if (f.moon === 2) lum += R(336, 4, 28, 28, '#ffe8a0') + R(342, 10, 6, 6, '#f0d080') + R(352, 18, 8, 8, '#f0d080') + R(343, 23, 5, 5, '#f0d080');
+  if (f.moon === 3) lum += R(338, 6, 22, 22, '#ffd98a') + R(342, 11, 5, 5, '#f0c070') + R(350, 17, 6, 6, '#f0c070');
+  out += `<g class="hd-lum">${lum}</g>`;
+  if (f.stars) {
+    const full = f.stars === 'full';
+    const big = full ? [[224, 14], [355, 22], [551, 10], [841, 26]] : [[224, 14], [841, 26]];
+    big.forEach(([x, y], i) => {
+      out += `<g class="hd-tw" style="--d:${-i * .5}s">` + R(x, y, 4, 4, '#fff6c8') + R(x - 4, y, 4, 4, '#cfd8ff') + R(x + 4, y, 4, 4, '#cfd8ff') + R(x, y - 4, 4, 4, '#cfd8ff') + R(x, y + 4, 4, 4, '#cfd8ff') + '</g>';
+    });
+    (full ? [[65, 24], [290, 8], [486, 18], [626, 30], [803, 8], [897, 34], [159, 34]] : [[65, 24], [486, 18], [897, 34]])
+      .forEach(([x, y]) => { out += R(x, y, 4, 4, '#fff6c8'); });
+  }
+  [[36, 70, -15], [8, 90, -50], [38, 80, -62], [6, 70, -33]].forEach(([y, t, d]) => {
+    out += `<g transform="translate(0 ${y})"><g class="hd-cl" style="--t:${t}s;--d:${d}s">` + R(0, 6, 40, 6, cloudCol) + R(6, 2, 16, 6, cloudCol) + R(18, 0, 14, 4, cloudCol) + '</g></g>';
+  });
+  if (theme.n) {   // 花びら・葉・雪(街の画面と同じ色)
+    for (let k = 0; k < Math.round(theme.n * .6); k++) out += R(Math.floor(rnd() * 230) * 4, Math.floor(rnd() * 14) * 4, 4, 4, theme.deco[k % theme.deco.length]);
+  }
+  if (f.rain) {   // 街の雨と同じ(位置・粒の大きさ・落ちる速さ)。街の幅200を934に広げた大きさ
+    const K = 934 / 200;
+    let d = '';
+    for (let n = 0; n < 34; n++) {
+      const x = (n * 37.3) % 200, y0 = (n * 53.7) % 20;
+      for (let k = 0; k < 6; k++) d += R((x * K).toFixed(1), ((y0 + k * 20 - 20) * K).toFixed(1), (.4 * K).toFixed(1), (3 * K).toFixed(1), '#dfeaf5');
+    }
+    out += `<g class="hd-rain" opacity=".75">${d}</g>`;
+  }
+  if (f.bursts) {
+    const cols = [['#ff8fb1', '#ffe08a'], ['#9fd6f5', '#fff'], ['#ffb59e', '#b8e6a8']];
+    [[380, 28, 0, -.2], [300, 40, 1, -1.6], [190, 36, 2, -2.8]].forEach(([x, y, ci, d]) => {
+      let pts = '';
+      for (let k = 0; k < 12; k++) for (const r of [3, 5, 7]) {
+        const ang = k * Math.PI / 6;
+        pts += R(Math.round(Math.cos(ang) * r * 2) / 2, Math.round(Math.sin(ang) * r * 2) / 2, 1, 1, cols[ci][(k + (r > 4 ? 1 : 0)) % 2]);
+      }
+      out += `<g transform="translate(${x} ${y}) scale(2)"><g class="hd-burst" style="--d:${d}s">${pts}</g></g>`;
+    });
+  }
+  const bird = (y, t, fr, c, w) => `<g class="hd-fly" style="--t:${t}s;--d:${-(fr * t).toFixed(1)}s"><g transform="translate(0 ${y}) scale(2)"><g class="hd-bob">`
+    + R(0, 0, 3, 1, c) + `<g class="hd-wa">${R(-w, -1, w, 1, c)}${R(3, -1, w, 1, c)}</g><g class="hd-wb">${R(-w, 1, w, 1, c)}${R(3, 1, w, 1, c)}</g></g></g></g>`;
+  if (f.birds) out += bird(8, 30, .15, '#2e504a', 2) + bird(14, 38, .55, '#2e504a', 2) + bird(21, 46, .85, '#2e504a', 2);
+  if (f.bats) out += bird(8, 24, .1, '#2a1b3d', 3) + bird(15, 30, .45, '#2a1b3d', 3) + bird(21, 36, .8, '#2a1b3d', 3);
+  const kite = (x, y, c, d) => `<g transform="translate(${x} ${y}) scale(2)"><g class="hd-kite" style="--d:${d}s">`
+    + [1, 3, 5, 7, 5, 3, 1].map((w, i) => R(-w / 2, i, w, 1, c)).join('') + R(-.2, 0, .4, 7, '#fff') + R(-3.5, 3, 7, .4, '#fff')
+    + [0, 1, 2, 3].map((k) => R(k % 2 ? .6 : -1.4, 7.5 + k * 1.8, 1, .8, k % 2 ? '#fff' : '#e0453a')).join('') + '</g></g>';
+  if (f.kites) out += kite(430, 4, '#e0453a', 0) + kite(300, 12, '#4a8fd8', -1.2);
+  const ghost = (x, y, k, d) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="hd-ghost" style="--d:${d}s">`
+    + R(1, 0, 5, 1.4, '#fff') + R(0, 1.4, 7, 5, '#fff') + R(0, 6.4, 1.8, 1.2, '#fff') + R(2.6, 6.4, 1.8, 1.2, '#fff') + R(5.2, 6.4, 1.8, 1.2, '#fff')
+    + R(1.6, 2.4, 1.1, 1.6, '#2a1b3d') + R(4.2, 2.4, 1.1, 1.6, '#2a1b3d') + R(2.8, 4.6, 1.4, 1, '#2a1b3d') + '</g></g>';
+  if (f.ghosts) out += ghost(400, 22, 2, 0) + ghost(250, 30, 1.6, -2);
+  if (f.sleigh) {
+    const deer = (dx) => R(dx, 5, 8, 3, '#8a5a3a') + R(dx + 8, 3, 3, 3, '#8a5a3a') + R(dx + 11, 4, 1, 1, '#e0453a') + R(dx + 9, 0, 1, 3, '#5a3a2a') + R(dx + 10, 1, 2, 1, '#5a3a2a')
+      + R(dx + 1, 8, 1, 3, '#5a3a2a') + R(dx + 3, 9, 1, 2, '#5a3a2a') + R(dx + 6, 8, 1, 3, '#5a3a2a') + R(dx + 7, 9, 1, 2, '#5a3a2a');
+    const body = R(0, 10, 15, 1, '#c0a040') + R(14, 8, 2, 3, '#c0a040') + R(1, 6, 13, 4, '#e0453a') + R(1, 6, 13, 1, '#fff7ea')
+      + R(5, 1, 3, 2, '#e0453a') + R(8, 1, 1, 1, '#fff') + R(5, 3, 3, 2, '#f8cdbb') + R(5, 5, 3, 1, '#fff') + R(10, 3, 3, 3, '#8a6a3a') + R(15, 7, 9, 1, '#7a5a46');
+    out += `<g class="hd-sleigh" style="--d:-9s"><g transform="translate(0 6) scale(2)">${body}${deer(24)}${deer(38)}</g></g>`;
+  }
+  return out + R(0, 61, 934, 3, '#2e504a');
+}
+let hdKey = null;
+function updateHeaderSky() {
+  const hud = document.querySelector('.hud');
+  if (!hud) return;
+  const over = S && S.over ? S.over.type : null;
+  const idx = S ? dateOf(S.day).getMonth() : 3;   // ゲーム開始前は4月の空
+  const key = over || String(idx);
+  if (key === hdKey) return;
+  hdKey = key;
+  if (!document.getElementById('hud-sky-css')) {
+    const st = document.createElement('style');
+    st.id = 'hud-sky-css';
+    st.textContent = HD_CSS;
+    document.head.appendChild(st);
+  }
+  let svg = document.getElementById('hud-sky');
+  if (!svg) {
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.id = 'hud-sky';
+    svg.setAttribute('class', 'hud-sky');
+    svg.setAttribute('viewBox', '0 0 934 64');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    hud.prepend(svg);
+  }
+  const theme = over ? END_THEME[over] : Object.assign({}, SEASONS[S ? seasonOf(S.day) : 'spring'], MONTH_THEME[idx]);
+  const dark = over ? over === 'timeout' : HD_DARK.has(idx);
+  const root = document.documentElement.style;
+  root.setProperty('--hd-sky', theme.sky);
+  root.setProperty('--hd-band', theme.band);
+  root.setProperty('--hd-ink', dark ? '#fafffd' : '#2e504a');
+  root.setProperty('--hd-years', over ? '#57756f' : (HD_YEARS[idx] || '#57756f'));
+  svg.innerHTML = hdSky(over ? -1 : idx, theme);
+}
+
+let townMonthKey = null;
 function updateLive() {
+  updateHeaderSky();
+  const mk = dateOf(S.day).getFullYear() * 12 + dateOf(S.day).getMonth();
+  if (townMonthKey !== null && mk !== townMonthKey && !S.over) renderTown();   // 月が変わったら、1日に街の背景も切りかえる
+  townMonthKey = mk;
   $('h-money').textContent = yen(S.money);
   $('h-money').className = S.money < monthlyCost() * 1.5 ? 'neg' : '';
   $('h-cost').textContent = `▼ 月 ${yen(monthlyCost())}`;
@@ -1832,18 +2011,16 @@ function renderModal() {
     const star3Gate = getProjectUnlockGate(S.difficulty, 3);
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
       <ol class="steps">
-        <li>（案件の開放について）<br>
+        <li>（案件の開放について）${helpChip(pxiSvg('starF', 18) + '難易度')}<br>
           ★2：会社レベル${star2Gate.requiredLevel}かつ★1案件を${star2Gate.target}件成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
           ★3：会社レベル${star3Gate.requiredLevel}かつ★2案件を${star3Gate.target}件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
-        <li>（社員の割り当てについて）<br>
+        <li>（社員の割り当てについて）${helpChip(pxiSvg('pc', 18) + pxiSvg('pen', 18) + '能力値')}<br>
           割り当てた社員の能力値が合算される<br>
           職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>
-        <li>（案件の完成について）<br>
+        <li>（案件の完成について）${helpChip(pxiSvg('clip', 18) + '作業量')}${helpChip(pxiSvg('clock', 18) + '納期')}${helpChip(pxiSvg('bag', 20) + '報酬', true)}<br>
           品質60点以上で完成すると成功<br>
           納期遅れや品質不足の場合は報酬や評判が減る可能性がある</li>
       </ol>
-      <p class="small muted">現在：会社レベル${S.level}／星1の成功 ${S.lowDifficultySuccesses}/5件／星2の成功 ${S.mediumDifficultySuccesses}/3件</p>
-      <p class="small muted">必要能力値の達成状況は、緑が達成、赤が未達です。</p>
       <div class="help-modal-footer">
         <button class="btn-main" data-act="close-jobs-help">閉じる</button>
         <svg class="help-modal-art project-help-art" viewBox="0 0 96 72" role="img" aria-label="進行計画とチェックリストが描かれたプロジェクト資料のドット絵">
@@ -1947,7 +2124,7 @@ function renderModal() {
       return `<div class="debug-group"><strong>${esc(employee.name)} (ID ${employee.id})</strong>
         <div class="debug-grid">
           <label class="debug-field">月給<input type="number" data-debug="employee.${employee.id}.salary" min="0" value="${employee.salary}"></label>
-          <label class="debug-field">営業力<input type="number" data-debug="employee.${employee.id}.salesSkill" min="0" max="100" value="${employee.salesSkill}"></label>
+          ${employee.sales ? `<label class="debug-field">営業力<input type="number" data-debug="employee.${employee.id}.salesSkill" min="0" max="100" value="${employee.salesSkill}"></label>` : ''}
           ${stats}
         </div>
         <button class="btn-small" data-act="debug-remove-employee" data-id="${employee.id}">この社員を削除</button></div>`;
@@ -2160,6 +2337,7 @@ function nextPending() {
 // ----- 開始画面と終了画面 -----
 function showTitle() {
   screenMode = 'title';
+  updateHeaderSky();
   showPage('town', true);   // タイトル画面の裏では、下のメニューや「会社の歩み」を出さない
   const g = CONFIG.goals;
   $('screen-body').innerHTML = `<h1 class="big-title end-title">IT会社経営シミュレーター（仮）</h1>
@@ -2189,6 +2367,7 @@ function showTitle() {
 
 function showGameIntro() {
   screenMode = 'intro';
+  updateHeaderSky();
   showPage('town', true);   // 説明画面の裏では、「会社の歩み」や下のメニューを出さない
   $('screen-body').innerHTML = `<h1 class="big-title end-title">ゲームの説明（基本ルール）</h1>
     <ol class="steps">

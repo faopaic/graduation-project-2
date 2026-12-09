@@ -145,7 +145,7 @@ button:focus-visible {
   border-bottom: var(--line);
 }
 
-.hud-title { font-size: 15px; cursor: pointer; }
+.hud-title { font-size: 15px; }
 
 .tag {
   margin-left: 6px;
@@ -1557,3 +1557,5 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
 .ul-cond.met .ul-cond-label{color:#26785b}
 .ul-bar{flex:1;height:10px;border:2px solid #2e504a;border-radius:6px;background:#fff;overflow:hidden}
 .ul-bar i{display:block;height:100%;background:#6dcfb2}
+.help-chip{display:inline-flex;align-items:center;gap:3px;padding:0 6px;margin-left:4px;border:2px solid #2e504a;border-radius:8px;background:#fff;font-size:12px;vertical-align:middle}
+.help-chip.gold{background:#ffe08a}
