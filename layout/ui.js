@@ -1098,17 +1098,17 @@ function renderEndingScene() {
   const remain = months % 12;
   const text = `創業から${years}年${remain}か月`;
   return `
-    <div class="ending-screen">
+    <divclass="ending-screen"style="background:rgba(0,0,0,${endingFade});">
       <button class="act ending-skip" data-act="ending-skip">結果へ
       </button>
       ${
         endingStep === 0
         ?
         `<div class="act ending-center" data-act="ending-skip">
-          <h1>事業目標達成</h1>
-          <p>${text}</p>
-          <p>社員数 ${S.employees.length}名</p>
-          <p>会社Lv ${S.level}</p>
+          <div class="ending-title">
+            <div class="ending-big">事業目標達成</div>
+            <div class="ending-sub">${text}</div>
+          </div>
         </div>`
         :
         `<div class="ending-center">
@@ -2527,13 +2527,22 @@ function showEnd() {
 function startEndingSequence() {
   endingPlaying = true;
   endingStep = 0;
+  endingFade = 0;
   if (endingTimer) {
     clearTimeout(endingTimer);
   }
+  const fadeInterval = setInterval(() => {
+    endingFade += 0.02;
+    if (endingFade >= 1) {
+      endingFade = 1;
+      clearInterval(fadeInterval);
+    }
+    render();
+  }, 50);
   endingTimer = setTimeout(() => {
     endingStep = 1;
     render();
-  }, 4000);
+  }, 6000);
   render();
 }
 function endingEmployeeGroup() {
