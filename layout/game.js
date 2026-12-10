@@ -672,10 +672,10 @@ function makeCandidate(skill) {
   const available = S.employeeDatabase.filter((candidate) =>
     (!skill || candidate.skill === skill)
     &&
-    !S.employees.some((e) => e.sourceId === candidate.id)
-    && !S.candidates.some((c) => c.sourceId === candidate.id)
+    !S.employees.some((employee) => String(employee.sourceId) === String(candidate.id))
+    && !S.candidates.some((candidateInList) => String(candidateInList.sourceId) === String(candidate.id))
   );
-  const record = pick(available.length ? available : (skill ? [] : S.employeeDatabase));
+  const record = pick(available);
   if (!record) return null;
   return {
     id: newId(), sourceId: record.id, name: record.name, skill: record.skill,
