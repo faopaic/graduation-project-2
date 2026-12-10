@@ -263,7 +263,7 @@ function buildMissions(missionDatabase) {
       .map((mission) => [mission.id, mission])
   ).values()];
   for (let i = challengeMissions.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rand() * (i + 1));
     [challengeMissions[i], challengeMissions[j]] = [challengeMissions[j], challengeMissions[i]];
   }
   const selectedChallengeMissions = challengeMissions.slice(0, 3).map((mission) => ({
@@ -332,7 +332,7 @@ function newGame(
     nextCandDay: 60,
     log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', assignmentJobId: null,
     monthlyHighlights: [],
-    log: [],fullHistory: [],
+    fullHistory: [],
     monthlyReports: [], reportMonthIndex: 0, reportSales: 0, reportExpenses: 0,
     tally: {
       honest: 0,
@@ -1544,18 +1544,23 @@ function checkLevel() {
 
 function buildMonthlyHighlights() {
   const byMonth = {};
+  let sawHire = false;
+  let sawUpgrade = false;
+  let sawLargeReceive = false;
   S.fullHistory.forEach((entry) => {
     const date = dateOf(entry.day);
     const year = Math.floor(entry.day / 365) + 1;
     const month = date.getMonth() + 1;
     let priority = 1;
-    const historyTexts = S.fullHistory.slice(0,S.fullHistory.indexOf(entry)).map((e) => e.text);
-    const isFirstHire = entry.text.includes('採用した') &&!historyTexts.some((t) =>t.includes('採用した'));
-    const isFirstUpgrade = entry.text.includes('強化した') &&!historyTexts.some((t) =>t.includes('強化した'));
-    const isFirstLargeReceive = entry.text.includes('受注した') && entry.text.includes('大規模') &&
-      !historyTexts.some((t) =>t.includes('受注した') &&t.includes('大規模'));
-    const isFirstLargeComplete =entry.text.includes('完成した') &&entry.text.includes('大規模') &&
-      !historyTexts.some((t) =>t.includes('完成した') &&t.includes('大規模'));
+    const isHire = entry.text.includes('採用した');
+    const isUpgrade = entry.text.includes('強化した');
+    const isLargeReceive = entry.text.includes('受注した') && entry.text.includes('大規模');
+    const isFirstHire = isHire && !sawHire;
+    const isFirstUpgrade = isUpgrade && !sawUpgrade;
+    const isFirstLargeReceive = isLargeReceive && !sawLargeReceive;
+    sawHire ||= isHire;
+    sawUpgrade ||= isUpgrade;
+    sawLargeReceive ||= isLargeReceive;
     if (
       entry.text.includes('すべての目標を達成した')
     ) {
