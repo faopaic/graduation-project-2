@@ -8,7 +8,7 @@ const DIFFICULTY_NAME = { normal: 'Normal', hard: 'Hard', expert: 'Expert' };
 let stage = 1;           // 決断画面: 1 = 選ぶ / 2 = 結果と解説
 let lastResult = null;
 let timer = null;
-let screenMode = 'title';  // 'title' | 'intro' | 'end' | null
+let screenMode = 'title'; // title | intro | ending | end | null
 let resetArmed = false;
 let selectedDifficulty = 'normal'; // 難易度
 let companyName = '';   // 会社名(タイトル画面で入力)
@@ -22,6 +22,12 @@ let reportPeriod = 'monthly';
 const investDetailOpen = {};
 let offerSkillGateOfferId = null;
 let offerSkillGateNavigationMode = false;
+let endingSequenceStep = 0;
+let endingSequenceTimer = null;
+let endingPlaying = false;
+let endingStep = 0;
+let endingTimer = null;
+let endingFade = 0;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -1086,13 +1092,54 @@ function endPanels(end) {
   return `<div class="town-grid end-grid"><div>${left}</div><div>${right}</div></div>${chartButton}<div class="end-btns">${again}${review}</div>${dbg}`;
 }
 
+function renderEndingScene() {
+  const months = Math.floor(S.day / 30);
+  const years = Math.floor(months / 12);
+  const remain = months % 12;
+  const text = `創業から${years}年${remain}か月`;
+  return `
+    <div class="ending-screen">
+      <button class="act ending-skip" data-act="ending-skip">結果へ
+      </button>
+      ${
+        endingStep === 0
+        ?
+        `<div class="act ending-center" data-act="ending-skip">
+          <h1>事業目標達成</h1>
+          <p>${text}</p>
+          <p>社員数 ${S.employees.length}名</p>
+          <p>会社Lv ${S.level}</p>
+        </div>`
+        :
+        `<div class="ending-center">
+          <div class="ending-group">
+            ${S.employees
+              .map((e) =>
+                avatar(e.skill,e.name)
+              )
+              .join('')}
+          </div>
+          <p>${S.companyName}は目標を達成しました。</p>
+          <div class="small muted">クリックで結果画面へ</div>
+        </div>`
+      }
+    </div>
+  `;
+}
+
 function renderEndTown() {
+  if (endingPlaying) {
+    $('town-body').innerHTML = renderEndingScene();
+    return;
+  }
   const end = S.over.type;
   document.documentElement.style.setProperty('--page', END_THEME[end].page);
   document.body.dataset.end = end;
   let below;
   if (endView === 'town') {
-    below = `<div class="panel end-mini"><div class="small">${endChipText(end)}</div><div class="end-btns"><button class="btn-main btn-sub" data-act="end-result">結果を見る</button><button class="btn-main" data-act="restart" ${debugPreviewMode ? 'disabled' : ''}>もう一度あそぶ</button></div></div>
+    below = `<div class="panel end-mini"><div class="small">${endChipText(end)}</div>
+      <div class="end-btns"><button class="btn-main btn-sub" data-act="end-result">結果を見る</button>
+        <button class="btn-main" data-act="restart" ${debugPreviewMode ? 'disabled' : ''}>もう一度あそぶ</button></div></div>
       <div class="small muted" style="text-align:center;margin-top:4px">▲ 会社をクリックすると、中が見られる</div>`;
   } else {
     below = `<div class="end-chip end-chip-${end}">${endChipText(end)}</div>` + endPanels(end);
@@ -2476,6 +2523,88 @@ function showEnd() {
   window.scrollTo(0, 0);
 }
 
+// クリア演出
+function startEndingSequence() {
+  endingPlaying = true;
+  endingStep = 0;
+  if (endingTimer) {
+    clearTimeout(endingTimer);
+  }
+  endingTimer = setTimeout(() => {
+    endingStep = 1;
+    render();
+  }, 4000);
+  render();
+}
+function endingEmployeeGroup() {
+  return `
+    <div class="ending-group">
+      ${S.employees
+        .map((e) =>
+          avatar(
+            e.skill,
+            e.name
+          )
+        )
+        .join('')}
+    </div>
+  `;
+}
+function renderEndingSequence() {
+  const months = Math.floor(S.day / 30);
+  const years = Math.floor(months / 12);
+  const remain = months % 12;
+  const latestHighlight = S.monthlyHighlights?.at(-1);
+  let text = '事業目標を達成しました。';
+  if (latestHighlight) {
+    text = latestHighlight.text;
+  }
+  return `
+    <div class="ending-screen">
+      <button class="ending-skip" onclick = "screenMode='end'; render();">
+        結果へ
+      </button>
+      ${
+        endingSequenceStep === 0
+        ? `
+          <div class="ending-message">
+            <h1>
+              事業目標達成
+            </h1>
+            <p>
+              創業から
+              ${years}年${remain}か月
+            </p>
+            <p>
+              社員数 ${S.employees.length}名
+            </p>
+            <p>
+              会社Lv ${S.level}
+            </p>
+          </div>
+        `
+        : `
+          <div
+            class="ending-card"
+            onclick="
+              screenMode='end';
+              render();
+            "
+          >
+            ${endingEmployeeGroup()}
+            <div class="ending-text">
+              ${esc(text)}
+            </div>
+            <div class="small muted">
+              クリックで結果画面へ
+            </div>
+          </div>
+        `
+      }
+    </div>
+  `;
+}
+
 function startGame() {
   offerSkillGateOfferId = null;
   offerSkillGateNavigationMode = false;
@@ -2743,6 +2872,7 @@ document.addEventListener('click', (ev) => {
     $('event-timeline').scrollTop = 0;
     return;
   }
+  if (a === 'ending-skip') { endingPlaying = false;renderTown();return;}
   if (a === 'end-town') { endView = 'town'; renderTown(); return; }
   if (a === 'end-result') { endView = 'result'; renderTown(); return; }
   const endReportAction = screenMode === 'end'

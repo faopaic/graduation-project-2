@@ -1654,9 +1654,12 @@ function checkEnd() {
       'すべての目標を達成した',
       'clear'
     );
-    S.over = {
-      type: 'clear'
-    };
+    S.over = {type: 'clear'};
+    if (
+      typeof startEndingSequence === 'function'
+    ) {
+      startEndingSequence();
+    }
   }
   else if (S.day >= CONFIG.totalDays) {
     S.over = { type: 'timeout' };
