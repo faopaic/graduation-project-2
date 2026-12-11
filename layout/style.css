@@ -2059,3 +2059,70 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
 .ul-bar i{display:block;height:100%;background:#6dcfb2}
 .help-chip{display:inline-flex;align-items:center;gap:3px;padding:0 6px;margin-left:4px;border:2px solid #2e504a;border-radius:8px;background:#fff;font-size:12px;vertical-align:middle}
 .help-chip.gold{background:#ffe08a}
+
+.ending-screen{
+  position:fixed;
+  inset:0;
+  background:#000;
+  color:#fff;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  z-index:9999;
+  animation:fadeIn .8s;
+}
+.ending-message{
+  text-align:center;
+}
+.ending-card{
+  text-align:center;
+  max-width:700px;
+  cursor:pointer;
+}
+.ending-group{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  margin-bottom:20px;
+}
+.ending-skip{
+  position:absolute;
+  top:16px;
+  right:16px;
+}
+.ending-big{
+  font-size:48px;
+  font-weight:bold;
+  letter-spacing:4px;
+  margin-bottom:16px;
+  animation:endingFadeIn 2s;
+}
+.ending-sub{
+  font-size:22px;
+  opacity:.9;
+  animation:endingFadeIn 3s;
+}
+@keyframes endingFadeIn{
+  from{
+    opacity:0;
+    transform:translateY(20px);
+  }
+
+  to{
+    opacity:1;
+    transform:none;
+  }
+}
+
+/* ===== 社員の説明（色つきカード） ===== */
+.help-secs{display:grid;gap:7px;margin:8px 0}
+.help-sec{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
+.help-sec-ic{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:56px;border-right:2px solid var(--ink)}
+.help-sec-tx{min-width:0;padding:5px 10px 6px;font-size:13px;line-height:1.6}
+.help-sec-tx b{display:block;font-size:14px}
+.hs-sky{background:var(--sky)}
+.hs-peach{background:var(--sub)}
+.hs-lav{background:var(--lav)}
+.hs-mint{background:var(--main)}
