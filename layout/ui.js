@@ -1469,6 +1469,34 @@ function unlockLadder(gate) {
 
 const helpChip = (inner, gold) => `<span class="help-chip${gold ? ' gold' : ''}">${inner}</span>`;
 
+// 採用ハンコの演出（道具が落ちて「採用！」をドン、紙吹雪）
+function playHireStamp() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const old = document.querySelector('.hs-wrap');
+  if (old) old.remove();
+  const colors = ['#ffd34a', '#e0584a', '#6dcfb2', '#9fd6f5', '#cbbcf3', '#ffb59e'];
+  const confetti = Array.from({ length: 26 }, (_, i) => {
+    const ang = Math.random() * Math.PI * 2;
+    const r = 70 + Math.random() * 130;
+    return `<i style="--x:${Math.round(Math.cos(ang) * r)}px;--y:${Math.round(Math.sin(ang) * r + 60)}px;background:${colors[i % 6]};animation-delay:${(Math.random() * 0.12).toFixed(2)}s"></i>`;
+  }).join('');
+  const wrap = document.createElement('div');
+  wrap.className = 'hs-wrap';
+  wrap.setAttribute('aria-hidden', 'true');
+  wrap.innerHTML = `<div class="hs-dim"></div><div class="hs-cf">${confetti}</div>
+    <div class="hs-stamp">採用！</div>
+    <div class="hs-tool">${hireStampToolSvg()}</div>`;
+  document.body.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 2800);
+}
+function hireStampToolSvg() {
+  return '<svg class="px-ico" width="64" height="80" viewBox="0 0 16 20" aria-hidden="true">'
+    + '<rect x="5" y="0" width="6" height="2" fill="#2e504a"/><rect x="4" y="2" width="8" height="6" fill="#2e504a"/>'
+    + '<rect x="5" y="3" width="6" height="4" fill="#ffb59e"/><rect x="6" y="8" width="4" height="3" fill="#2e504a"/>'
+    + '<rect x="2" y="11" width="12" height="2" fill="#2e504a"/><rect x="3" y="12" width="10" height="5" fill="#2e504a"/>'
+    + '<rect x="4" y="13" width="8" height="3" fill="#d6453a"/></svg>';
+}
+
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
@@ -3052,7 +3080,7 @@ document.addEventListener('click', (ev) => {
     }
   }
   else if (a === 'finish-assignment') { S.assignmentJobId = null; showPage('home', true); render(); }
-  else if (a === 'hire') { done(hire(Number(el.dataset.id))); }
+  else if (a === 'hire') { const r = hire(Number(el.dataset.id)); if (r && r.ok) playHireStamp(); done(r); }
   else if (a === 'open-recruit') { S.recruitStage = 'candidates'; showPage('recruit', true); render(); }
   else if (a === 'open-staff') { S.recruitStage = 'staff'; render(); }
   else if (a === 'back-recruit') { S.recruitStage = 'candidates'; render(); }

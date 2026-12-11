@@ -2126,3 +2126,14 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
 .hs-peach{background:var(--sub)}
 .hs-lav{background:var(--lav)}
 .hs-mint{background:var(--main)}
+
+/* ===== 採用ハンコの演出 ===== */
+.hs-wrap{position:fixed;inset:0;z-index:998;pointer-events:none;overflow:hidden}
+.hs-dim{position:absolute;inset:0;background:rgba(46,80,74,.3);opacity:0;animation:hs-dim 2.6s ease-out forwards}
+.hs-stamp{position:absolute;left:50%;top:46%;padding:2px 22px;border:7px solid #d6453a;color:#d6453a;background:rgba(255,255,255,.85);font-size:clamp(34px,9vw,52px);font-weight:bold;white-space:nowrap;box-shadow:4px 4px 0 rgba(214,69,58,.3);opacity:0;transform:translate(-50%,-50%) rotate(-12deg);animation:hs-stamp 2.6s ease-out forwards}
+.hs-tool{position:absolute;left:50%;top:46%;width:64px;height:80px;margin-left:-32px;margin-top:-80px;transform-origin:50% 100%;animation:hs-tool 2.6s ease-in-out forwards}
+.hs-cf i{position:absolute;left:50%;top:46%;width:9px;height:9px;opacity:0;animation:hs-cf 2.6s ease-out forwards}
+@keyframes hs-dim{0%{opacity:0}8%{opacity:1}78%{opacity:1}100%{opacity:0}}
+@keyframes hs-stamp{0%,14%{opacity:0;transform:translate(-50%,-50%) rotate(-12deg) scale(2.6)}18%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(.92)}22%{transform:translate(-50%,-50%) rotate(-12deg) scale(1.04)}26%,78%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
+@keyframes hs-tool{0%{transform:translate(0,-60vh) rotate(0)}14%{transform:translate(0,-12px) rotate(-3deg)}18%{transform:translate(0,0) rotate(-3deg)}24%{transform:translate(0,-12px) rotate(-3deg)}38%{transform:translate(70px,-90px) rotate(18deg)}52%,76%{transform:translate(120px,-130px) rotate(22deg);opacity:1}100%{transform:translate(120px,-60vh) rotate(22deg);opacity:0}}
+@keyframes hs-cf{0%,16%{opacity:0;transform:translate(0,0)}19%{opacity:1}65%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y))}}
