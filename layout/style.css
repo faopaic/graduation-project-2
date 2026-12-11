@@ -1619,3 +1619,14 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
     transform:none;
   }
 }
+
+/* ===== 社員の説明（色つきカード） ===== */
+.help-secs{display:grid;gap:7px;margin:8px 0}
+.help-sec{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
+.help-sec-ic{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:56px;border-right:2px solid var(--ink)}
+.help-sec-tx{min-width:0;padding:5px 10px 6px;font-size:13px;line-height:1.6}
+.help-sec-tx b{display:block;font-size:14px}
+.hs-sky{background:var(--sky)}
+.hs-peach{background:var(--sub)}
+.hs-lav{background:var(--lav)}
+.hs-mint{background:var(--main)}

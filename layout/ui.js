@@ -2085,17 +2085,17 @@ function renderModal() {
     const star2Gate = getProjectUnlockGate(S.difficulty, 2);
     const star3Gate = getProjectUnlockGate(S.difficulty, 3);
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
-      <ol class="steps">
-        <li>（案件の開放について）${helpChip(pxiSvg('starF', 18) + '難易度')}<br>
+      <div class="help-secs">
+        <div class="help-sec"><div class="help-sec-ic hs-sky">${pxiSvg('starF', 34)}</div><div class="help-sec-tx"><b>案件の開放${helpChip(pxiSvg('starF', 18) + '難易度')}</b>
           ★2：会社レベル${star2Gate.requiredLevel}かつ★1案件を${star2Gate.target}件成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
-          ★3：会社レベル${star3Gate.requiredLevel}かつ★2案件を${star3Gate.target}件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
-        <li>（社員の割り当てについて）${helpChip(pxiSvg('pc', 18) + pxiSvg('pen', 18) + '能力値')}<br>
+          ★3：会社レベル${star3Gate.requiredLevel}かつ★2案件を${star3Gate.target}件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-peach">${pxiSvg('people', 34)}</div><div class="help-sec-tx"><b>社員の割り当て${helpChip(pxiSvg('pc', 18) + pxiSvg('pen', 18) + '能力値')}</b>
           割り当てた社員の能力値が合算される<br>
-          職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>
-        <li>（案件の完成について）${helpChip(pxiSvg('clip', 18) + '作業量')}${helpChip(pxiSvg('clock', 18) + '納期')}${helpChip(pxiSvg('bag', 20) + '報酬', true)}<br>
+          職種が一致する社員を割り当てると品質や案件進行速度が向上する</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-lav">${pxiSvg('clip', 34)}</div><div class="help-sec-tx"><b>案件の完成${helpChip(pxiSvg('clip', 18) + '作業量')}${helpChip(pxiSvg('clock', 18) + '納期')}${helpChip(pxiSvg('bag', 20) + '報酬', true)}</b>
           品質60点以上で完成すると成功<br>
-          納期遅れや品質不足の場合は報酬や評判が減る可能性がある</li>
-      </ol>
+          納期遅れや品質不足の場合は報酬や評判が減る可能性がある</div></div>
+      </div>
       <div class="help-modal-footer">
         <button class="btn-main" data-act="close-jobs-help">閉じる</button>
         <svg class="help-modal-art project-help-art" viewBox="0 0 96 72" role="img" aria-label="進行計画とチェックリストが描かれたプロジェクト資料のドット絵">
@@ -2126,21 +2126,21 @@ function renderModal() {
   }
   if (showEmployeeHelp) {
     body.innerHTML = `<h1 class="big-title end-title">社員の説明</h1>
-      <ol class="steps">
-        <li>（社員のスキルと担当について）<br>
+      <div class="help-secs">
+        <div class="help-sec"><div class="help-sec-ic hs-sky">${pxiSvg('people', 34)}</div><div class="help-sec-tx"><b>社員のスキルと担当</b>
           社員のスキルや担当案件を確認できる<br>
-          営業担当は毎月案件を確率で獲得し、獲得後は一定期間休職。</li>
-        <li>（士気について）<br>
+          営業担当は毎月案件を確率で獲得し、獲得後は一定期間休職。</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-peach">${pxiSvg('heartF', 34)}</div><div class="help-sec-tx"><b>士気</b>
           給与を支払えると上がり、案件や営業の担当中は下がる<br>
           納期遅れ中はさらに下がり、待機中は回復する<br>
-          60未満では作業効率が下がり、20未満では退職しやすくなる</li>
-        <li>（解雇について）<br>
+          60未満では作業効率が下がり、20未満では退職しやすくなる</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-lav">${pxiSvg('contract', 34)}</div><div class="help-sec-tx"><b>解雇</b>
           解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要<br>
-          解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がる</li>
-        <li>（社員強化について）<br>
+          解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がる</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-mint">${pxiSvg('up', 34)}</div><div class="help-sec-tx"><b>社員強化</b>
           社員一覧の「社員強化」から得意分野を強化できる<br>
-          投資タブの社員強化支援で、成功率や費用、能力上昇量を改善できます。</li>
-      </ol>
+          投資タブの社員強化支援で、成功率や費用、能力上昇量を改善できます。</div></div>
+      </div>
       <div class="help-modal-footer">
         <button class="btn-main" data-act="close-employee-help">閉じる</button>
         <div class="help-modal-art employee-help-art">
