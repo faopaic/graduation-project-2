@@ -1126,25 +1126,22 @@ function renderEndingScene() {
   const remain = months % 12;
   const text = `創業から${years}年${remain}か月`;
   return `
-    <divclass="ending-screen"style="background:rgba(0,0,0,${endingFade});">
-      <button class="act ending-skip" data-act="ending-skip">結果へ
+    <divclass="ending-screen" data-act="ending-skip" style=" background:rgba(0,0,0,${endingFade});">
+      <button class="act ending-skip" >結果へ
       </button>
       ${
-        endingStep === 0
-        ?
-        `<div class="act ending-center" data-act="ending-skip">
+        endingStep === 0 ?
+        `<div class="act ending-center">
           <div class="ending-title">
             <div class="ending-big">事業目標達成</div>
             <div class="ending-sub">${text}</div>
           </div>
         </div>`
         :
-        `<div class="ending-center">
-          <div class="ending-group">
+        `<div class = "act ending-center">
+          <div class = "act ending-group">
             ${S.employees
-              .map((e) =>
-                avatar(e.skill,e.name)
-              )
+              .map( (e) => avatar(e.skill,e.name) )
               .join('')}
           </div>
           <p>${S.companyName}は目標を達成しました。</p>
@@ -2630,7 +2627,7 @@ function renderEndingSequence() {
     text = latestHighlight.text;
   }
   return `
-    <div class="ending-screen">
+    <divclass = "act ending-screen" data-act = "ending-skip">
       <button class="ending-skip" onclick = "screenMode='end'; render();">
         結果へ
       </button>
@@ -2952,6 +2949,9 @@ document.addEventListener('click', (ev) => {
   const endReportAction = screenMode === 'end'
     && S.over?.type === 'clear'
     && ['toggle-reports', 'report-period'].includes(a);
+  if (a === 'ending-skip') {
+    endingPlaying = false; screenMode = 'end'; endView = 'result'; renderTown(); return;
+  }
   if (screenMode !== null && !endReportAction) return;
 
   if (a === 'play') {
