@@ -23,7 +23,9 @@ const investDetailOpen = {};
 let offerSkillGateOfferId = null;
 let offerSkillGateNavigationMode = false;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
+let mobileTimelineCollapsed = window.matchMedia('(max-width: 700px)').matches;
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isTouchDevice = () => window.matchMedia('(max-width: 700px)').matches;
 
 // ----- 部品 -----
 function avatar(skill, label) {
@@ -183,6 +185,32 @@ function fitTownHeight() {
   pc.style.height = Math.max(300, window.innerHeight - top - gap - 3) + 'px';  // 3 = 枠線
 }
 window.addEventListener('resize', fitTownHeight);
+
+function updateMobileHeaderHeight() {
+  if (!window.matchMedia('(max-width: 700px)').matches) {
+    document.documentElement.style.removeProperty('--mobile-hud-height');
+    document.documentElement.style.removeProperty('--mobile-fixed-header-height');
+    return;
+  }
+  const hud = document.querySelector('.hud');
+  const timebar = document.querySelector('.timebar');
+  if (!hud || !timebar) return;
+  const hudHeight = Math.ceil(hud.getBoundingClientRect().height);
+  const timebarHeight = Math.ceil(timebar.getBoundingClientRect().height);
+  document.documentElement.style.setProperty('--mobile-hud-height', `${hudHeight}px`);
+  document.documentElement.style.setProperty('--mobile-fixed-header-height', `${hudHeight + timebarHeight}px`);
+}
+
+window.addEventListener('resize', updateMobileHeaderHeight);
+window.addEventListener('DOMContentLoaded', updateMobileHeaderHeight);
+const hudForMobileHeader = document.querySelector('.hud');
+if (hudForMobileHeader && 'ResizeObserver' in window) {
+  const headerResizeObserver = new ResizeObserver(updateMobileHeaderHeight);
+  headerResizeObserver.observe(hudForMobileHeader);
+  const timebarForMobileHeader = document.querySelector('.timebar');
+  if (timebarForMobileHeader) headerResizeObserver.observe(timebarForMobileHeader);
+}
+updateMobileHeaderHeight();
 
 function toast(text, kind) {
   const el = document.createElement('div');
@@ -803,7 +831,7 @@ function townScene() {
     ${backdrop.fore}
     <g class="company" data-go="company"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#2e504a"/><rect x="${bx + 1}" y="${by + 1}" width="${bw - 2}" height="${bh - 1}" fill="#fff7ea"/><rect class="roof" x="${bx - 3}" y="${by - 4}" width="${bw + 6}" height="5" fill="${theme.roof}"/><rect x="${bx + 8}" y="${by - 16}" width="${bw - 16}" height="11" fill="#fafffd" stroke="#2e504a" stroke-width=".8"/>${rawName ? `<text x="${bx + bw / 2}" y="${by - 8}" font-size="${nameSize}" text-anchor="middle" fill="#2e504a">${esc(rawName)}</text>` : ''}${windows}<rect x="${bx + 24}" y="58" width="12" height="14" fill="#2e504a"/><rect x="${bx + 25}" y="59" width="10" height="13" fill="#6dcfb2"/><rect x="${bx + 33}" y="65" width="1" height="1" fill="#2e504a"/></g>
     ${backdrop.front}${decor}${walkers}<rect x="3" y="3" width="27" height="8" fill="#fafffd" stroke="#2e504a" stroke-width=".6"/><text x="16.5" y="9" font-size="4.4" text-anchor="middle" fill="#2e504a">${theme.name}・${month}月</text>
-  </svg><div class="small muted" style="text-align:center;margin-top:4px">▲ 会社をクリックすると、社内画面を開けます。</div>`;
+  </svg><div class="small muted" style="text-align:center;margin-top:4px">▲ 会社を${isTouchDevice() ? 'タップ' : 'クリック'}すると、社内画面を開けます。</div>`;
 }
 let townSceneSig = null;
 function renderTown() {
@@ -1093,7 +1121,7 @@ function renderEndTown() {
   let below;
   if (endView === 'town') {
     below = `<div class="panel end-mini"><div class="small">${endChipText(end)}</div><div class="end-btns"><button class="btn-main btn-sub" data-act="end-result">結果を見る</button><button class="btn-main" data-act="restart" ${debugPreviewMode ? 'disabled' : ''}>もう一度あそぶ</button></div></div>
-      <div class="small muted" style="text-align:center;margin-top:4px">▲ 会社をクリックすると、中が見られる</div>`;
+      <div class="small muted" style="text-align:center;margin-top:4px">▲ 会社を${isTouchDevice() ? 'タップ' : 'クリック'}すると、中が見られる</div>`;
   } else {
     below = `<div class="end-chip end-chip-${end}">${endChipText(end)}</div>` + endPanels(end);
   }
@@ -1145,12 +1173,18 @@ function renderTimeline() {
       </div>
     </li>`;
   }).join('');
-  $('timeline-container').innerHTML = `<div class="timeline-panel">
-    <div class="tl-head"><b>会社の歩み</b><button class="timeline-latest" data-act="timeline-latest" title="最新の歩みに移動" aria-label="最新の歩みに移動">↑</button></div>
+  $('timeline-container').innerHTML = `<div class="timeline-panel${mobileTimelineCollapsed ? ' is-collapsed' : ''}">
+    <div class="tl-head"><b>会社の歩み</b><div class="tl-actions"><button class="timeline-latest" data-act="timeline-latest" title="最新の歩みに移動" aria-label="最新の歩みに移動">↑</button><button class="timeline-toggle" data-act="timeline-toggle" aria-expanded="${!mobileTimelineCollapsed}" aria-label="${mobileTimelineCollapsed ? '会社の歩みを開く' : '会社の歩みを閉じる'}">${mobileTimelineCollapsed ? '開く' : '閉じる'}</button></div></div>
     <ol id="event-timeline" class="event-timeline">${entries || '<li class="timeline-empty">まだ記録がありません。</li>'}</ol>
   </div>`;
-  $('event-timeline').scrollTop = timelineScrollTop;
+  const updatedTimeline = $('event-timeline');
+  updatedTimeline.scrollTop = timelineScrollTop;
 }
+
+window.matchMedia('(max-width: 700px)').addEventListener('change', (event) => {
+  mobileTimelineCollapsed = event.matches;
+  if (S) renderTimeline();
+});
 
 function hintText() {
   if (S.counts.accepted === 0) return 'まずは「案件」ページで案件を受注しましょう。';
@@ -1696,6 +1730,7 @@ function renderTrack() {
 // ----- 上のバー(HUD)の空: 街の画面の空と同じ色・同じ動きにする -----
 const HD_CSS = `
   .hud { position: relative; overflow: hidden; background: var(--hd-sky, var(--main)); }
+  @media (max-width: 700px) { .hud { position: fixed; } }
   .hud.on-town .hd-lum, .hud.on-town .hd-sleigh { display: none; }
   .hud-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
   .hud > *:not(.hud-sky) { position: relative; z-index: 1; }
@@ -2741,6 +2776,11 @@ document.addEventListener('click', (ev) => {
   }
   if (a === 'timeline-latest') {
     $('event-timeline').scrollTop = 0;
+    return;
+  }
+  if (a === 'timeline-toggle') {
+    mobileTimelineCollapsed = !mobileTimelineCollapsed;
+    renderTimeline();
     return;
   }
   if (a === 'end-town') { endView = 'town'; renderTown(); return; }
