@@ -28,6 +28,9 @@ let endingPlaying = false;
 let endingStep = 0;
 let endingTimer = null;
 let endingFade = 0;
+let endingFadeTimer = null;
+let endingSlides = [];
+let endingSlideIndex = 0;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
 let mobileTimelineCollapsed = window.matchMedia('(max-width: 700px)').matches;
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1120,34 +1123,70 @@ function endPanels(end) {
   return `<div class="town-grid end-grid"><div>${left}</div><div>${right}</div></div>${chartButton}<div class="end-btns">${again}${review}</div>${dbg}`;
 }
 
+function buildEndingSlides() {
+  const highlights = S.monthlyHighlights || [];
+  const important = highlights.filter((h) => {
+    const text = h.text || '';
+    return text.includes('設立') ||
+      text.includes('Lv.') ||
+      text.includes('採用') ||
+      text.includes('大規模') ||
+      text.includes('目標を達成');
+  });
+  return important.slice(0, 5);
+}
+function getEndingSlideInfo(slide) {
+  const text = slide.text || '';
+  if (text.includes('目標を達成')) { return { type: 'clear', title: 'そして、目標達成へ', symbol: '★' };}
+  if (text.includes('設立')) { return { type: 'founding', title: 'すべてはここから始まった', symbol: '創' };}
+  if (text.includes('Lv.')) { return { type: 'level', title: '会社の成長', symbol: 'Lv' };}
+  if (text.includes('採用')) { return { type: 'hire', title: '新たな仲間との出会い', symbol: '採' };}
+  if (text.includes('大規模')) { return { type: 'big', title: '大きな挑戦', symbol: '大' };}
+  return { type: 'normal', title: '会社の歩み', symbol: '・' };
+}
+
+function renderEndingHistorySlide(slide) {
+  if (!slide) return '<div class="ending-history">会社の歩みを振り返りました。</div>';
+  const info = getEndingSlideInfo(slide);
+  return `<div class="ending-history ending-history-${info.type}">
+    <div class="ending-history-symbol">${info.symbol}</div>
+    <h2>${info.title}</h2>
+    <div class="ending-history-date">${slide.year}年目 ${slide.month}月</div>
+    <p>${esc(slide.text)}</p>
+    <div class="ending-history-progress">${endingSlideIndex + 1} / ${endingSlides.length}</div>
+  </div>`;
+}
 function renderEndingScene() {
   const months = Math.floor(S.day / 30);
   const years = Math.floor(months / 12);
   const remain = months % 12;
   const text = `創業から${years}年${remain}か月`;
+  const slide = endingSlides[endingSlideIndex];
   return `
-    <divclass="ending-screen" data-act="ending-skip" style=" background:rgba(0,0,0,${endingFade});">
-      <button class="act ending-skip" >結果へ
-      </button>
-      ${
-        endingStep === 0 ?
-        `<div class="act ending-center">
+    <div class="ending-screen" style="background:rgba(0,0,0,${endingFade});">
+      <button class="act ending-skip">結果へ</button>
+      ${endingStep === 0 ? `
+        <div class="ending-center" data-act="ending-next">
           <div class="ending-title">
             <div class="ending-big">事業目標達成</div>
             <div class="ending-sub">${text}</div>
           </div>
-        </div>`
-        :
-        `<div class = "act ending-center">
-          <div class = "act ending-group">
-            ${S.employees
-              .map( (e) => avatar(e.skill,e.name) )
-              .join('')}
+        </div>
+      ` : endingStep === 1 ? `
+        <div class="ending-center" data-act="ending-next">
+          <h2>共に歩んだ仲間たち</h2>
+          <div class="ending-group">
+            ${S.employees.map((e) => avatar(e.skill, e.name)).join('')}
           </div>
-          <p>${S.companyName}は目標を達成しました。</p>
-          <div class="small muted">クリックで結果画面へ</div>
-        </div>`
-      }
+          <p>「${esc(S.companyName || '会社')}」は${S.employees.length}名の仲間と目標を達成しました。</p>
+          <div class="small muted">クリックで次へ</div>
+        </div>
+      ` : `
+        <div class="ending-center" data-act="ending-next">
+          ${renderEndingHistorySlide(slide)}
+          <div class="small muted">クリックで次へ</div>
+        </div>
+      `}
     </div>
   `;
 }
@@ -2586,22 +2625,69 @@ function startEndingSequence() {
   endingPlaying = true;
   endingStep = 0;
   endingFade = 0;
+  endingSlides = buildEndingSlides();
+  endingSlideIndex = 0;
   if (endingTimer) {
     clearTimeout(endingTimer);
+    endingTimer = null;
   }
-  const fadeInterval = setInterval(() => {
+  if (endingFadeTimer) {
+    clearInterval(endingFadeTimer);
+    endingFadeTimer = null;
+  }
+  endingFadeTimer = setInterval(() => {
     endingFade += 0.02;
     if (endingFade >= 1) {
       endingFade = 1;
-      clearInterval(fadeInterval);
+      clearInterval(endingFadeTimer);
+      endingFadeTimer = null;
     }
     render();
   }, 50);
   endingTimer = setTimeout(() => {
     endingStep = 1;
     render();
+    endingTimer = setTimeout(() => {
+      nextEndingScene();
+    }, 5000);
   }, 6000);
   render();
+}
+function nextEndingScene() {
+  if (endingTimer) {
+    clearTimeout(endingTimer);
+    endingTimer = null;
+  }
+  if (endingStep === 0) {
+    endingStep = 1;
+  } else if (endingStep === 1) {
+    endingStep = 2;
+    endingSlideIndex = 0;
+  } else if (endingStep === 2) {
+    endingSlideIndex++;
+    if (endingSlideIndex >= endingSlides.length) {
+      finishEndingSequence();
+      return;
+    }
+  }
+  render();
+  if (endingStep === 1 || endingStep === 2) {
+    endingTimer = setTimeout(nextEndingScene, 5000);
+  }
+}
+function finishEndingSequence() {
+  if (endingTimer) {
+    clearTimeout(endingTimer);
+    endingTimer = null;
+  }
+  if (endingFadeTimer) {
+    clearInterval(endingFadeTimer);
+    endingFadeTimer = null;
+  }
+  endingPlaying = false;
+  screenMode = 'end';
+  endView = 'result';
+  renderTown();
 }
 function endingEmployeeGroup() {
   return `
@@ -2950,7 +3036,12 @@ document.addEventListener('click', (ev) => {
     && S.over?.type === 'clear'
     && ['toggle-reports', 'report-period'].includes(a);
   if (a === 'ending-skip') {
-    endingPlaying = false; screenMode = 'end'; endView = 'result'; renderTown(); return;
+    finishEndingSequence();
+    return;
+  }
+  if (a === 'ending-next') {
+    nextEndingScene();
+    return;
   }
   if (screenMode !== null && !endReportAction) return;
 
