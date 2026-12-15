@@ -1123,25 +1123,54 @@ function endPanels(end) {
   return `<div class="town-grid end-grid"><div>${left}</div><div>${right}</div></div>${chartButton}<div class="end-btns">${again}${review}</div>${dbg}`;
 }
 
+function makeEndingSlide(entry) {
+  const day = Number(entry.day) || 0;
+  const date = dateOf(day);
+  return {
+    year: Math.floor(day / 365) + 1,
+    month: date.getMonth() + 1,
+    day,
+    text: entry.text,
+    kind: entry.kind || ''
+  };
+}
 function buildEndingSlides() {
   const highlights = S.monthlyHighlights || [];
+  const history = S.fullHistory || [];
+  const founding = history.find((h) => h.kind === 'founding' || h.text?.includes('設立した'));
+  const clear = [...history].reverse().find((h) => h.kind === 'clear' || h.text?.includes('すべての目標を達成した'));
   const important = highlights.filter((h) => {
     const text = h.text || '';
-    return text.includes('設立') ||
-      text.includes('Lv.') ||
-      text.includes('採用') ||
-      text.includes('大規模') ||
-      text.includes('目標を達成');
+    return !text.includes('設立した') &&
+      !text.includes('すべての目標を達成した') &&
+      (text.includes('Lv.') ||
+       text.includes('採用') ||
+       text.includes('大規模'));
   });
-  return important.slice(0, 5);
+  const middle = important.slice(0, 5);
+  const slides = [];
+  if (founding) slides.push(makeEndingSlide(founding));
+  slides.push(...middle);
+  if (clear) slides.push(makeEndingSlide(clear));
+  return slides;
 }
 function getEndingSlideInfo(slide) {
   const text = slide.text || '';
-  if (text.includes('目標を達成')) { return { type: 'clear', title: 'そして、目標達成へ', symbol: '★' };}
-  if (text.includes('設立')) { return { type: 'founding', title: 'すべてはここから始まった', symbol: '創' };}
-  if (text.includes('Lv.')) { return { type: 'level', title: '会社の成長', symbol: 'Lv' };}
-  if (text.includes('採用')) { return { type: 'hire', title: '新たな仲間との出会い', symbol: '採' };}
-  if (text.includes('大規模')) { return { type: 'big', title: '大きな挑戦', symbol: '大' };}
+  if (slide.kind === 'clear' || text.includes('目標を達成')) {
+    return { type: 'clear', title: 'そして、目標達成へ', symbol: '★' };
+  }
+  if (slide.kind === 'founding' || text.includes('設立')) {
+    return { type: 'founding', title: 'すべてはここから始まった', symbol: '創' };
+  }
+  if (text.includes('Lv.')) {
+    return { type: 'level', title: '会社の成長', symbol: 'Lv' };
+  }
+  if (text.includes('採用')) {
+    return { type: 'hire', title: '新たな仲間との出会い', symbol: '採' };
+  }
+  if (text.includes('大規模')) {
+    return { type: 'big', title: '大きな挑戦', symbol: '大' };
+  }
   return { type: 'normal', title: '会社の歩み', symbol: '・' };
 }
 
