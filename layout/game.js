@@ -1636,12 +1636,32 @@ function goalList() {
 const goalsMet = () => goalList().every((x) => x.met);
 
 // ----- クリア評価 -----
-function getClearRank() {
-  const years = S.day / 365;
-  if (years < 1) return 'S';
-  if (years < 2) return 'A';
-  if (years < 3) return 'B';
-  if (years < 4) return 'C';
+function getClearScore() {
+  const goals = goalList();
+  const goalPoints = { money: 25, rep: 20, big: 25 };
+  const objectivePoints = goals.reduce(
+    (sum, goal) => sum + (goal.met ? goalPoints[goal.key] : 0),
+    0
+  );
+  const moneyGoal = goals.find((goal) => goal.key === 'money');
+  const reputationGoal = goals.find((goal) => goal.key === 'rep');
+  const bonusForSurplus = (goal) =>
+    7.5 * clamp((goal.cur / goal.target - 1) / 0.5, 0, 1);
+  const surplusPoints = bonusForSurplus(moneyGoal) + bonusForSurplus(reputationGoal);
+  const timePoints = 15 * clamp((CONFIG.totalDays - S.day) / 365, 0, 1);
+
+  return {
+    objectivePoints,
+    surplusPoints,
+    timePoints,
+    total: Math.round(objectivePoints + surplusPoints + timePoints)
+  };
+}
+function getClearRank(score = getClearScore().total) {
+  if (score >= 95) return 'S';
+  if (score >= 85) return 'A';
+  if (score >= 78) return 'B';
+  if (score >= 73) return 'C';
   return 'D';
 }
 function checkEnd() {
