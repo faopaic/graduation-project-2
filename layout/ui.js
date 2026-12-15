@@ -3753,7 +3753,7 @@ const PXI = {
   qa: ['..kkkkkk....', '.kbwwwwbk...', 'kbwwwwGwbk..', 'kbwwwGGwbk..', 'kbGwGGwwbk..', 'kbwGGwwwbk..', '.kbwwwwbk...', '..kkkkkNk...', '......kNNk..', '.......kNNk.', '........kkk.', '............'],
   contract: ['....kkkk....', '...knnnnk...', '.kkkkkkkkkk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwkkkkkkwk.', '.kwwwwwwwwk.', '.kwkkwwrrwk.', '.kwwwwwrrwk.', '.kkkkkkkkkk.', '............'],
   train: ['............', '.....kk.....', '...kkllkk...', '.kkllllllkk.', 'kllllllllllk', '.kkllllllkk.', '...kllllk..y', '...kllllk..y', '....kkkk...y', '...........y', '............', '............'],
-  up: ['....kk......', '...kggk.....', '..kggggk....', '.kggggggk...', 'kkkkggkkkk..', '...kggk.....', '...kggk.....', '...kggk.....', '...kkkk.....', '............', '............', '............'],
+  up: ['............', '.....kk.....', '....kggk....', '...kggggk...', '..kggggggk..', '.kkkkggkkkk.', '....kggk....', '....kggk....', '....kggk....', '....kkkk....', '............', '............'],
   chart: ['............', '............', '.........kkk', '.........kgk', '.........kgk', '.....kkk.kgk', '.....kgk.kgk', '.kkk.kgk.kgk', '.kgk.kgk.kgk', '.kgk.kgk.kgk', '.kgk.kgk.kgk', 'kkkkkkkkkkkk']
 };
 function pxiSvg(name, size) {
