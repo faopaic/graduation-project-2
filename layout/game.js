@@ -330,7 +330,7 @@ function newGame(
     nextManagementDay: 10,
     nextOfferDay: 14,
     nextCandDay: 60,
-    log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', assignmentJobId: null,
+    log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', selectedRecruitCandidateIds: [], assignmentJobId: null,
     monthlyHighlights: [],
     fullHistory: [],
     monthlyReports: [], reportMonthIndex: 0, reportSales: 0, reportExpenses: 0,
@@ -661,6 +661,7 @@ function autoAssign(targetJob) {
 // ----- 採用 -----
 function refreshCandidates(skill) {
   S.candidates = [];
+  S.selectedRecruitCandidateIds = [];
   for (let i = 0; i < 4; i++) {
     const candidate = makeCandidate(skill);
     if (!candidate) break;
@@ -695,6 +696,36 @@ function hire(id) {
   autoAssign();
   S.dirty = true;
   return { ok: true, msg: `${c.name}が入社しました。月間支出が${yen(c.salary)}増えます。` };
+}
+function hireMany(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return { ok: false, msg: '採用する候補者を選択してください。' };
+  }
+  const candidateIds = [...new Set(ids.map(Number))];
+  if (
+    candidateIds.length !== ids.length
+    || candidateIds.some((id) => !Number.isInteger(id))
+  ) {
+    return { ok: false, msg: '候補者の選択内容が無効です。' };
+  }
+  const candidates = candidateIds.map((id) => S.candidates.find((candidate) => candidate.id === id));
+  if (candidates.some((candidate) => !candidate)) {
+    return { ok: false, msg: '選択した候補者は採用できません。画面を更新してください。' };
+  }
+  const freeSlots = levelInfo().slots - S.employees.length;
+  if (candidateIds.length > freeSlots) {
+    return { ok: false, msg: `採用できる空き枠は${freeSlots}人分です。` };
+  }
+
+  for (const id of candidateIds) {
+    const result = hire(id);
+    if (!result.ok) return result;
+  }
+  const salaryIncrease = candidates.reduce((sum, candidate) => sum + candidate.salary, 0);
+  return {
+    ok: true,
+    msg: `${candidates.length}人を採用しました。月間支出が${yen(salaryIncrease)}増えます。`
+  };
 }
 
 function availableDatabaseEmployees() {
@@ -1636,12 +1667,32 @@ function goalList() {
 const goalsMet = () => goalList().every((x) => x.met);
 
 // ----- クリア評価 -----
-function getClearRank() {
-  const years = S.day / 365;
-  if (years < 1) return 'S';
-  if (years < 2) return 'A';
-  if (years < 3) return 'B';
-  if (years < 4) return 'C';
+function getClearScore() {
+  const goals = goalList();
+  const goalPoints = { money: 25, rep: 20, big: 25 };
+  const objectivePoints = goals.reduce(
+    (sum, goal) => sum + (goal.met ? goalPoints[goal.key] : 0),
+    0
+  );
+  const moneyGoal = goals.find((goal) => goal.key === 'money');
+  const reputationGoal = goals.find((goal) => goal.key === 'rep');
+  const bonusForSurplus = (goal) =>
+    7.5 * clamp((goal.cur / goal.target - 1) / 0.5, 0, 1);
+  const surplusPoints = bonusForSurplus(moneyGoal) + bonusForSurplus(reputationGoal);
+  const timePoints = 15 * clamp((CONFIG.totalDays - S.day) / 365, 0, 1);
+
+  return {
+    objectivePoints,
+    surplusPoints,
+    timePoints,
+    total: Math.round(objectivePoints + surplusPoints + timePoints)
+  };
+}
+function getClearRank(score = getClearScore().total) {
+  if (score >= 95) return 'S';
+  if (score >= 85) return 'A';
+  if (score >= 78) return 'B';
+  if (score >= 73) return 'C';
   return 'D';
 }
 function checkEnd() {

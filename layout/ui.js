@@ -879,8 +879,15 @@ const END_THEME = {
 const END_LABEL = { clear: '★ クリア', bankrupt: '× ゲームオーバー', timeout: '◆ タイムアップ' };
 const END_WIND = { gusts: `<g class="eg-gusts" fill="#8a93ad"><g transform="translate(110 2)"><rect x="27" y="0" width="1" height="1" style="animation-delay:0.00s"/><rect x="26" y="1" width="1" height="1" style="animation-delay:0.02s"/><rect x="26" y="2" width="1" height="1" style="animation-delay:0.04s"/><rect x="25" y="2" width="1" height="1" style="animation-delay:0.06s"/><rect x="25" y="3" width="1" height="1" style="animation-delay:0.08s"/><rect x="24" y="3" width="1" height="1" style="animation-delay:0.10s"/><rect x="24" y="4" width="1" height="1" style="animation-delay:0.12s"/><rect x="23" y="4" width="1" height="1" style="animation-delay:0.14s"/><rect x="23" y="5" width="1" height="1" style="animation-delay:0.16s"/><rect x="22" y="5" width="1" height="1" style="animation-delay:0.18s"/><rect x="21" y="5" width="1" height="1" style="animation-delay:0.20s"/><rect x="21" y="6" width="1" height="1" style="animation-delay:0.22s"/><rect x="20" y="6" width="1" height="1" style="animation-delay:0.24s"/><rect x="19" y="6" width="1" height="1" style="animation-delay:0.26s"/><rect x="19" y="7" width="1" height="1" style="animation-delay:0.28s"/><rect x="18" y="7" width="1" height="1" style="animation-delay:0.30s"/><rect x="17" y="7" width="1" height="1" style="animation-delay:0.32s"/><rect x="16" y="7" width="1" height="1" style="animation-delay:0.34s"/><rect x="15" y="7" width="1" height="1" style="animation-delay:0.36s"/><rect x="13" y="6" width="1" height="1" style="animation-delay:0.38s"/><rect x="12" y="6" width="1" height="1" style="animation-delay:0.40s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:0.42s"/><rect x="12" y="4" width="1" height="1" style="animation-delay:0.44s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:0.46s"/><rect x="13" y="3" width="1" height="1" style="animation-delay:0.48s"/><rect x="13" y="2" width="1" height="1" style="animation-delay:0.50s"/><rect x="14" y="2" width="1" height="1" style="animation-delay:0.52s"/><rect x="15" y="2" width="1" height="1" style="animation-delay:0.54s"/><rect x="15" y="3" width="1" height="1" style="animation-delay:0.56s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:0.58s"/><rect x="15" y="5" width="1" height="1" style="animation-delay:0.60s"/><rect x="15" y="6" width="1" height="1" style="animation-delay:0.62s"/><rect x="14" y="6" width="1" height="1" style="animation-delay:0.64s"/><rect x="14" y="7" width="1" height="1" style="animation-delay:0.66s"/><rect x="13" y="7" width="1" height="1" style="animation-delay:0.68s"/><rect x="13" y="8" width="1" height="1" style="animation-delay:0.70s"/><rect x="12" y="8" width="1" height="1" style="animation-delay:0.72s"/><rect x="12" y="9" width="1" height="1" style="animation-delay:0.74s"/><rect x="11" y="9" width="1" height="1" style="animation-delay:0.76s"/><rect x="11" y="10" width="1" height="1" style="animation-delay:0.78s"/><rect x="10" y="10" width="1" height="1" style="animation-delay:0.80s"/><rect x="9" y="10" width="1" height="1" style="animation-delay:0.82s"/><rect x="9" y="11" width="1" height="1" style="animation-delay:0.84s"/><rect x="8" y="11" width="1" height="1" style="animation-delay:0.86s"/><rect x="7" y="11" width="1" height="1" style="animation-delay:0.88s"/><rect x="7" y="12" width="1" height="1" style="animation-delay:0.90s"/><rect x="6" y="12" width="1" height="1" style="animation-delay:0.92s"/><rect x="5" y="12" width="1" height="1" style="animation-delay:0.94s"/><rect x="4" y="12" width="1" height="1" style="animation-delay:0.96s"/><rect x="3" y="12" width="1" height="1" style="animation-delay:0.98s"/><rect x="2" y="12" width="1" height="1" style="animation-delay:1.00s"/><rect x="1" y="12" width="1" height="1" style="animation-delay:1.02s"/><rect x="1" y="11" width="1" height="1" style="animation-delay:1.04s"/><rect x="0" y="11" width="1" height="1" style="animation-delay:1.06s"/><rect x="0" y="10" width="1" height="1" style="animation-delay:1.08s"/><rect x="0" y="9" width="1" height="1" style="animation-delay:1.10s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:1.12s"/></g><g transform="translate(150 8)"><rect x="28" y="0" width="1" height="1" style="animation-delay:0.30s"/><rect x="27" y="1" width="1" height="1" style="animation-delay:0.32s"/><rect x="26" y="1" width="1" height="1" style="animation-delay:0.34s"/><rect x="26" y="2" width="1" height="1" style="animation-delay:0.36s"/><rect x="25" y="2" width="1" height="1" style="animation-delay:0.38s"/><rect x="24" y="3" width="1" height="1" style="animation-delay:0.40s"/><rect x="23" y="3" width="1" height="1" style="animation-delay:0.42s"/><rect x="23" y="4" width="1" height="1" style="animation-delay:0.44s"/><rect x="22" y="4" width="1" height="1" style="animation-delay:0.46s"/><rect x="21" y="5" width="1" height="1" style="animation-delay:0.48s"/><rect x="20" y="6" width="1" height="1" style="animation-delay:0.50s"/><rect x="19" y="6" width="1" height="1" style="animation-delay:0.52s"/><rect x="19" y="7" width="1" height="1" style="animation-delay:0.54s"/><rect x="18" y="7" width="1" height="1" style="animation-delay:0.56s"/><rect x="17" y="8" width="1" height="1" style="animation-delay:0.58s"/><rect x="16" y="8" width="1" height="1" style="animation-delay:0.60s"/><rect x="15" y="9" width="1" height="1" style="animation-delay:0.62s"/><rect x="14" y="9" width="1" height="1" style="animation-delay:0.64s"/><rect x="14" y="10" width="1" height="1" style="animation-delay:0.66s"/><rect x="13" y="10" width="1" height="1" style="animation-delay:0.68s"/><rect x="12" y="11" width="1" height="1" style="animation-delay:0.70s"/><rect x="11" y="11" width="1" height="1" style="animation-delay:0.72s"/><rect x="10" y="12" width="1" height="1" style="animation-delay:0.74s"/><rect x="9" y="12" width="1" height="1" style="animation-delay:0.76s"/><rect x="8" y="12" width="1" height="1" style="animation-delay:0.78s"/><rect x="8" y="13" width="1" height="1" style="animation-delay:0.80s"/><rect x="7" y="13" width="1" height="1" style="animation-delay:0.82s"/><rect x="6" y="14" width="1" height="1" style="animation-delay:0.84s"/><rect x="5" y="14" width="1" height="1" style="animation-delay:0.86s"/><rect x="4" y="14" width="1" height="1" style="animation-delay:0.88s"/><rect x="4" y="15" width="1" height="1" style="animation-delay:0.90s"/><rect x="3" y="15" width="1" height="1" style="animation-delay:0.92s"/><rect x="2" y="15" width="1" height="1" style="animation-delay:0.94s"/><rect x="1" y="15" width="1" height="1" style="animation-delay:0.96s"/><rect x="1" y="16" width="1" height="1" style="animation-delay:0.98s"/><rect x="0" y="16" width="1" height="1" style="animation-delay:1.00s"/></g><g transform="translate(150 40)"><rect x="21" y="0" width="1" height="1" style="animation-delay:1.20s"/><rect x="20" y="0" width="1" height="1" style="animation-delay:1.22s"/><rect x="20" y="1" width="1" height="1" style="animation-delay:1.24s"/><rect x="19" y="1" width="1" height="1" style="animation-delay:1.26s"/><rect x="19" y="2" width="1" height="1" style="animation-delay:1.28s"/><rect x="18" y="2" width="1" height="1" style="animation-delay:1.30s"/><rect x="18" y="3" width="1" height="1" style="animation-delay:1.32s"/><rect x="17" y="3" width="1" height="1" style="animation-delay:1.34s"/><rect x="17" y="4" width="1" height="1" style="animation-delay:1.36s"/><rect x="16" y="4" width="1" height="1" style="animation-delay:1.38s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:1.40s"/><rect x="14" y="4" width="1" height="1" style="animation-delay:1.42s"/><rect x="14" y="5" width="1" height="1" style="animation-delay:1.44s"/><rect x="13" y="5" width="1" height="1" style="animation-delay:1.46s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:1.48s"/><rect x="10" y="4" width="1" height="1" style="animation-delay:1.50s"/><rect x="10" y="3" width="1" height="1" style="animation-delay:1.52s"/><rect x="9" y="3" width="1" height="1" style="animation-delay:1.54s"/><rect x="9" y="2" width="1" height="1" style="animation-delay:1.56s"/><rect x="10" y="2" width="1" height="1" style="animation-delay:1.58s"/><rect x="10" y="1" width="1" height="1" style="animation-delay:1.60s"/><rect x="11" y="1" width="1" height="1" style="animation-delay:1.62s"/><rect x="11" y="0" width="1" height="1" style="animation-delay:1.64s"/><rect x="12" y="0" width="1" height="1" style="animation-delay:1.66s"/><rect x="12" y="1" width="1" height="1" style="animation-delay:1.68s"/><rect x="12" y="2" width="1" height="1" style="animation-delay:1.70s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:1.72s"/><rect x="11" y="4" width="1" height="1" style="animation-delay:1.74s"/><rect x="11" y="5" width="1" height="1" style="animation-delay:1.76s"/><rect x="10" y="5" width="1" height="1" style="animation-delay:1.78s"/><rect x="10" y="6" width="1" height="1" style="animation-delay:1.80s"/><rect x="9" y="6" width="1" height="1" style="animation-delay:1.82s"/><rect x="9" y="7" width="1" height="1" style="animation-delay:1.84s"/><rect x="8" y="7" width="1" height="1" style="animation-delay:1.86s"/><rect x="7" y="7" width="1" height="1" style="animation-delay:1.88s"/><rect x="7" y="8" width="1" height="1" style="animation-delay:1.90s"/><rect x="6" y="8" width="1" height="1" style="animation-delay:1.92s"/><rect x="5" y="8" width="1" height="1" style="animation-delay:1.94s"/><rect x="5" y="9" width="1" height="1" style="animation-delay:1.96s"/><rect x="4" y="9" width="1" height="1" style="animation-delay:1.98s"/><rect x="3" y="9" width="1" height="1" style="animation-delay:2.00s"/><rect x="2" y="9" width="1" height="1" style="animation-delay:2.02s"/><rect x="1" y="8" width="1" height="1" style="animation-delay:2.04s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:2.06s"/><rect x="0" y="7" width="1" height="1" style="animation-delay:2.08s"/><rect x="0" y="6" width="1" height="1" style="animation-delay:2.10s"/></g><g transform="translate(92 26)"><rect x="24" y="0" width="1" height="1" style="animation-delay:1.50s"/><rect x="23" y="1" width="1" height="1" style="animation-delay:1.52s"/><rect x="22" y="1" width="1" height="1" style="animation-delay:1.54s"/><rect x="22" y="2" width="1" height="1" style="animation-delay:1.56s"/><rect x="21" y="2" width="1" height="1" style="animation-delay:1.58s"/><rect x="20" y="3" width="1" height="1" style="animation-delay:1.60s"/><rect x="19" y="3" width="1" height="1" style="animation-delay:1.62s"/><rect x="19" y="4" width="1" height="1" style="animation-delay:1.64s"/><rect x="18" y="4" width="1" height="1" style="animation-delay:1.66s"/><rect x="17" y="5" width="1" height="1" style="animation-delay:1.68s"/><rect x="16" y="5" width="1" height="1" style="animation-delay:1.70s"/><rect x="16" y="6" width="1" height="1" style="animation-delay:1.72s"/><rect x="15" y="6" width="1" height="1" style="animation-delay:1.74s"/><rect x="14" y="6" width="1" height="1" style="animation-delay:1.76s"/><rect x="14" y="7" width="1" height="1" style="animation-delay:1.78s"/><rect x="13" y="7" width="1" height="1" style="animation-delay:1.80s"/><rect x="12" y="8" width="1" height="1" style="animation-delay:1.82s"/><rect x="11" y="8" width="1" height="1" style="animation-delay:1.84s"/><rect x="10" y="9" width="1" height="1" style="animation-delay:1.86s"/><rect x="9" y="9" width="1" height="1" style="animation-delay:1.88s"/><rect x="8" y="10" width="1" height="1" style="animation-delay:1.90s"/><rect x="7" y="10" width="1" height="1" style="animation-delay:1.92s"/><rect x="6" y="11" width="1" height="1" style="animation-delay:1.94s"/><rect x="5" y="11" width="1" height="1" style="animation-delay:1.96s"/><rect x="4" y="11" width="1" height="1" style="animation-delay:1.98s"/><rect x="4" y="12" width="1" height="1" style="animation-delay:2.00s"/><rect x="3" y="12" width="1" height="1" style="animation-delay:2.02s"/><rect x="2" y="12" width="1" height="1" style="animation-delay:2.04s"/><rect x="1" y="13" width="1" height="1" style="animation-delay:2.06s"/><rect x="0" y="13" width="1" height="1" style="animation-delay:2.08s"/></g><g transform="translate(52 34)"><rect x="27" y="0" width="1" height="1" style="animation-delay:2.00s"/><rect x="26" y="1" width="1" height="1" style="animation-delay:2.02s"/><rect x="26" y="2" width="1" height="1" style="animation-delay:2.04s"/><rect x="25" y="2" width="1" height="1" style="animation-delay:2.06s"/><rect x="25" y="3" width="1" height="1" style="animation-delay:2.08s"/><rect x="24" y="3" width="1" height="1" style="animation-delay:2.10s"/><rect x="24" y="4" width="1" height="1" style="animation-delay:2.12s"/><rect x="23" y="4" width="1" height="1" style="animation-delay:2.14s"/><rect x="23" y="5" width="1" height="1" style="animation-delay:2.16s"/><rect x="22" y="5" width="1" height="1" style="animation-delay:2.18s"/><rect x="21" y="5" width="1" height="1" style="animation-delay:2.20s"/><rect x="21" y="6" width="1" height="1" style="animation-delay:2.22s"/><rect x="20" y="6" width="1" height="1" style="animation-delay:2.24s"/><rect x="19" y="6" width="1" height="1" style="animation-delay:2.26s"/><rect x="19" y="7" width="1" height="1" style="animation-delay:2.28s"/><rect x="18" y="7" width="1" height="1" style="animation-delay:2.30s"/><rect x="17" y="7" width="1" height="1" style="animation-delay:2.32s"/><rect x="16" y="7" width="1" height="1" style="animation-delay:2.34s"/><rect x="15" y="7" width="1" height="1" style="animation-delay:2.36s"/><rect x="13" y="6" width="1" height="1" style="animation-delay:2.38s"/><rect x="12" y="6" width="1" height="1" style="animation-delay:2.40s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:2.42s"/><rect x="12" y="4" width="1" height="1" style="animation-delay:2.44s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:2.46s"/><rect x="13" y="3" width="1" height="1" style="animation-delay:2.48s"/><rect x="13" y="2" width="1" height="1" style="animation-delay:2.50s"/><rect x="14" y="2" width="1" height="1" style="animation-delay:2.52s"/><rect x="15" y="2" width="1" height="1" style="animation-delay:2.54s"/><rect x="15" y="3" width="1" height="1" style="animation-delay:2.56s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:2.58s"/><rect x="15" y="5" width="1" height="1" style="animation-delay:2.60s"/><rect x="15" y="6" width="1" height="1" style="animation-delay:2.62s"/><rect x="14" y="6" width="1" height="1" style="animation-delay:2.64s"/><rect x="14" y="7" width="1" height="1" style="animation-delay:2.66s"/><rect x="13" y="7" width="1" height="1" style="animation-delay:2.68s"/><rect x="13" y="8" width="1" height="1" style="animation-delay:2.70s"/><rect x="12" y="8" width="1" height="1" style="animation-delay:2.72s"/><rect x="12" y="9" width="1" height="1" style="animation-delay:2.74s"/><rect x="11" y="9" width="1" height="1" style="animation-delay:2.76s"/><rect x="11" y="10" width="1" height="1" style="animation-delay:2.78s"/><rect x="10" y="10" width="1" height="1" style="animation-delay:2.80s"/><rect x="9" y="10" width="1" height="1" style="animation-delay:2.82s"/><rect x="9" y="11" width="1" height="1" style="animation-delay:2.84s"/><rect x="8" y="11" width="1" height="1" style="animation-delay:2.86s"/><rect x="7" y="11" width="1" height="1" style="animation-delay:2.88s"/><rect x="7" y="12" width="1" height="1" style="animation-delay:2.90s"/><rect x="6" y="12" width="1" height="1" style="animation-delay:2.92s"/><rect x="5" y="12" width="1" height="1" style="animation-delay:2.94s"/><rect x="4" y="12" width="1" height="1" style="animation-delay:2.96s"/><rect x="3" y="12" width="1" height="1" style="animation-delay:2.98s"/><rect x="2" y="12" width="1" height="1" style="animation-delay:3.00s"/><rect x="1" y="12" width="1" height="1" style="animation-delay:3.02s"/><rect x="1" y="11" width="1" height="1" style="animation-delay:3.04s"/><rect x="0" y="11" width="1" height="1" style="animation-delay:3.06s"/><rect x="0" y="10" width="1" height="1" style="animation-delay:3.08s"/><rect x="0" y="9" width="1" height="1" style="animation-delay:3.10s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:3.12s"/></g><g transform="translate(16 8)"><rect x="21" y="0" width="1" height="1" style="animation-delay:0.60s"/><rect x="20" y="0" width="1" height="1" style="animation-delay:0.62s"/><rect x="20" y="1" width="1" height="1" style="animation-delay:0.64s"/><rect x="19" y="1" width="1" height="1" style="animation-delay:0.66s"/><rect x="19" y="2" width="1" height="1" style="animation-delay:0.68s"/><rect x="18" y="2" width="1" height="1" style="animation-delay:0.70s"/><rect x="18" y="3" width="1" height="1" style="animation-delay:0.72s"/><rect x="17" y="3" width="1" height="1" style="animation-delay:0.74s"/><rect x="17" y="4" width="1" height="1" style="animation-delay:0.76s"/><rect x="16" y="4" width="1" height="1" style="animation-delay:0.78s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:0.80s"/><rect x="14" y="4" width="1" height="1" style="animation-delay:0.82s"/><rect x="14" y="5" width="1" height="1" style="animation-delay:0.84s"/><rect x="13" y="5" width="1" height="1" style="animation-delay:0.86s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:0.88s"/><rect x="10" y="4" width="1" height="1" style="animation-delay:0.90s"/><rect x="10" y="3" width="1" height="1" style="animation-delay:0.92s"/><rect x="9" y="3" width="1" height="1" style="animation-delay:0.94s"/><rect x="9" y="2" width="1" height="1" style="animation-delay:0.96s"/><rect x="10" y="2" width="1" height="1" style="animation-delay:0.98s"/><rect x="10" y="1" width="1" height="1" style="animation-delay:1.00s"/><rect x="11" y="1" width="1" height="1" style="animation-delay:1.02s"/><rect x="11" y="0" width="1" height="1" style="animation-delay:1.04s"/><rect x="12" y="0" width="1" height="1" style="animation-delay:1.06s"/><rect x="12" y="1" width="1" height="1" style="animation-delay:1.08s"/><rect x="12" y="2" width="1" height="1" style="animation-delay:1.10s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:1.12s"/><rect x="11" y="4" width="1" height="1" style="animation-delay:1.14s"/><rect x="11" y="5" width="1" height="1" style="animation-delay:1.16s"/><rect x="10" y="5" width="1" height="1" style="animation-delay:1.18s"/><rect x="10" y="6" width="1" height="1" style="animation-delay:1.20s"/><rect x="9" y="6" width="1" height="1" style="animation-delay:1.22s"/><rect x="9" y="7" width="1" height="1" style="animation-delay:1.24s"/><rect x="8" y="7" width="1" height="1" style="animation-delay:1.26s"/><rect x="7" y="7" width="1" height="1" style="animation-delay:1.28s"/><rect x="7" y="8" width="1" height="1" style="animation-delay:1.30s"/><rect x="6" y="8" width="1" height="1" style="animation-delay:1.32s"/><rect x="5" y="8" width="1" height="1" style="animation-delay:1.34s"/><rect x="5" y="9" width="1" height="1" style="animation-delay:1.36s"/><rect x="4" y="9" width="1" height="1" style="animation-delay:1.38s"/><rect x="3" y="9" width="1" height="1" style="animation-delay:1.40s"/><rect x="2" y="9" width="1" height="1" style="animation-delay:1.42s"/><rect x="1" y="8" width="1" height="1" style="animation-delay:1.44s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:1.46s"/><rect x="0" y="7" width="1" height="1" style="animation-delay:1.48s"/><rect x="0" y="6" width="1" height="1" style="animation-delay:1.50s"/></g><g transform="translate(112 50)"><rect x="21" y="0" width="1" height="1" style="animation-delay:1.70s"/><rect x="20" y="0" width="1" height="1" style="animation-delay:1.72s"/><rect x="20" y="1" width="1" height="1" style="animation-delay:1.74s"/><rect x="19" y="1" width="1" height="1" style="animation-delay:1.76s"/><rect x="19" y="2" width="1" height="1" style="animation-delay:1.78s"/><rect x="18" y="2" width="1" height="1" style="animation-delay:1.80s"/><rect x="18" y="3" width="1" height="1" style="animation-delay:1.82s"/><rect x="17" y="3" width="1" height="1" style="animation-delay:1.84s"/><rect x="17" y="4" width="1" height="1" style="animation-delay:1.86s"/><rect x="16" y="4" width="1" height="1" style="animation-delay:1.88s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:1.90s"/><rect x="14" y="4" width="1" height="1" style="animation-delay:1.92s"/><rect x="14" y="5" width="1" height="1" style="animation-delay:1.94s"/><rect x="13" y="5" width="1" height="1" style="animation-delay:1.96s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:1.98s"/><rect x="10" y="4" width="1" height="1" style="animation-delay:2.00s"/><rect x="10" y="3" width="1" height="1" style="animation-delay:2.02s"/><rect x="9" y="3" width="1" height="1" style="animation-delay:2.04s"/><rect x="9" y="2" width="1" height="1" style="animation-delay:2.06s"/><rect x="10" y="2" width="1" height="1" style="animation-delay:2.08s"/><rect x="10" y="1" width="1" height="1" style="animation-delay:2.10s"/><rect x="11" y="1" width="1" height="1" style="animation-delay:2.12s"/><rect x="11" y="0" width="1" height="1" style="animation-delay:2.14s"/><rect x="12" y="0" width="1" height="1" style="animation-delay:2.16s"/><rect x="12" y="1" width="1" height="1" style="animation-delay:2.18s"/><rect x="12" y="2" width="1" height="1" style="animation-delay:2.20s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:2.22s"/><rect x="11" y="4" width="1" height="1" style="animation-delay:2.24s"/><rect x="11" y="5" width="1" height="1" style="animation-delay:2.26s"/><rect x="10" y="5" width="1" height="1" style="animation-delay:2.28s"/><rect x="10" y="6" width="1" height="1" style="animation-delay:2.30s"/><rect x="9" y="6" width="1" height="1" style="animation-delay:2.32s"/><rect x="9" y="7" width="1" height="1" style="animation-delay:2.34s"/><rect x="8" y="7" width="1" height="1" style="animation-delay:2.36s"/><rect x="7" y="7" width="1" height="1" style="animation-delay:2.38s"/><rect x="7" y="8" width="1" height="1" style="animation-delay:2.40s"/><rect x="6" y="8" width="1" height="1" style="animation-delay:2.42s"/><rect x="5" y="8" width="1" height="1" style="animation-delay:2.44s"/><rect x="5" y="9" width="1" height="1" style="animation-delay:2.46s"/><rect x="4" y="9" width="1" height="1" style="animation-delay:2.48s"/><rect x="3" y="9" width="1" height="1" style="animation-delay:2.50s"/><rect x="2" y="9" width="1" height="1" style="animation-delay:2.52s"/><rect x="1" y="8" width="1" height="1" style="animation-delay:2.54s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:2.56s"/><rect x="0" y="7" width="1" height="1" style="animation-delay:2.58s"/><rect x="0" y="6" width="1" height="1" style="animation-delay:2.60s"/></g><g transform="translate(168 56)"><rect x="28" y="0" width="1" height="1" style="animation-delay:2.20s"/><rect x="27" y="1" width="1" height="1" style="animation-delay:2.22s"/><rect x="26" y="1" width="1" height="1" style="animation-delay:2.24s"/><rect x="26" y="2" width="1" height="1" style="animation-delay:2.26s"/><rect x="25" y="2" width="1" height="1" style="animation-delay:2.28s"/><rect x="24" y="3" width="1" height="1" style="animation-delay:2.30s"/><rect x="23" y="3" width="1" height="1" style="animation-delay:2.32s"/><rect x="23" y="4" width="1" height="1" style="animation-delay:2.34s"/><rect x="22" y="4" width="1" height="1" style="animation-delay:2.36s"/><rect x="21" y="5" width="1" height="1" style="animation-delay:2.38s"/><rect x="20" y="6" width="1" height="1" style="animation-delay:2.40s"/><rect x="19" y="6" width="1" height="1" style="animation-delay:2.42s"/><rect x="19" y="7" width="1" height="1" style="animation-delay:2.44s"/><rect x="18" y="7" width="1" height="1" style="animation-delay:2.46s"/><rect x="17" y="8" width="1" height="1" style="animation-delay:2.48s"/><rect x="16" y="8" width="1" height="1" style="animation-delay:2.50s"/><rect x="15" y="9" width="1" height="1" style="animation-delay:2.52s"/><rect x="14" y="9" width="1" height="1" style="animation-delay:2.54s"/><rect x="14" y="10" width="1" height="1" style="animation-delay:2.56s"/><rect x="13" y="10" width="1" height="1" style="animation-delay:2.58s"/><rect x="12" y="11" width="1" height="1" style="animation-delay:2.60s"/><rect x="11" y="11" width="1" height="1" style="animation-delay:2.62s"/><rect x="10" y="12" width="1" height="1" style="animation-delay:2.64s"/><rect x="9" y="12" width="1" height="1" style="animation-delay:2.66s"/><rect x="8" y="12" width="1" height="1" style="animation-delay:2.68s"/><rect x="8" y="13" width="1" height="1" style="animation-delay:2.70s"/><rect x="7" y="13" width="1" height="1" style="animation-delay:2.72s"/><rect x="6" y="14" width="1" height="1" style="animation-delay:2.74s"/><rect x="5" y="14" width="1" height="1" style="animation-delay:2.76s"/><rect x="4" y="14" width="1" height="1" style="animation-delay:2.78s"/><rect x="4" y="15" width="1" height="1" style="animation-delay:2.80s"/><rect x="3" y="15" width="1" height="1" style="animation-delay:2.82s"/><rect x="2" y="15" width="1" height="1" style="animation-delay:2.84s"/><rect x="1" y="15" width="1" height="1" style="animation-delay:2.86s"/><rect x="1" y="16" width="1" height="1" style="animation-delay:2.88s"/><rect x="0" y="16" width="1" height="1" style="animation-delay:2.90s"/></g></g>` };
 
+function elapsedTimeLabel(day) {
+  const elapsedMonths = Math.floor(day / 30);
+  const years = Math.floor(elapsedMonths / 12);
+  const months = elapsedMonths % 12;
+  return `${years}年${months}か月`;
+}
+
 function endChipText(end) {
-  if (end === 'clear') return `${(S.over.day / 365).toFixed(1)}年で、すべての目標を達成した！`;
+  if (end === 'clear') return `${elapsedTimeLabel(S.over.day)}で、すべての目標を達成した！`;
   if (end === 'bankrupt') return '資金がマイナスになり、会社は倒産した';
   return '5年が過ぎた。あと一歩、届かなかった';
 }
@@ -987,14 +994,6 @@ function endScene(end) {
   </svg></div>`;
 }
 
-function judgementText() {
-  const t = S.tally;
-  if (t.incidents === 0) return 'まだ障害を経験していない。';
-  if (t.hide === 0) return `障害に${t.incidents}回対応して、一度も隠さなかった。誠実な社長。`;
-  if (t.hide >= t.honest) return `障害${t.incidents}回のうち、${t.hide}回は隠す選択をした。実際の会社では、信頼を失う原因になる。`;
-  return `障害${t.incidents}回のうち、${t.hide}回は隠す選択をした。隠した障害は、あとで見つかることが多い。`;
-}
-
 function endGoalBars(end) {
   const rows = goalList().map((g) => {
     const met = end === 'clear' || g.met;
@@ -1012,9 +1011,7 @@ function endGoalBars(end) {
 }
 
 function endStatsTable(title) {
-  const t = S.tally;
   return `<table class="stats"><tr><td>完成させた案件</td><td>${S.done}件</td></tr>
-    <tr><td>対応した障害</td><td>${t.incidents}回(隠した: ${t.hide}回)</td></tr>
     <tr><td>会社Lv</td><td>Lv.${S.level}</td></tr></table>`;
 }
 
@@ -1085,16 +1082,22 @@ function renderCompanyHighlights() {
 
 function endPanels(end) {
   const o = S.over;
-  const years = (o.day / 365).toFixed(1);
+  const elapsedTime = elapsedTimeLabel(o.day);
   let left, right;
   if (end === 'clear') {
-    const rank = getClearRank();
+    const score = getClearScore();
+    const rank = getClearRank(score.total);
     const tags = ['S', 'A', 'B', 'C', 'D'].map((r) => `<span class="stag ${r === rank ? 'ok' : ''}">${r}</span>`).join('');
     left = `<div class="panel panel-hl"><div class="panel-title">クリア評価</div>
-      <div class="medal-wrap"><div class="medal medal-${rank}"><b>${rank}</b></div><div class="medal-lead">${years}年で、すべての目標を達成した。<br>会社は大きく成長した。</div></div>
+      <div class="medal-wrap"><div class="medal medal-${rank}"><b>${rank}</b></div><div class="medal-lead">${elapsedTime}で、すべての目標を達成した。<br>会社は大きく成長した。</div></div>
       <div class="chips" style="justify-content:center">${tags}</div>
-      <div class="small muted" style="text-align:center;margin-top:4px">S:1年以内 / A:2年 / B:3年 / C:4年 / D:5年</div></div>
-      <div class="lesson"><div class="small muted">あなたの判断</div>${judgementText()}</div>`;
+      <div class="small muted" style="text-align:center;margin-top:4px">評価点: ${score.total}点</div>
+      <div class="small muted" style="text-align:center;margin-top:4px">S:95点以上 / A:85点以上 / B:78点以上 / C:73点以上 / D:70点以上</div>
+      </div>
+      <div class="lesson"><div class="small muted">会社の実績</div>
+        <div>対応したイベント: ${S.counts.handled}件</div>
+        <div>成功させた案件: ${S.totalSuccessfulJobs}件</div>
+      </div>`;
     right = `<div class="panel"><div class="panel-title">達成した目標</div>${endGoalBars(end)}</div>
       <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>
       ${renderCompanyHighlights()}`;
@@ -1186,11 +1189,15 @@ function renderEndingHistorySlide(slide) {
   </div>`;
 }
 function renderEndingScene() {
+<<<<<<< HEAD
   const months = Math.floor(S.day / 30);
   const years = Math.floor(months / 12);
   const remain = months % 12;
   const text = `創業から${years}年${remain}か月`;
   const slide = endingSlides[endingSlideIndex];
+=======
+  const text = `創業から${elapsedTimeLabel(S.day)}`;
+>>>>>>> a2342473f7e230676649ab8da933d0bd61921dcf
   return `
     <div class="ending-screen" style="background:rgba(0,0,0,${endingFade});">
       <button class="act ending-skip">結果へ</button>
@@ -1703,17 +1710,25 @@ function renderRecruit() {
       <div class="recruit-actions"><button class="btn-small" data-act="back-recruit">求職者一覧に戻る</button></div>`;
     return;
   }
-  const cards = S.candidates.map((c) => `<div class="resume">
-    <div class="resume-head">履 歴 書</div><div class="resume-top"><div class="resume-photo">${avatar(c.skill, c.name + 'のドット絵')}</div>
-      <div><div class="small muted">名前</div><strong class="resume-name">${c.name}</strong><div class="small muted">スキル</div><div>${SKILLS[c.skill]}</div></div></div>
-    <div class="small resume-help">${SKILL_HELP[c.skill]}</div><div class="resume-row"><span class="muted small">月給</span><b>${yen(c.salary)}</b></div>
-    <div class="small muted">採用後の月間支出 ${yen(monthlyCost())} → ${yen(monthlyCost() + c.salary)}</div>
-    <button class="act resume-btn" data-act="hire" data-id="${c.id}">採用する</button></div>`).join('') || '<div class="card muted">現在、求職者はいません。しばらくお待ちください。</div>';
+  const selectedIds = new Set(S.selectedRecruitCandidateIds);
+  const selectedCount = selectedIds.size;
+  const cards = S.candidates.map((c) => {
+    const selected = selectedIds.has(c.id);
+    const selectionDisabled = free <= 0 || (!selected && selectedCount >= free);
+    return `<div class="resume${selected ? ' resume-selected' : ''}">
+      <div class="resume-head">履 歴 書</div><div class="resume-top"><div class="resume-photo">${avatar(c.skill, c.name + 'のドット絵')}</div>
+        <div><div class="small muted">名前</div><strong class="resume-name">${c.name}</strong><div class="small muted">スキル</div><div>${SKILLS[c.skill]}</div></div></div>
+      <div class="small resume-help">${SKILL_HELP[c.skill]}</div><div class="resume-row"><span class="muted small">月給</span><b>${yen(c.salary)}</b></div>
+      <div class="small muted">採用後の月間支出 ${yen(monthlyCost())} → ${yen(monthlyCost() + c.salary)}</div>
+      <label class="resume-select"><input type="checkbox" data-act="toggle-recruit-candidate" data-id="${c.id}" ${selected ? 'checked' : ''} ${selectionDisabled ? 'disabled' : ''}><span>採用候補に選択</span></label>
+    </div>`;
+  }).join('') || '<div class="card muted">現在、求職者はいません。しばらくお待ちください。</div>';
   $('recruit-body').innerHTML = `<h2>${eventTitle} <span class="muted small">空き枠 ${free} / 社員枠 ${slots}人</span></h2>
-    <p class="small muted legend">新しい求職者が来ました。採用すると、毎月の支出が増えます。社員枠が埋まっている場合は、会社レベルを上げると枠が増えます。</p>
+    <p class="small muted legend">採用したい候補者を複数選択し、まとめて採用できます。採用すると毎月の支出が増えます。</p>
     <h3>求職者</h3><div class="resume-grid">${cards}</div>
     <div class="recruit-actions">
       <button class="btn-small" data-act="open-staff">在籍社員を見る</button>
+      <button class="btn-main" data-act="hire-selected" ${selectedCount ? '' : 'disabled'}>選択した候補を採用（${selectedCount}人）</button>
       <button class="btn-main" data-act="finish-recruit">採用を終える</button>
     </div>`;
 }
@@ -2020,6 +2035,27 @@ function updateHeaderSky() {
 }
 
 let townMonthKey = null;
+// 評判のハート: 評判が目標のどれくらいかで、表情と色がかわる
+let lastRepHeart = 0;
+function repHeartStage(rep) {
+  const goal = (typeof getGoalReputation === 'function' ? getGoalReputation(S.difficulty) : 200) || 200;
+  const r = rep / goal;
+  if (r < 0.05) return 1;   // ないちゃう
+  if (r < 0.12) return 2;   // しょんぼり
+  if (r < 0.4) return 3;    // ふつう
+  if (r < 0.7) return 4;    // にっこり
+  if (r < 1) return 5;      // だいすき！
+  return 6;                 // きんのハート(目標達成)
+}
+function updateRepHeart() {
+  const st = repHeartStage(S.rep);
+  if (st === lastRepHeart) return;
+  lastRepHeart = st;
+  const el = $('h-rep');
+  const ico = el && el.previousElementSibling;
+  if (ico) ico.innerHTML = pxiSvg('heartR' + st, 28);
+}
+
 function updateLive() {
   updateHeaderSky();
   const mk = dateOf(S.day).getFullYear() * 12 + dateOf(S.day).getMonth();
@@ -2029,6 +2065,7 @@ function updateLive() {
   $('h-money').className = S.money < monthlyCost() * 1.5 ? 'neg' : '';
   $('h-cost').textContent = `▼ 月 ${yen(monthlyCost())}`;
   $('h-rep').textContent = S.rep;
+  updateRepHeart();
   $('h-staff').textContent = `${S.employees.length}/${levelInfo().slots}人`;
   $('h-level').textContent = `会社レベル${S.level}`;
   $('h-difficulty').textContent = `難易度: ${DIFFICULTY_NAME[S.difficulty] || 'Normal'}`;
@@ -2733,9 +2770,7 @@ function endingEmployeeGroup() {
   `;
 }
 function renderEndingSequence() {
-  const months = Math.floor(S.day / 30);
-  const years = Math.floor(months / 12);
-  const remain = months % 12;
+  const elapsedTime = elapsedTimeLabel(S.day);
   const latestHighlight = S.monthlyHighlights?.at(-1);
   let text = '事業目標を達成しました。';
   if (latestHighlight) {
@@ -2755,7 +2790,7 @@ function renderEndingSequence() {
             </h1>
             <p>
               創業から
-              ${years}年${remain}か月
+              ${elapsedTime}
             </p>
             <p>
               社員数 ${S.employees.length}名
@@ -3200,13 +3235,43 @@ document.addEventListener('click', (ev) => {
     }
   }
   else if (a === 'finish-assignment') { S.assignmentJobId = null; showPage('home', true); render(); }
-  else if (a === 'hire') { const r = hire(Number(el.dataset.id)); if (r && r.ok) playHireStamp(); done(r); }
+  else if (a === 'toggle-recruit-candidate') {
+    const id = Number(el.dataset.id);
+    if (!S.candidates.some((candidate) => candidate.id === id)) {
+      toast('この候補者は一覧にいません。', 'bad');
+      render();
+      return;
+    }
+    const selected = new Set(S.selectedRecruitCandidateIds);
+    if (selected.has(id)) {
+      selected.delete(id);
+    } else {
+      const freeSlots = levelInfo().slots - S.employees.length;
+      if (selected.size >= freeSlots) {
+        toast('社員枠を超えて候補者を選択できません。', 'bad');
+        render();
+        return;
+      }
+      selected.add(id);
+    }
+    S.selectedRecruitCandidateIds = [...selected];
+    render();
+  }
+  else if (a === 'hire-selected') {
+    const r = hireMany(S.selectedRecruitCandidateIds);
+    if (r.ok) {
+      S.selectedRecruitCandidateIds = [];
+      playHireStamp();
+    }
+    done(r);
+  }
   else if (a === 'open-recruit') { S.recruitStage = 'candidates'; showPage('recruit', true); render(); }
   else if (a === 'open-staff') { S.recruitStage = 'staff'; render(); }
   else if (a === 'back-recruit') { S.recruitStage = 'candidates'; render(); }
   else if (a === 'finish-recruit') {
     S.recruiting = false;
     S.recruitmentEvent = false;
+    S.selectedRecruitCandidateIds = [];
     if (S.recruitContractActive) {
       S.recruitContractActive = false;
       S.recruitContractJobType = null;
@@ -3662,6 +3727,13 @@ document.addEventListener('keydown', (ev) => {
 const PXI_COLORS = { k: '#2e504a', y: '#ffd34a', Y: '#e8a020', w: '#fafffd', W: '#fff7c8', g: '#6dcfb2', b: '#9fd6f5', B: '#4a90d0', G: '#2f9a78', l: '#cbbcf3', s: '#c8d0d0', S: '#8a9a9a', r: '#e0584a', R: '#a03028', p: '#ffb59e', P: '#f08a8a', n: '#c8935a', N: '#7a5230' };
 const PXI = {
   bag: ['....kkkk....', '...kyyyyk...', '....kRRk....', '...kkkkkk...', '..kyWyyyyk..', '.kyWyNyyNyYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', '.kYYYYYYYYk.', '..kkkkkkkk..'],
+  // 評判のハート（評判のたかさで表情がかわる）
+  heartR1: ['............', '..kkk..kkk..', '.kbbbkkbbbk.', 'kbWbbbbbbbbk', 'kbbbbbbbbbbk', 'kbkkkbbkkkbk', 'kbbwbbbbwbbk', '.kbwbkkbwbk.', '..kBbbbbBk..', '...kbbbbk...', '....kbbk....', '.....kk.....'],
+  heartR2: ['............', '..kkk..kkk..', '.kpppkkpppk.', 'kpWppppppppk', 'kppppppppppk', 'kppkppppkppk', 'kppppkkppppk', '.kppkppkppk.', '..kppppppk..', '...kppppk...', '....kppk....', '.....kk.....'],
+  heartR3: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrrrrrrrrrk', 'krrkrrrrkrrk', 'krrrkkkkrrrk', '.krrrrrrrrk.', '..krrrrrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
+  heartR4: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krrkrrrrkrrk', 'kPPrrrrrrPPk', '.krrkrrkrrk.', '..krrkkrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
+  heartR5: ['y....y......', '..kkk..kkk.y', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krkrkrrkrkrk', 'kPPrkkkkrPPk', '.krrkRRkrrk.', '..krrkkrrk..', '.y.krrrrk.y.', '....krrk....', '.....kk.....'],
+  heartR6: ['y....y......', '..kkk..kkk.y', '.kyyykkyyyk.', 'kywyyyyyyyyk', 'kyykyyyykyyk', 'kykykyykykyk', 'kPPykkkkyPPk', '.kyykRRkyyk.', '..kyykkyyk..', '.y.kyyyyk.y.', '....kyyk....', '.....kk.....'],
   heartF: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krrkrrrrkrrk', 'kPPrrkkrrPPk', '.krrrrrrrrk.', '..krrrrrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
   lock: ['...kkkk.....', '..k....k....', '..k....k....', '.kkkkkkkk...', '.kYYYYYYk...', '.kYYkkYYk...', '.kYYkkYYk...', '.kYYYYYYk...', '.kkkkkkkk...', '............', '............', '............'],
   starF: ['.....kk.....', '....kyyk....', '...kyyyyk...', 'kkkkyyyykkkk', 'kyWyyyyyyyyk', '.kyykyykyyk.', '.kyykyykyyk.', '.kypykkypyk.', '.kyyyyyyyyk.', '.kyyyyyyyyk.', '.kyyk..kyyk.', '.kkk....kkk.'],
