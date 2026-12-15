@@ -1635,17 +1635,25 @@ function renderRecruit() {
       <div class="recruit-actions"><button class="btn-small" data-act="back-recruit">求職者一覧に戻る</button></div>`;
     return;
   }
-  const cards = S.candidates.map((c) => `<div class="resume">
-    <div class="resume-head">履 歴 書</div><div class="resume-top"><div class="resume-photo">${avatar(c.skill, c.name + 'のドット絵')}</div>
-      <div><div class="small muted">名前</div><strong class="resume-name">${c.name}</strong><div class="small muted">スキル</div><div>${SKILLS[c.skill]}</div></div></div>
-    <div class="small resume-help">${SKILL_HELP[c.skill]}</div><div class="resume-row"><span class="muted small">月給</span><b>${yen(c.salary)}</b></div>
-    <div class="small muted">採用後の月間支出 ${yen(monthlyCost())} → ${yen(monthlyCost() + c.salary)}</div>
-    <button class="act resume-btn" data-act="hire" data-id="${c.id}">採用する</button></div>`).join('') || '<div class="card muted">現在、求職者はいません。しばらくお待ちください。</div>';
+  const selectedIds = new Set(S.selectedRecruitCandidateIds);
+  const selectedCount = selectedIds.size;
+  const cards = S.candidates.map((c) => {
+    const selected = selectedIds.has(c.id);
+    const selectionDisabled = free <= 0 || (!selected && selectedCount >= free);
+    return `<div class="resume${selected ? ' resume-selected' : ''}">
+      <div class="resume-head">履 歴 書</div><div class="resume-top"><div class="resume-photo">${avatar(c.skill, c.name + 'のドット絵')}</div>
+        <div><div class="small muted">名前</div><strong class="resume-name">${c.name}</strong><div class="small muted">スキル</div><div>${SKILLS[c.skill]}</div></div></div>
+      <div class="small resume-help">${SKILL_HELP[c.skill]}</div><div class="resume-row"><span class="muted small">月給</span><b>${yen(c.salary)}</b></div>
+      <div class="small muted">採用後の月間支出 ${yen(monthlyCost())} → ${yen(monthlyCost() + c.salary)}</div>
+      <label class="resume-select"><input type="checkbox" data-act="toggle-recruit-candidate" data-id="${c.id}" ${selected ? 'checked' : ''} ${selectionDisabled ? 'disabled' : ''}><span>採用候補に選択</span></label>
+    </div>`;
+  }).join('') || '<div class="card muted">現在、求職者はいません。しばらくお待ちください。</div>';
   $('recruit-body').innerHTML = `<h2>${eventTitle} <span class="muted small">空き枠 ${free} / 社員枠 ${slots}人</span></h2>
-    <p class="small muted legend">新しい求職者が来ました。採用すると、毎月の支出が増えます。社員枠が埋まっている場合は、会社レベルを上げると枠が増えます。</p>
+    <p class="small muted legend">採用したい候補者を複数選択し、まとめて採用できます。採用すると毎月の支出が増えます。</p>
     <h3>求職者</h3><div class="resume-grid">${cards}</div>
     <div class="recruit-actions">
       <button class="btn-small" data-act="open-staff">在籍社員を見る</button>
+      <button class="btn-main" data-act="hire-selected" ${selectedCount ? '' : 'disabled'}>選択した候補を採用（${selectedCount}人）</button>
       <button class="btn-main" data-act="finish-recruit">採用を終える</button>
     </div>`;
 }
@@ -3078,13 +3086,43 @@ document.addEventListener('click', (ev) => {
     }
   }
   else if (a === 'finish-assignment') { S.assignmentJobId = null; showPage('home', true); render(); }
-  else if (a === 'hire') { const r = hire(Number(el.dataset.id)); if (r && r.ok) playHireStamp(); done(r); }
+  else if (a === 'toggle-recruit-candidate') {
+    const id = Number(el.dataset.id);
+    if (!S.candidates.some((candidate) => candidate.id === id)) {
+      toast('この候補者は一覧にいません。', 'bad');
+      render();
+      return;
+    }
+    const selected = new Set(S.selectedRecruitCandidateIds);
+    if (selected.has(id)) {
+      selected.delete(id);
+    } else {
+      const freeSlots = levelInfo().slots - S.employees.length;
+      if (selected.size >= freeSlots) {
+        toast('社員枠を超えて候補者を選択できません。', 'bad');
+        render();
+        return;
+      }
+      selected.add(id);
+    }
+    S.selectedRecruitCandidateIds = [...selected];
+    render();
+  }
+  else if (a === 'hire-selected') {
+    const r = hireMany(S.selectedRecruitCandidateIds);
+    if (r.ok) {
+      S.selectedRecruitCandidateIds = [];
+      playHireStamp();
+    }
+    done(r);
+  }
   else if (a === 'open-recruit') { S.recruitStage = 'candidates'; showPage('recruit', true); render(); }
   else if (a === 'open-staff') { S.recruitStage = 'staff'; render(); }
   else if (a === 'back-recruit') { S.recruitStage = 'candidates'; render(); }
   else if (a === 'finish-recruit') {
     S.recruiting = false;
     S.recruitmentEvent = false;
+    S.selectedRecruitCandidateIds = [];
     if (S.recruitContractActive) {
       S.recruitContractActive = false;
       S.recruitContractJobType = null;

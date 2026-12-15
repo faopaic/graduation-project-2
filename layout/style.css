@@ -1700,6 +1700,7 @@ button[data-key]::after {
 /* ===== 履歴書 ===== */
 .resume-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
 .resume { border: var(--line); background: #fffdf4; display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; }
+.resume-selected { box-shadow: 0 0 0 3px var(--main); }
 .resume > *:not(.resume-head) { margin-left: 12px; margin-right: 12px; }
 .resume-head { padding: 6px; text-align: center; letter-spacing: .4em; background: var(--hl); border-bottom: var(--line); }
 .resume-top { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
@@ -1710,7 +1711,9 @@ button[data-key]::after {
 .resume-help { padding-bottom: 6px; border-bottom: 1px dashed #d6cfa8; }
 .resume-row { display: flex; justify-content: space-between; align-items: baseline; }
 .resume-row b { font-size: 18px; font-weight: normal; }
-.resume-btn { margin-top: 4px; }
+.resume-select { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: var(--line-thin); cursor: pointer; }
+.resume-select input { width: 18px; height: 18px; accent-color: var(--ink); }
+.recruit-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 /* ===== 社員一覧カード ===== */
 .employee-grid {

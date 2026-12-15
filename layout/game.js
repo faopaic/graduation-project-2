@@ -330,7 +330,7 @@ function newGame(
     nextManagementDay: 10,
     nextOfferDay: 14,
     nextCandDay: 60,
-    log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', assignmentJobId: null,
+    log: [], notices: [], marks: [], recruitmentEvent: false, recruiting: false, recruitStage: 'confirm', selectedRecruitCandidateIds: [], assignmentJobId: null,
     monthlyHighlights: [],
     fullHistory: [],
     monthlyReports: [], reportMonthIndex: 0, reportSales: 0, reportExpenses: 0,
@@ -661,6 +661,7 @@ function autoAssign(targetJob) {
 // ----- 採用 -----
 function refreshCandidates(skill) {
   S.candidates = [];
+  S.selectedRecruitCandidateIds = [];
   for (let i = 0; i < 4; i++) {
     const candidate = makeCandidate(skill);
     if (!candidate) break;
@@ -695,6 +696,36 @@ function hire(id) {
   autoAssign();
   S.dirty = true;
   return { ok: true, msg: `${c.name}が入社しました。月間支出が${yen(c.salary)}増えます。` };
+}
+function hireMany(ids) {
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return { ok: false, msg: '採用する候補者を選択してください。' };
+  }
+  const candidateIds = [...new Set(ids.map(Number))];
+  if (
+    candidateIds.length !== ids.length
+    || candidateIds.some((id) => !Number.isInteger(id))
+  ) {
+    return { ok: false, msg: '候補者の選択内容が無効です。' };
+  }
+  const candidates = candidateIds.map((id) => S.candidates.find((candidate) => candidate.id === id));
+  if (candidates.some((candidate) => !candidate)) {
+    return { ok: false, msg: '選択した候補者は採用できません。画面を更新してください。' };
+  }
+  const freeSlots = levelInfo().slots - S.employees.length;
+  if (candidateIds.length > freeSlots) {
+    return { ok: false, msg: `採用できる空き枠は${freeSlots}人分です。` };
+  }
+
+  for (const id of candidateIds) {
+    const result = hire(id);
+    if (!result.ok) return result;
+  }
+  const salaryIncrease = candidates.reduce((sum, candidate) => sum + candidate.salary, 0);
+  return {
+    ok: true,
+    msg: `${candidates.length}人を採用しました。月間支出が${yen(salaryIncrease)}増えます。`
+  };
 }
 
 function availableDatabaseEmployees() {
