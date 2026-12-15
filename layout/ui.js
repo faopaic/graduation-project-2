@@ -1142,15 +1142,10 @@ function buildEndingSlides() {
   const history = S.fullHistory || [];
   const founding = history.find((h) => h.kind === 'founding' || h.text?.includes('設立した'));
   const clear = [...history].reverse().find((h) => h.kind === 'clear' || h.text?.includes('すべての目標を達成した'));
-  const important = highlights.filter((h) => {
+  const middle = highlights.filter((h) => {
     const text = h.text || '';
-    return !text.includes('設立した') &&
-      !text.includes('すべての目標を達成した') &&
-      (text.includes('Lv.') ||
-       text.includes('採用') ||
-       text.includes('大規模'));
-  });
-  const middle = important.slice(0, 5);
+    return !text.includes('設立した') && !text.includes('すべての目標を達成した');
+  }).sort((a, b) => a.day - b.day);
   const slides = [];
   if (founding) slides.push(makeEndingSlide(founding));
   slides.push(...middle);
@@ -1177,6 +1172,16 @@ function getEndingSlideInfo(slide) {
   return { type: 'normal', title: '会社の歩み', symbol: '・' };
 }
 
+function renderEndingMiniMap() {
+  return `<div class="ending-mini-map">
+    ${endingSlides.map((slide, index) => {
+      const info = getEndingSlideInfo(slide);
+      const active = endingStep === 2 && index === endingSlideIndex;
+      const passed = endingStep === 2 && index < endingSlideIndex;
+      return `<div class="ending-mini-cell ${info.type} ${active ? 'active' : ''} ${passed ? 'passed' : ''}" title="${esc(`${slide.year}年目${slide.month}月 ${slide.text}`)}">${info.symbol}</div>`;
+    }).join('')}
+  </div>`;
+}
 function renderEndingHistorySlide(slide) {
   if (!slide) return '<div class="ending-history">会社の歩みを振り返りました。</div>';
   const info = getEndingSlideInfo(slide);
@@ -1215,6 +1220,11 @@ function renderEndingScene() {
           <div class="small muted">クリックで次へ</div>
         </div>
       `}
+      <div class="ending-footer">
+        ${renderEndingMiniMap()}
+        <div class="ending-progress">
+        <div class="ending-progress-fill" style="animation-duration:5000ms;"></div></div>
+      </div>
     </div>
   `;
 }

@@ -2222,3 +2222,62 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
   font-size:14px;
   opacity:.7;
 }
+.ending-footer{
+  position:absolute;
+  bottom:24px;
+  left:50%;
+  transform:translateX(-50%);
+  width:min(90%,900px);
+  z-index:10;
+}
+.ending-mini-map{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:4px;
+  margin-bottom:12px;
+}
+.ending-mini-cell{
+  width:18px;
+  height:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid #aaa;
+  background:#555;
+  color:#fff;
+  font-size:9px;
+  transition:transform .2s,background .2s;
+}
+.ending-mini-cell.founding{background:#b89a42;}
+.ending-mini-cell.hire{background:#478b58;}
+.ending-mini-cell.level{background:#397ba0;}
+.ending-mini-cell.big{background:#8054a0;}
+.ending-mini-cell.clear{background:#b58a30;}
+.ending-mini-cell.active{
+  transform:scale(1.4);
+  border:2px solid #fff;
+  box-shadow:0 0 8px #fff;
+  z-index:2;
+}
+.ending-mini-cell.passed{
+  opacity:.45;
+}
+
+.ending-progress{
+  width:100%;
+  height:6px;
+  background:#444;
+  border:1px solid #aaa;
+  overflow:hidden;
+}
+.ending-progress-fill{
+  width:0%;
+  height:100%;
+  background:#ffe08a;
+  animation:endingProgress 5s linear forwards;
+}
+@keyframes endingProgress{
+  from{width:0%;}
+  to{width:100%;}
+}
