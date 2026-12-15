@@ -2002,7 +2002,12 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
 .inv-opt em { margin-left: auto; padding: 0 6px; border: var(--line-thin); background: var(--hl); font-size: 12px; font-style: normal; white-space: nowrap; }
 .inv-opt.ng em { background: #ffe3de; border-color: var(--neg); color: var(--neg); }
 .inv-opt.done { border: var(--line-thin); border-style: dashed; background: var(--bg); opacity: .6; cursor: default; }
-@media (max-width: 700px) { .inv-opts { flex-direction: column; } }
+@media (max-width: 700px) {
+  .inv-main { flex-wrap: wrap; }
+  .inv-body { flex: 1 1 calc(100% - 64px); }
+  .inv-main > .inv-q { margin-left: auto; }
+  .inv-opts { flex-direction: column; }
+}
 .inv-card button[data-key]::after { display: none; }
 
 .history-grid{
