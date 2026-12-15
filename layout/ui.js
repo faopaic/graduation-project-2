@@ -29,7 +29,9 @@ let endingStep = 0;
 let endingTimer = null;
 let endingFade = 0;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
+let mobileTimelineCollapsed = window.matchMedia('(max-width: 700px)').matches;
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isTouchDevice = () => window.matchMedia('(max-width: 700px)').matches;
 
 // ----- 部品 -----
 function avatar(skill, label) {
@@ -189,6 +191,32 @@ function fitTownHeight() {
   pc.style.height = Math.max(300, window.innerHeight - top - gap - 3) + 'px';  // 3 = 枠線
 }
 window.addEventListener('resize', fitTownHeight);
+
+function updateMobileHeaderHeight() {
+  if (!window.matchMedia('(max-width: 700px)').matches) {
+    document.documentElement.style.removeProperty('--mobile-hud-height');
+    document.documentElement.style.removeProperty('--mobile-fixed-header-height');
+    return;
+  }
+  const hud = document.querySelector('.hud');
+  const timebar = document.querySelector('.timebar');
+  if (!hud || !timebar) return;
+  const hudHeight = Math.ceil(hud.getBoundingClientRect().height);
+  const timebarHeight = Math.ceil(timebar.getBoundingClientRect().height);
+  document.documentElement.style.setProperty('--mobile-hud-height', `${hudHeight}px`);
+  document.documentElement.style.setProperty('--mobile-fixed-header-height', `${hudHeight + timebarHeight}px`);
+}
+
+window.addEventListener('resize', updateMobileHeaderHeight);
+window.addEventListener('DOMContentLoaded', updateMobileHeaderHeight);
+const hudForMobileHeader = document.querySelector('.hud');
+if (hudForMobileHeader && 'ResizeObserver' in window) {
+  const headerResizeObserver = new ResizeObserver(updateMobileHeaderHeight);
+  headerResizeObserver.observe(hudForMobileHeader);
+  const timebarForMobileHeader = document.querySelector('.timebar');
+  if (timebarForMobileHeader) headerResizeObserver.observe(timebarForMobileHeader);
+}
+updateMobileHeaderHeight();
 
 function toast(text, kind) {
   const el = document.createElement('div');
@@ -809,7 +837,7 @@ function townScene() {
     ${backdrop.fore}
     <g class="company" data-go="company"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#2e504a"/><rect x="${bx + 1}" y="${by + 1}" width="${bw - 2}" height="${bh - 1}" fill="#fff7ea"/><rect class="roof" x="${bx - 3}" y="${by - 4}" width="${bw + 6}" height="5" fill="${theme.roof}"/><rect x="${bx + 8}" y="${by - 16}" width="${bw - 16}" height="11" fill="#fafffd" stroke="#2e504a" stroke-width=".8"/>${rawName ? `<text x="${bx + bw / 2}" y="${by - 8}" font-size="${nameSize}" text-anchor="middle" fill="#2e504a">${esc(rawName)}</text>` : ''}${windows}<rect x="${bx + 24}" y="58" width="12" height="14" fill="#2e504a"/><rect x="${bx + 25}" y="59" width="10" height="13" fill="#6dcfb2"/><rect x="${bx + 33}" y="65" width="1" height="1" fill="#2e504a"/></g>
     ${backdrop.front}${decor}${walkers}<rect x="3" y="3" width="27" height="8" fill="#fafffd" stroke="#2e504a" stroke-width=".6"/><text x="16.5" y="9" font-size="4.4" text-anchor="middle" fill="#2e504a">${theme.name}・${month}月</text>
-  </svg><div class="small muted" style="text-align:center;margin-top:4px">▲ 会社をクリックすると、社内画面を開けます。</div>`;
+  </svg><div class="small muted" style="text-align:center;margin-top:4px">▲ 会社を${isTouchDevice() ? 'タップ' : 'クリック'}すると、社内画面を開けます。</div>`;
 }
 let townSceneSig = null;
 function renderTown() {
@@ -848,8 +876,15 @@ const END_THEME = {
 const END_LABEL = { clear: '★ クリア', bankrupt: '× ゲームオーバー', timeout: '◆ タイムアップ' };
 const END_WIND = { gusts: `<g class="eg-gusts" fill="#8a93ad"><g transform="translate(110 2)"><rect x="27" y="0" width="1" height="1" style="animation-delay:0.00s"/><rect x="26" y="1" width="1" height="1" style="animation-delay:0.02s"/><rect x="26" y="2" width="1" height="1" style="animation-delay:0.04s"/><rect x="25" y="2" width="1" height="1" style="animation-delay:0.06s"/><rect x="25" y="3" width="1" height="1" style="animation-delay:0.08s"/><rect x="24" y="3" width="1" height="1" style="animation-delay:0.10s"/><rect x="24" y="4" width="1" height="1" style="animation-delay:0.12s"/><rect x="23" y="4" width="1" height="1" style="animation-delay:0.14s"/><rect x="23" y="5" width="1" height="1" style="animation-delay:0.16s"/><rect x="22" y="5" width="1" height="1" style="animation-delay:0.18s"/><rect x="21" y="5" width="1" height="1" style="animation-delay:0.20s"/><rect x="21" y="6" width="1" height="1" style="animation-delay:0.22s"/><rect x="20" y="6" width="1" height="1" style="animation-delay:0.24s"/><rect x="19" y="6" width="1" height="1" style="animation-delay:0.26s"/><rect x="19" y="7" width="1" height="1" style="animation-delay:0.28s"/><rect x="18" y="7" width="1" height="1" style="animation-delay:0.30s"/><rect x="17" y="7" width="1" height="1" style="animation-delay:0.32s"/><rect x="16" y="7" width="1" height="1" style="animation-delay:0.34s"/><rect x="15" y="7" width="1" height="1" style="animation-delay:0.36s"/><rect x="13" y="6" width="1" height="1" style="animation-delay:0.38s"/><rect x="12" y="6" width="1" height="1" style="animation-delay:0.40s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:0.42s"/><rect x="12" y="4" width="1" height="1" style="animation-delay:0.44s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:0.46s"/><rect x="13" y="3" width="1" height="1" style="animation-delay:0.48s"/><rect x="13" y="2" width="1" height="1" style="animation-delay:0.50s"/><rect x="14" y="2" width="1" height="1" style="animation-delay:0.52s"/><rect x="15" y="2" width="1" height="1" style="animation-delay:0.54s"/><rect x="15" y="3" width="1" height="1" style="animation-delay:0.56s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:0.58s"/><rect x="15" y="5" width="1" height="1" style="animation-delay:0.60s"/><rect x="15" y="6" width="1" height="1" style="animation-delay:0.62s"/><rect x="14" y="6" width="1" height="1" style="animation-delay:0.64s"/><rect x="14" y="7" width="1" height="1" style="animation-delay:0.66s"/><rect x="13" y="7" width="1" height="1" style="animation-delay:0.68s"/><rect x="13" y="8" width="1" height="1" style="animation-delay:0.70s"/><rect x="12" y="8" width="1" height="1" style="animation-delay:0.72s"/><rect x="12" y="9" width="1" height="1" style="animation-delay:0.74s"/><rect x="11" y="9" width="1" height="1" style="animation-delay:0.76s"/><rect x="11" y="10" width="1" height="1" style="animation-delay:0.78s"/><rect x="10" y="10" width="1" height="1" style="animation-delay:0.80s"/><rect x="9" y="10" width="1" height="1" style="animation-delay:0.82s"/><rect x="9" y="11" width="1" height="1" style="animation-delay:0.84s"/><rect x="8" y="11" width="1" height="1" style="animation-delay:0.86s"/><rect x="7" y="11" width="1" height="1" style="animation-delay:0.88s"/><rect x="7" y="12" width="1" height="1" style="animation-delay:0.90s"/><rect x="6" y="12" width="1" height="1" style="animation-delay:0.92s"/><rect x="5" y="12" width="1" height="1" style="animation-delay:0.94s"/><rect x="4" y="12" width="1" height="1" style="animation-delay:0.96s"/><rect x="3" y="12" width="1" height="1" style="animation-delay:0.98s"/><rect x="2" y="12" width="1" height="1" style="animation-delay:1.00s"/><rect x="1" y="12" width="1" height="1" style="animation-delay:1.02s"/><rect x="1" y="11" width="1" height="1" style="animation-delay:1.04s"/><rect x="0" y="11" width="1" height="1" style="animation-delay:1.06s"/><rect x="0" y="10" width="1" height="1" style="animation-delay:1.08s"/><rect x="0" y="9" width="1" height="1" style="animation-delay:1.10s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:1.12s"/></g><g transform="translate(150 8)"><rect x="28" y="0" width="1" height="1" style="animation-delay:0.30s"/><rect x="27" y="1" width="1" height="1" style="animation-delay:0.32s"/><rect x="26" y="1" width="1" height="1" style="animation-delay:0.34s"/><rect x="26" y="2" width="1" height="1" style="animation-delay:0.36s"/><rect x="25" y="2" width="1" height="1" style="animation-delay:0.38s"/><rect x="24" y="3" width="1" height="1" style="animation-delay:0.40s"/><rect x="23" y="3" width="1" height="1" style="animation-delay:0.42s"/><rect x="23" y="4" width="1" height="1" style="animation-delay:0.44s"/><rect x="22" y="4" width="1" height="1" style="animation-delay:0.46s"/><rect x="21" y="5" width="1" height="1" style="animation-delay:0.48s"/><rect x="20" y="6" width="1" height="1" style="animation-delay:0.50s"/><rect x="19" y="6" width="1" height="1" style="animation-delay:0.52s"/><rect x="19" y="7" width="1" height="1" style="animation-delay:0.54s"/><rect x="18" y="7" width="1" height="1" style="animation-delay:0.56s"/><rect x="17" y="8" width="1" height="1" style="animation-delay:0.58s"/><rect x="16" y="8" width="1" height="1" style="animation-delay:0.60s"/><rect x="15" y="9" width="1" height="1" style="animation-delay:0.62s"/><rect x="14" y="9" width="1" height="1" style="animation-delay:0.64s"/><rect x="14" y="10" width="1" height="1" style="animation-delay:0.66s"/><rect x="13" y="10" width="1" height="1" style="animation-delay:0.68s"/><rect x="12" y="11" width="1" height="1" style="animation-delay:0.70s"/><rect x="11" y="11" width="1" height="1" style="animation-delay:0.72s"/><rect x="10" y="12" width="1" height="1" style="animation-delay:0.74s"/><rect x="9" y="12" width="1" height="1" style="animation-delay:0.76s"/><rect x="8" y="12" width="1" height="1" style="animation-delay:0.78s"/><rect x="8" y="13" width="1" height="1" style="animation-delay:0.80s"/><rect x="7" y="13" width="1" height="1" style="animation-delay:0.82s"/><rect x="6" y="14" width="1" height="1" style="animation-delay:0.84s"/><rect x="5" y="14" width="1" height="1" style="animation-delay:0.86s"/><rect x="4" y="14" width="1" height="1" style="animation-delay:0.88s"/><rect x="4" y="15" width="1" height="1" style="animation-delay:0.90s"/><rect x="3" y="15" width="1" height="1" style="animation-delay:0.92s"/><rect x="2" y="15" width="1" height="1" style="animation-delay:0.94s"/><rect x="1" y="15" width="1" height="1" style="animation-delay:0.96s"/><rect x="1" y="16" width="1" height="1" style="animation-delay:0.98s"/><rect x="0" y="16" width="1" height="1" style="animation-delay:1.00s"/></g><g transform="translate(150 40)"><rect x="21" y="0" width="1" height="1" style="animation-delay:1.20s"/><rect x="20" y="0" width="1" height="1" style="animation-delay:1.22s"/><rect x="20" y="1" width="1" height="1" style="animation-delay:1.24s"/><rect x="19" y="1" width="1" height="1" style="animation-delay:1.26s"/><rect x="19" y="2" width="1" height="1" style="animation-delay:1.28s"/><rect x="18" y="2" width="1" height="1" style="animation-delay:1.30s"/><rect x="18" y="3" width="1" height="1" style="animation-delay:1.32s"/><rect x="17" y="3" width="1" height="1" style="animation-delay:1.34s"/><rect x="17" y="4" width="1" height="1" style="animation-delay:1.36s"/><rect x="16" y="4" width="1" height="1" style="animation-delay:1.38s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:1.40s"/><rect x="14" y="4" width="1" height="1" style="animation-delay:1.42s"/><rect x="14" y="5" width="1" height="1" style="animation-delay:1.44s"/><rect x="13" y="5" width="1" height="1" style="animation-delay:1.46s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:1.48s"/><rect x="10" y="4" width="1" height="1" style="animation-delay:1.50s"/><rect x="10" y="3" width="1" height="1" style="animation-delay:1.52s"/><rect x="9" y="3" width="1" height="1" style="animation-delay:1.54s"/><rect x="9" y="2" width="1" height="1" style="animation-delay:1.56s"/><rect x="10" y="2" width="1" height="1" style="animation-delay:1.58s"/><rect x="10" y="1" width="1" height="1" style="animation-delay:1.60s"/><rect x="11" y="1" width="1" height="1" style="animation-delay:1.62s"/><rect x="11" y="0" width="1" height="1" style="animation-delay:1.64s"/><rect x="12" y="0" width="1" height="1" style="animation-delay:1.66s"/><rect x="12" y="1" width="1" height="1" style="animation-delay:1.68s"/><rect x="12" y="2" width="1" height="1" style="animation-delay:1.70s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:1.72s"/><rect x="11" y="4" width="1" height="1" style="animation-delay:1.74s"/><rect x="11" y="5" width="1" height="1" style="animation-delay:1.76s"/><rect x="10" y="5" width="1" height="1" style="animation-delay:1.78s"/><rect x="10" y="6" width="1" height="1" style="animation-delay:1.80s"/><rect x="9" y="6" width="1" height="1" style="animation-delay:1.82s"/><rect x="9" y="7" width="1" height="1" style="animation-delay:1.84s"/><rect x="8" y="7" width="1" height="1" style="animation-delay:1.86s"/><rect x="7" y="7" width="1" height="1" style="animation-delay:1.88s"/><rect x="7" y="8" width="1" height="1" style="animation-delay:1.90s"/><rect x="6" y="8" width="1" height="1" style="animation-delay:1.92s"/><rect x="5" y="8" width="1" height="1" style="animation-delay:1.94s"/><rect x="5" y="9" width="1" height="1" style="animation-delay:1.96s"/><rect x="4" y="9" width="1" height="1" style="animation-delay:1.98s"/><rect x="3" y="9" width="1" height="1" style="animation-delay:2.00s"/><rect x="2" y="9" width="1" height="1" style="animation-delay:2.02s"/><rect x="1" y="8" width="1" height="1" style="animation-delay:2.04s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:2.06s"/><rect x="0" y="7" width="1" height="1" style="animation-delay:2.08s"/><rect x="0" y="6" width="1" height="1" style="animation-delay:2.10s"/></g><g transform="translate(92 26)"><rect x="24" y="0" width="1" height="1" style="animation-delay:1.50s"/><rect x="23" y="1" width="1" height="1" style="animation-delay:1.52s"/><rect x="22" y="1" width="1" height="1" style="animation-delay:1.54s"/><rect x="22" y="2" width="1" height="1" style="animation-delay:1.56s"/><rect x="21" y="2" width="1" height="1" style="animation-delay:1.58s"/><rect x="20" y="3" width="1" height="1" style="animation-delay:1.60s"/><rect x="19" y="3" width="1" height="1" style="animation-delay:1.62s"/><rect x="19" y="4" width="1" height="1" style="animation-delay:1.64s"/><rect x="18" y="4" width="1" height="1" style="animation-delay:1.66s"/><rect x="17" y="5" width="1" height="1" style="animation-delay:1.68s"/><rect x="16" y="5" width="1" height="1" style="animation-delay:1.70s"/><rect x="16" y="6" width="1" height="1" style="animation-delay:1.72s"/><rect x="15" y="6" width="1" height="1" style="animation-delay:1.74s"/><rect x="14" y="6" width="1" height="1" style="animation-delay:1.76s"/><rect x="14" y="7" width="1" height="1" style="animation-delay:1.78s"/><rect x="13" y="7" width="1" height="1" style="animation-delay:1.80s"/><rect x="12" y="8" width="1" height="1" style="animation-delay:1.82s"/><rect x="11" y="8" width="1" height="1" style="animation-delay:1.84s"/><rect x="10" y="9" width="1" height="1" style="animation-delay:1.86s"/><rect x="9" y="9" width="1" height="1" style="animation-delay:1.88s"/><rect x="8" y="10" width="1" height="1" style="animation-delay:1.90s"/><rect x="7" y="10" width="1" height="1" style="animation-delay:1.92s"/><rect x="6" y="11" width="1" height="1" style="animation-delay:1.94s"/><rect x="5" y="11" width="1" height="1" style="animation-delay:1.96s"/><rect x="4" y="11" width="1" height="1" style="animation-delay:1.98s"/><rect x="4" y="12" width="1" height="1" style="animation-delay:2.00s"/><rect x="3" y="12" width="1" height="1" style="animation-delay:2.02s"/><rect x="2" y="12" width="1" height="1" style="animation-delay:2.04s"/><rect x="1" y="13" width="1" height="1" style="animation-delay:2.06s"/><rect x="0" y="13" width="1" height="1" style="animation-delay:2.08s"/></g><g transform="translate(52 34)"><rect x="27" y="0" width="1" height="1" style="animation-delay:2.00s"/><rect x="26" y="1" width="1" height="1" style="animation-delay:2.02s"/><rect x="26" y="2" width="1" height="1" style="animation-delay:2.04s"/><rect x="25" y="2" width="1" height="1" style="animation-delay:2.06s"/><rect x="25" y="3" width="1" height="1" style="animation-delay:2.08s"/><rect x="24" y="3" width="1" height="1" style="animation-delay:2.10s"/><rect x="24" y="4" width="1" height="1" style="animation-delay:2.12s"/><rect x="23" y="4" width="1" height="1" style="animation-delay:2.14s"/><rect x="23" y="5" width="1" height="1" style="animation-delay:2.16s"/><rect x="22" y="5" width="1" height="1" style="animation-delay:2.18s"/><rect x="21" y="5" width="1" height="1" style="animation-delay:2.20s"/><rect x="21" y="6" width="1" height="1" style="animation-delay:2.22s"/><rect x="20" y="6" width="1" height="1" style="animation-delay:2.24s"/><rect x="19" y="6" width="1" height="1" style="animation-delay:2.26s"/><rect x="19" y="7" width="1" height="1" style="animation-delay:2.28s"/><rect x="18" y="7" width="1" height="1" style="animation-delay:2.30s"/><rect x="17" y="7" width="1" height="1" style="animation-delay:2.32s"/><rect x="16" y="7" width="1" height="1" style="animation-delay:2.34s"/><rect x="15" y="7" width="1" height="1" style="animation-delay:2.36s"/><rect x="13" y="6" width="1" height="1" style="animation-delay:2.38s"/><rect x="12" y="6" width="1" height="1" style="animation-delay:2.40s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:2.42s"/><rect x="12" y="4" width="1" height="1" style="animation-delay:2.44s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:2.46s"/><rect x="13" y="3" width="1" height="1" style="animation-delay:2.48s"/><rect x="13" y="2" width="1" height="1" style="animation-delay:2.50s"/><rect x="14" y="2" width="1" height="1" style="animation-delay:2.52s"/><rect x="15" y="2" width="1" height="1" style="animation-delay:2.54s"/><rect x="15" y="3" width="1" height="1" style="animation-delay:2.56s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:2.58s"/><rect x="15" y="5" width="1" height="1" style="animation-delay:2.60s"/><rect x="15" y="6" width="1" height="1" style="animation-delay:2.62s"/><rect x="14" y="6" width="1" height="1" style="animation-delay:2.64s"/><rect x="14" y="7" width="1" height="1" style="animation-delay:2.66s"/><rect x="13" y="7" width="1" height="1" style="animation-delay:2.68s"/><rect x="13" y="8" width="1" height="1" style="animation-delay:2.70s"/><rect x="12" y="8" width="1" height="1" style="animation-delay:2.72s"/><rect x="12" y="9" width="1" height="1" style="animation-delay:2.74s"/><rect x="11" y="9" width="1" height="1" style="animation-delay:2.76s"/><rect x="11" y="10" width="1" height="1" style="animation-delay:2.78s"/><rect x="10" y="10" width="1" height="1" style="animation-delay:2.80s"/><rect x="9" y="10" width="1" height="1" style="animation-delay:2.82s"/><rect x="9" y="11" width="1" height="1" style="animation-delay:2.84s"/><rect x="8" y="11" width="1" height="1" style="animation-delay:2.86s"/><rect x="7" y="11" width="1" height="1" style="animation-delay:2.88s"/><rect x="7" y="12" width="1" height="1" style="animation-delay:2.90s"/><rect x="6" y="12" width="1" height="1" style="animation-delay:2.92s"/><rect x="5" y="12" width="1" height="1" style="animation-delay:2.94s"/><rect x="4" y="12" width="1" height="1" style="animation-delay:2.96s"/><rect x="3" y="12" width="1" height="1" style="animation-delay:2.98s"/><rect x="2" y="12" width="1" height="1" style="animation-delay:3.00s"/><rect x="1" y="12" width="1" height="1" style="animation-delay:3.02s"/><rect x="1" y="11" width="1" height="1" style="animation-delay:3.04s"/><rect x="0" y="11" width="1" height="1" style="animation-delay:3.06s"/><rect x="0" y="10" width="1" height="1" style="animation-delay:3.08s"/><rect x="0" y="9" width="1" height="1" style="animation-delay:3.10s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:3.12s"/></g><g transform="translate(16 8)"><rect x="21" y="0" width="1" height="1" style="animation-delay:0.60s"/><rect x="20" y="0" width="1" height="1" style="animation-delay:0.62s"/><rect x="20" y="1" width="1" height="1" style="animation-delay:0.64s"/><rect x="19" y="1" width="1" height="1" style="animation-delay:0.66s"/><rect x="19" y="2" width="1" height="1" style="animation-delay:0.68s"/><rect x="18" y="2" width="1" height="1" style="animation-delay:0.70s"/><rect x="18" y="3" width="1" height="1" style="animation-delay:0.72s"/><rect x="17" y="3" width="1" height="1" style="animation-delay:0.74s"/><rect x="17" y="4" width="1" height="1" style="animation-delay:0.76s"/><rect x="16" y="4" width="1" height="1" style="animation-delay:0.78s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:0.80s"/><rect x="14" y="4" width="1" height="1" style="animation-delay:0.82s"/><rect x="14" y="5" width="1" height="1" style="animation-delay:0.84s"/><rect x="13" y="5" width="1" height="1" style="animation-delay:0.86s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:0.88s"/><rect x="10" y="4" width="1" height="1" style="animation-delay:0.90s"/><rect x="10" y="3" width="1" height="1" style="animation-delay:0.92s"/><rect x="9" y="3" width="1" height="1" style="animation-delay:0.94s"/><rect x="9" y="2" width="1" height="1" style="animation-delay:0.96s"/><rect x="10" y="2" width="1" height="1" style="animation-delay:0.98s"/><rect x="10" y="1" width="1" height="1" style="animation-delay:1.00s"/><rect x="11" y="1" width="1" height="1" style="animation-delay:1.02s"/><rect x="11" y="0" width="1" height="1" style="animation-delay:1.04s"/><rect x="12" y="0" width="1" height="1" style="animation-delay:1.06s"/><rect x="12" y="1" width="1" height="1" style="animation-delay:1.08s"/><rect x="12" y="2" width="1" height="1" style="animation-delay:1.10s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:1.12s"/><rect x="11" y="4" width="1" height="1" style="animation-delay:1.14s"/><rect x="11" y="5" width="1" height="1" style="animation-delay:1.16s"/><rect x="10" y="5" width="1" height="1" style="animation-delay:1.18s"/><rect x="10" y="6" width="1" height="1" style="animation-delay:1.20s"/><rect x="9" y="6" width="1" height="1" style="animation-delay:1.22s"/><rect x="9" y="7" width="1" height="1" style="animation-delay:1.24s"/><rect x="8" y="7" width="1" height="1" style="animation-delay:1.26s"/><rect x="7" y="7" width="1" height="1" style="animation-delay:1.28s"/><rect x="7" y="8" width="1" height="1" style="animation-delay:1.30s"/><rect x="6" y="8" width="1" height="1" style="animation-delay:1.32s"/><rect x="5" y="8" width="1" height="1" style="animation-delay:1.34s"/><rect x="5" y="9" width="1" height="1" style="animation-delay:1.36s"/><rect x="4" y="9" width="1" height="1" style="animation-delay:1.38s"/><rect x="3" y="9" width="1" height="1" style="animation-delay:1.40s"/><rect x="2" y="9" width="1" height="1" style="animation-delay:1.42s"/><rect x="1" y="8" width="1" height="1" style="animation-delay:1.44s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:1.46s"/><rect x="0" y="7" width="1" height="1" style="animation-delay:1.48s"/><rect x="0" y="6" width="1" height="1" style="animation-delay:1.50s"/></g><g transform="translate(112 50)"><rect x="21" y="0" width="1" height="1" style="animation-delay:1.70s"/><rect x="20" y="0" width="1" height="1" style="animation-delay:1.72s"/><rect x="20" y="1" width="1" height="1" style="animation-delay:1.74s"/><rect x="19" y="1" width="1" height="1" style="animation-delay:1.76s"/><rect x="19" y="2" width="1" height="1" style="animation-delay:1.78s"/><rect x="18" y="2" width="1" height="1" style="animation-delay:1.80s"/><rect x="18" y="3" width="1" height="1" style="animation-delay:1.82s"/><rect x="17" y="3" width="1" height="1" style="animation-delay:1.84s"/><rect x="17" y="4" width="1" height="1" style="animation-delay:1.86s"/><rect x="16" y="4" width="1" height="1" style="animation-delay:1.88s"/><rect x="15" y="4" width="1" height="1" style="animation-delay:1.90s"/><rect x="14" y="4" width="1" height="1" style="animation-delay:1.92s"/><rect x="14" y="5" width="1" height="1" style="animation-delay:1.94s"/><rect x="13" y="5" width="1" height="1" style="animation-delay:1.96s"/><rect x="12" y="5" width="1" height="1" style="animation-delay:1.98s"/><rect x="10" y="4" width="1" height="1" style="animation-delay:2.00s"/><rect x="10" y="3" width="1" height="1" style="animation-delay:2.02s"/><rect x="9" y="3" width="1" height="1" style="animation-delay:2.04s"/><rect x="9" y="2" width="1" height="1" style="animation-delay:2.06s"/><rect x="10" y="2" width="1" height="1" style="animation-delay:2.08s"/><rect x="10" y="1" width="1" height="1" style="animation-delay:2.10s"/><rect x="11" y="1" width="1" height="1" style="animation-delay:2.12s"/><rect x="11" y="0" width="1" height="1" style="animation-delay:2.14s"/><rect x="12" y="0" width="1" height="1" style="animation-delay:2.16s"/><rect x="12" y="1" width="1" height="1" style="animation-delay:2.18s"/><rect x="12" y="2" width="1" height="1" style="animation-delay:2.20s"/><rect x="12" y="3" width="1" height="1" style="animation-delay:2.22s"/><rect x="11" y="4" width="1" height="1" style="animation-delay:2.24s"/><rect x="11" y="5" width="1" height="1" style="animation-delay:2.26s"/><rect x="10" y="5" width="1" height="1" style="animation-delay:2.28s"/><rect x="10" y="6" width="1" height="1" style="animation-delay:2.30s"/><rect x="9" y="6" width="1" height="1" style="animation-delay:2.32s"/><rect x="9" y="7" width="1" height="1" style="animation-delay:2.34s"/><rect x="8" y="7" width="1" height="1" style="animation-delay:2.36s"/><rect x="7" y="7" width="1" height="1" style="animation-delay:2.38s"/><rect x="7" y="8" width="1" height="1" style="animation-delay:2.40s"/><rect x="6" y="8" width="1" height="1" style="animation-delay:2.42s"/><rect x="5" y="8" width="1" height="1" style="animation-delay:2.44s"/><rect x="5" y="9" width="1" height="1" style="animation-delay:2.46s"/><rect x="4" y="9" width="1" height="1" style="animation-delay:2.48s"/><rect x="3" y="9" width="1" height="1" style="animation-delay:2.50s"/><rect x="2" y="9" width="1" height="1" style="animation-delay:2.52s"/><rect x="1" y="8" width="1" height="1" style="animation-delay:2.54s"/><rect x="0" y="8" width="1" height="1" style="animation-delay:2.56s"/><rect x="0" y="7" width="1" height="1" style="animation-delay:2.58s"/><rect x="0" y="6" width="1" height="1" style="animation-delay:2.60s"/></g><g transform="translate(168 56)"><rect x="28" y="0" width="1" height="1" style="animation-delay:2.20s"/><rect x="27" y="1" width="1" height="1" style="animation-delay:2.22s"/><rect x="26" y="1" width="1" height="1" style="animation-delay:2.24s"/><rect x="26" y="2" width="1" height="1" style="animation-delay:2.26s"/><rect x="25" y="2" width="1" height="1" style="animation-delay:2.28s"/><rect x="24" y="3" width="1" height="1" style="animation-delay:2.30s"/><rect x="23" y="3" width="1" height="1" style="animation-delay:2.32s"/><rect x="23" y="4" width="1" height="1" style="animation-delay:2.34s"/><rect x="22" y="4" width="1" height="1" style="animation-delay:2.36s"/><rect x="21" y="5" width="1" height="1" style="animation-delay:2.38s"/><rect x="20" y="6" width="1" height="1" style="animation-delay:2.40s"/><rect x="19" y="6" width="1" height="1" style="animation-delay:2.42s"/><rect x="19" y="7" width="1" height="1" style="animation-delay:2.44s"/><rect x="18" y="7" width="1" height="1" style="animation-delay:2.46s"/><rect x="17" y="8" width="1" height="1" style="animation-delay:2.48s"/><rect x="16" y="8" width="1" height="1" style="animation-delay:2.50s"/><rect x="15" y="9" width="1" height="1" style="animation-delay:2.52s"/><rect x="14" y="9" width="1" height="1" style="animation-delay:2.54s"/><rect x="14" y="10" width="1" height="1" style="animation-delay:2.56s"/><rect x="13" y="10" width="1" height="1" style="animation-delay:2.58s"/><rect x="12" y="11" width="1" height="1" style="animation-delay:2.60s"/><rect x="11" y="11" width="1" height="1" style="animation-delay:2.62s"/><rect x="10" y="12" width="1" height="1" style="animation-delay:2.64s"/><rect x="9" y="12" width="1" height="1" style="animation-delay:2.66s"/><rect x="8" y="12" width="1" height="1" style="animation-delay:2.68s"/><rect x="8" y="13" width="1" height="1" style="animation-delay:2.70s"/><rect x="7" y="13" width="1" height="1" style="animation-delay:2.72s"/><rect x="6" y="14" width="1" height="1" style="animation-delay:2.74s"/><rect x="5" y="14" width="1" height="1" style="animation-delay:2.76s"/><rect x="4" y="14" width="1" height="1" style="animation-delay:2.78s"/><rect x="4" y="15" width="1" height="1" style="animation-delay:2.80s"/><rect x="3" y="15" width="1" height="1" style="animation-delay:2.82s"/><rect x="2" y="15" width="1" height="1" style="animation-delay:2.84s"/><rect x="1" y="15" width="1" height="1" style="animation-delay:2.86s"/><rect x="1" y="16" width="1" height="1" style="animation-delay:2.88s"/><rect x="0" y="16" width="1" height="1" style="animation-delay:2.90s"/></g></g>` };
 
+function elapsedTimeLabel(day) {
+  const elapsedMonths = Math.floor(day / 30);
+  const years = Math.floor(elapsedMonths / 12);
+  const months = elapsedMonths % 12;
+  return `${years}年${months}か月`;
+}
+
 function endChipText(end) {
-  if (end === 'clear') return `${(S.over.day / 365).toFixed(1)}年で、すべての目標を達成した！`;
+  if (end === 'clear') return `${elapsedTimeLabel(S.over.day)}で、すべての目標を達成した！`;
   if (end === 'bankrupt') return '資金がマイナスになり、会社は倒産した';
   return '5年が過ぎた。あと一歩、届かなかった';
 }
@@ -956,14 +991,6 @@ function endScene(end) {
   </svg></div>`;
 }
 
-function judgementText() {
-  const t = S.tally;
-  if (t.incidents === 0) return 'まだ障害を経験していない。';
-  if (t.hide === 0) return `障害に${t.incidents}回対応して、一度も隠さなかった。誠実な社長。`;
-  if (t.hide >= t.honest) return `障害${t.incidents}回のうち、${t.hide}回は隠す選択をした。実際の会社では、信頼を失う原因になる。`;
-  return `障害${t.incidents}回のうち、${t.hide}回は隠す選択をした。隠した障害は、あとで見つかることが多い。`;
-}
-
 function endGoalBars(end) {
   const rows = goalList().map((g) => {
     const met = end === 'clear' || g.met;
@@ -981,9 +1008,7 @@ function endGoalBars(end) {
 }
 
 function endStatsTable(title) {
-  const t = S.tally;
   return `<table class="stats"><tr><td>完成させた案件</td><td>${S.done}件</td></tr>
-    <tr><td>対応した障害</td><td>${t.incidents}回(隠した: ${t.hide}回)</td></tr>
     <tr><td>会社Lv</td><td>Lv.${S.level}</td></tr></table>`;
 }
 
@@ -1054,16 +1079,22 @@ function renderCompanyHighlights() {
 
 function endPanels(end) {
   const o = S.over;
-  const years = (o.day / 365).toFixed(1);
+  const elapsedTime = elapsedTimeLabel(o.day);
   let left, right;
   if (end === 'clear') {
-    const rank = getClearRank();
+    const score = getClearScore();
+    const rank = getClearRank(score.total);
     const tags = ['S', 'A', 'B', 'C', 'D'].map((r) => `<span class="stag ${r === rank ? 'ok' : ''}">${r}</span>`).join('');
     left = `<div class="panel panel-hl"><div class="panel-title">クリア評価</div>
-      <div class="medal-wrap"><div class="medal medal-${rank}"><b>${rank}</b></div><div class="medal-lead">${years}年で、すべての目標を達成した。<br>会社は大きく成長した。</div></div>
+      <div class="medal-wrap"><div class="medal medal-${rank}"><b>${rank}</b></div><div class="medal-lead">${elapsedTime}で、すべての目標を達成した。<br>会社は大きく成長した。</div></div>
       <div class="chips" style="justify-content:center">${tags}</div>
-      <div class="small muted" style="text-align:center;margin-top:4px">S:1年以内 / A:2年 / B:3年 / C:4年 / D:5年</div></div>
-      <div class="lesson"><div class="small muted">あなたの判断</div>${judgementText()}</div>`;
+      <div class="small muted" style="text-align:center;margin-top:4px">評価点: ${score.total}点</div>
+      <div class="small muted" style="text-align:center;margin-top:4px">S:95点以上 / A:85点以上 / B:78点以上 / C:73点以上 / D:70点以上</div>
+      </div>
+      <div class="lesson"><div class="small muted">会社の実績</div>
+        <div>対応したイベント: ${S.counts.handled}件</div>
+        <div>成功させた案件: ${S.totalSuccessfulJobs}件</div>
+      </div>`;
     right = `<div class="panel"><div class="panel-title">達成した目標</div>${endGoalBars(end)}</div>
       <div class="panel"><div class="panel-title">会社の記録</div>${endStatsTable()}</div>
       ${renderCompanyHighlights()}`;
@@ -1093,30 +1124,24 @@ function endPanels(end) {
 }
 
 function renderEndingScene() {
-  const months = Math.floor(S.day / 30);
-  const years = Math.floor(months / 12);
-  const remain = months % 12;
-  const text = `創業から${years}年${remain}か月`;
+  const text = `創業から${elapsedTimeLabel(S.day)}`;
   return `
-    <divclass="ending-screen"style="background:rgba(0,0,0,${endingFade});">
-      <button class="act ending-skip" data-act="ending-skip">結果へ
+    <divclass="ending-screen" data-act="ending-skip" style=" background:rgba(0,0,0,${endingFade});">
+      <button class="act ending-skip" >結果へ
       </button>
       ${
-        endingStep === 0
-        ?
-        `<div class="act ending-center" data-act="ending-skip">
+        endingStep === 0 ?
+        `<div class="act ending-center">
           <div class="ending-title">
             <div class="ending-big">事業目標達成</div>
             <div class="ending-sub">${text}</div>
           </div>
         </div>`
         :
-        `<div class="ending-center">
-          <div class="ending-group">
+        `<div class = "act ending-center">
+          <div class = "act ending-group">
             ${S.employees
-              .map((e) =>
-                avatar(e.skill,e.name)
-              )
+              .map( (e) => avatar(e.skill,e.name) )
               .join('')}
           </div>
           <p>${S.companyName}は目標を達成しました。</p>
@@ -1137,10 +1162,8 @@ function renderEndTown() {
   document.body.dataset.end = end;
   let below;
   if (endView === 'town') {
-    below = `<div class="panel end-mini"><div class="small">${endChipText(end)}</div>
-      <div class="end-btns"><button class="btn-main btn-sub" data-act="end-result">結果を見る</button>
-        <button class="btn-main" data-act="restart" ${debugPreviewMode ? 'disabled' : ''}>もう一度あそぶ</button></div></div>
-      <div class="small muted" style="text-align:center;margin-top:4px">▲ 会社をクリックすると、中が見られる</div>`;
+    below = `<div class="panel end-mini"><div class="small">${endChipText(end)}</div><div class="end-btns"><button class="btn-main btn-sub" data-act="end-result">結果を見る</button><button class="btn-main" data-act="restart" ${debugPreviewMode ? 'disabled' : ''}>もう一度あそぶ</button></div></div>
+      <div class="small muted" style="text-align:center;margin-top:4px">▲ 会社を${isTouchDevice() ? 'タップ' : 'クリック'}すると、中が見られる</div>`;
   } else {
     below = `<div class="end-chip end-chip-${end}">${endChipText(end)}</div>` + endPanels(end);
   }
@@ -1192,12 +1215,18 @@ function renderTimeline() {
       </div>
     </li>`;
   }).join('');
-  $('timeline-container').innerHTML = `<div class="timeline-panel">
-    <div class="tl-head"><b>会社の歩み</b><button class="timeline-latest" data-act="timeline-latest" title="最新の歩みに移動" aria-label="最新の歩みに移動">↑</button></div>
+  $('timeline-container').innerHTML = `<div class="timeline-panel${mobileTimelineCollapsed ? ' is-collapsed' : ''}">
+    <div class="tl-head"><b>会社の歩み</b><div class="tl-actions"><button class="timeline-latest" data-act="timeline-latest" title="最新の歩みに移動" aria-label="最新の歩みに移動">↑</button><button class="timeline-toggle" data-act="timeline-toggle" aria-expanded="${!mobileTimelineCollapsed}" aria-label="${mobileTimelineCollapsed ? '会社の歩みを開く' : '会社の歩みを閉じる'}">${mobileTimelineCollapsed ? '開く' : '閉じる'}</button></div></div>
     <ol id="event-timeline" class="event-timeline">${entries || '<li class="timeline-empty">まだ記録がありません。</li>'}</ol>
   </div>`;
-  $('event-timeline').scrollTop = timelineScrollTop;
+  const updatedTimeline = $('event-timeline');
+  updatedTimeline.scrollTop = timelineScrollTop;
 }
+
+window.matchMedia('(max-width: 700px)').addEventListener('change', (event) => {
+  mobileTimelineCollapsed = event.matches;
+  if (S) renderTimeline();
+});
 
 function hintText() {
   if (S.counts.accepted === 0) return 'まずは「案件」ページで案件を受注しましょう。';
@@ -1437,6 +1466,34 @@ function unlockLadder(gate) {
 
 const helpChip = (inner, gold) => `<span class="help-chip${gold ? ' gold' : ''}">${inner}</span>`;
 
+// 採用ハンコの演出（道具が落ちて「採用！」をドン、紙吹雪）
+function playHireStamp() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const old = document.querySelector('.hs-wrap');
+  if (old) old.remove();
+  const colors = ['#ffd34a', '#e0584a', '#6dcfb2', '#9fd6f5', '#cbbcf3', '#ffb59e'];
+  const confetti = Array.from({ length: 26 }, (_, i) => {
+    const ang = Math.random() * Math.PI * 2;
+    const r = 70 + Math.random() * 130;
+    return `<i style="--x:${Math.round(Math.cos(ang) * r)}px;--y:${Math.round(Math.sin(ang) * r + 60)}px;background:${colors[i % 6]};animation-delay:${(Math.random() * 0.12).toFixed(2)}s"></i>`;
+  }).join('');
+  const wrap = document.createElement('div');
+  wrap.className = 'hs-wrap';
+  wrap.setAttribute('aria-hidden', 'true');
+  wrap.innerHTML = `<div class="hs-dim"></div><div class="hs-cf">${confetti}</div>
+    <div class="hs-stamp">採用！</div>
+    <div class="hs-tool">${hireStampToolSvg()}</div>`;
+  document.body.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 2800);
+}
+function hireStampToolSvg() {
+  return '<svg class="px-ico" width="64" height="80" viewBox="0 0 16 20" aria-hidden="true">'
+    + '<rect x="5" y="0" width="6" height="2" fill="#2e504a"/><rect x="4" y="2" width="8" height="6" fill="#2e504a"/>'
+    + '<rect x="5" y="3" width="6" height="4" fill="#ffb59e"/><rect x="6" y="8" width="4" height="3" fill="#2e504a"/>'
+    + '<rect x="2" y="11" width="12" height="2" fill="#2e504a"/><rect x="3" y="12" width="10" height="5" fill="#2e504a"/>'
+    + '<rect x="4" y="13" width="8" height="3" fill="#d6453a"/></svg>';
+}
+
 function renderJobs() {
   const info = levelInfo();
   const list = S.offers.map(offerCard).join('') || '<div class="card muted">現在、募集中の案件はありません。しばらくお待ちください。</div>';
@@ -1578,17 +1635,25 @@ function renderRecruit() {
       <div class="recruit-actions"><button class="btn-small" data-act="back-recruit">求職者一覧に戻る</button></div>`;
     return;
   }
-  const cards = S.candidates.map((c) => `<div class="resume">
-    <div class="resume-head">履 歴 書</div><div class="resume-top"><div class="resume-photo">${avatar(c.skill, c.name + 'のドット絵')}</div>
-      <div><div class="small muted">名前</div><strong class="resume-name">${c.name}</strong><div class="small muted">スキル</div><div>${SKILLS[c.skill]}</div></div></div>
-    <div class="small resume-help">${SKILL_HELP[c.skill]}</div><div class="resume-row"><span class="muted small">月給</span><b>${yen(c.salary)}</b></div>
-    <div class="small muted">採用後の月間支出 ${yen(monthlyCost())} → ${yen(monthlyCost() + c.salary)}</div>
-    <button class="act resume-btn" data-act="hire" data-id="${c.id}">採用する</button></div>`).join('') || '<div class="card muted">現在、求職者はいません。しばらくお待ちください。</div>';
+  const selectedIds = new Set(S.selectedRecruitCandidateIds);
+  const selectedCount = selectedIds.size;
+  const cards = S.candidates.map((c) => {
+    const selected = selectedIds.has(c.id);
+    const selectionDisabled = free <= 0 || (!selected && selectedCount >= free);
+    return `<div class="resume${selected ? ' resume-selected' : ''}">
+      <div class="resume-head">履 歴 書</div><div class="resume-top"><div class="resume-photo">${avatar(c.skill, c.name + 'のドット絵')}</div>
+        <div><div class="small muted">名前</div><strong class="resume-name">${c.name}</strong><div class="small muted">スキル</div><div>${SKILLS[c.skill]}</div></div></div>
+      <div class="small resume-help">${SKILL_HELP[c.skill]}</div><div class="resume-row"><span class="muted small">月給</span><b>${yen(c.salary)}</b></div>
+      <div class="small muted">採用後の月間支出 ${yen(monthlyCost())} → ${yen(monthlyCost() + c.salary)}</div>
+      <label class="resume-select"><input type="checkbox" data-act="toggle-recruit-candidate" data-id="${c.id}" ${selected ? 'checked' : ''} ${selectionDisabled ? 'disabled' : ''}><span>採用候補に選択</span></label>
+    </div>`;
+  }).join('') || '<div class="card muted">現在、求職者はいません。しばらくお待ちください。</div>';
   $('recruit-body').innerHTML = `<h2>${eventTitle} <span class="muted small">空き枠 ${free} / 社員枠 ${slots}人</span></h2>
-    <p class="small muted legend">新しい求職者が来ました。採用すると、毎月の支出が増えます。社員枠が埋まっている場合は、会社レベルを上げると枠が増えます。</p>
+    <p class="small muted legend">採用したい候補者を複数選択し、まとめて採用できます。採用すると毎月の支出が増えます。</p>
     <h3>求職者</h3><div class="resume-grid">${cards}</div>
     <div class="recruit-actions">
       <button class="btn-small" data-act="open-staff">在籍社員を見る</button>
+      <button class="btn-main" data-act="hire-selected" ${selectedCount ? '' : 'disabled'}>選択した候補を採用（${selectedCount}人）</button>
       <button class="btn-main" data-act="finish-recruit">採用を終える</button>
     </div>`;
 }
@@ -1743,6 +1808,7 @@ function renderTrack() {
 // ----- 上のバー(HUD)の空: 街の画面の空と同じ色・同じ動きにする -----
 const HD_CSS = `
   .hud { position: relative; overflow: hidden; background: var(--hd-sky, var(--main)); }
+  @media (max-width: 700px) { .hud { position: fixed; } }
   .hud.on-town .hd-lum, .hud.on-town .hd-sleigh { display: none; }
   .hud-sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
   .hud > *:not(.hud-sky) { position: relative; z-index: 1; }
@@ -1894,6 +1960,27 @@ function updateHeaderSky() {
 }
 
 let townMonthKey = null;
+// 評判のハート: 評判が目標のどれくらいかで、表情と色がかわる
+let lastRepHeart = 0;
+function repHeartStage(rep) {
+  const goal = (typeof getGoalReputation === 'function' ? getGoalReputation(S.difficulty) : 200) || 200;
+  const r = rep / goal;
+  if (r < 0.05) return 1;   // ないちゃう
+  if (r < 0.12) return 2;   // しょんぼり
+  if (r < 0.4) return 3;    // ふつう
+  if (r < 0.7) return 4;    // にっこり
+  if (r < 1) return 5;      // だいすき！
+  return 6;                 // きんのハート(目標達成)
+}
+function updateRepHeart() {
+  const st = repHeartStage(S.rep);
+  if (st === lastRepHeart) return;
+  lastRepHeart = st;
+  const el = $('h-rep');
+  const ico = el && el.previousElementSibling;
+  if (ico) ico.innerHTML = pxiSvg('heartR' + st, 28);
+}
+
 function updateLive() {
   updateHeaderSky();
   const mk = dateOf(S.day).getFullYear() * 12 + dateOf(S.day).getMonth();
@@ -1903,6 +1990,7 @@ function updateLive() {
   $('h-money').className = S.money < monthlyCost() * 1.5 ? 'neg' : '';
   $('h-cost').textContent = `▼ 月 ${yen(monthlyCost())}`;
   $('h-rep').textContent = S.rep;
+  updateRepHeart();
   $('h-staff').textContent = `${S.employees.length}/${levelInfo().slots}人`;
   $('h-level').textContent = `会社レベル${S.level}`;
   $('h-difficulty').textContent = `難易度: ${DIFFICULTY_NAME[S.difficulty] || 'Normal'}`;
@@ -2085,17 +2173,17 @@ function renderModal() {
     const star2Gate = getProjectUnlockGate(S.difficulty, 2);
     const star3Gate = getProjectUnlockGate(S.difficulty, 3);
     body.innerHTML = `<h1 class="big-title end-title">案件の説明</h1>
-      <ol class="steps">
-        <li>（案件の開放について）${helpChip(pxiSvg('starF', 18) + '難易度')}<br>
+      <div class="help-secs">
+        <div class="help-sec"><div class="help-sec-ic hs-sky">${pxiSvg('starF', 34)}</div><div class="help-sec-tx"><b>案件の開放${helpChip(pxiSvg('starF', 18) + '難易度')}</b>
           ★2：会社レベル${star2Gate.requiredLevel}かつ★1案件を${star2Gate.target}件成功、社員能力値${getMidUnlockSkill(S.difficulty)}以上が必要<br>
-          ★3：会社レベル${star3Gate.requiredLevel}かつ★2案件を${star3Gate.target}件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</li>
-        <li>（社員の割り当てについて）${helpChip(pxiSvg('pc', 18) + pxiSvg('pen', 18) + '能力値')}<br>
+          ★3：会社レベル${star3Gate.requiredLevel}かつ★2案件を${star3Gate.target}件成功、社員能力値${getHighUnlockSkill(S.difficulty)}以上が必要</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-peach">${pxiSvg('people', 34)}</div><div class="help-sec-tx"><b>社員の割り当て${helpChip(pxiSvg('pc', 18) + pxiSvg('pen', 18) + '能力値')}</b>
           割り当てた社員の能力値が合算される<br>
-          職種が一致する社員を割り当てると品質や案件進行速度が向上する</li>
-        <li>（案件の完成について）${helpChip(pxiSvg('clip', 18) + '作業量')}${helpChip(pxiSvg('clock', 18) + '納期')}${helpChip(pxiSvg('bag', 20) + '報酬', true)}<br>
+          職種が一致する社員を割り当てると品質や案件進行速度が向上する</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-lav">${pxiSvg('clip', 34)}</div><div class="help-sec-tx"><b>案件の完成${helpChip(pxiSvg('clip', 18) + '作業量')}${helpChip(pxiSvg('clock', 18) + '納期')}${helpChip(pxiSvg('bag', 20) + '報酬', true)}</b>
           品質60点以上で完成すると成功<br>
-          納期遅れや品質不足の場合は報酬や評判が減る可能性がある</li>
-      </ol>
+          納期遅れや品質不足の場合は報酬や評判が減る可能性がある</div></div>
+      </div>
       <div class="help-modal-footer">
         <button class="btn-main" data-act="close-jobs-help">閉じる</button>
         <svg class="help-modal-art project-help-art" viewBox="0 0 96 72" role="img" aria-label="進行計画とチェックリストが描かれたプロジェクト資料のドット絵">
@@ -2126,21 +2214,21 @@ function renderModal() {
   }
   if (showEmployeeHelp) {
     body.innerHTML = `<h1 class="big-title end-title">社員の説明</h1>
-      <ol class="steps">
-        <li>（社員のスキルと担当について）<br>
+      <div class="help-secs">
+        <div class="help-sec"><div class="help-sec-ic hs-sky">${pxiSvg('people', 34)}</div><div class="help-sec-tx"><b>社員のスキルと担当</b>
           社員のスキルや担当案件を確認できる<br>
-          営業担当は毎月案件を確率で獲得し、獲得後は一定期間休職。</li>
-        <li>（士気について）<br>
+          営業担当は毎月案件を確率で獲得し、獲得後は一定期間休職。</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-peach">${pxiSvg('heartF', 34)}</div><div class="help-sec-tx"><b>士気</b>
           給与を支払えると上がり、案件や営業の担当中は下がる<br>
           納期遅れ中はさらに下がり、待機中は回復する<br>
-          60未満では作業効率が下がり、20未満では退職しやすくなる</li>
-        <li>（解雇について）<br>
+          60未満では作業効率が下がり、20未満では退職しやすくなる</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-lav">${pxiSvg('contract', 34)}</div><div class="help-sec-tx"><b>解雇</b>
           解雇には月給の${EMPLOYEE_SEVERANCE_MONTHS}か月分の退職金が必要<br>
-          解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がる</li>
-        <li>（社員強化について）<br>
+          解雇すると評判が${EMPLOYEE_FIRE_REPUTATION_PENALTY}下がる</div></div>
+        <div class="help-sec"><div class="help-sec-ic hs-mint">${pxiSvg('up', 34)}</div><div class="help-sec-tx"><b>社員強化</b>
           社員一覧の「社員強化」から得意分野を強化できる<br>
-          投資タブの社員強化支援で、成功率や費用、能力上昇量を改善できます。</li>
-      </ol>
+          投資タブの社員強化支援で、成功率や費用、能力上昇量を改善できます。</div></div>
+      </div>
       <div class="help-modal-footer">
         <button class="btn-main" data-act="close-employee-help">閉じる</button>
         <div class="help-modal-art employee-help-art">
@@ -2560,16 +2648,14 @@ function endingEmployeeGroup() {
   `;
 }
 function renderEndingSequence() {
-  const months = Math.floor(S.day / 30);
-  const years = Math.floor(months / 12);
-  const remain = months % 12;
+  const elapsedTime = elapsedTimeLabel(S.day);
   const latestHighlight = S.monthlyHighlights?.at(-1);
   let text = '事業目標を達成しました。';
   if (latestHighlight) {
     text = latestHighlight.text;
   }
   return `
-    <div class="ending-screen">
+    <divclass = "act ending-screen" data-act = "ending-skip">
       <button class="ending-skip" onclick = "screenMode='end'; render();">
         結果へ
       </button>
@@ -2582,7 +2668,7 @@ function renderEndingSequence() {
             </h1>
             <p>
               創業から
-              ${years}年${remain}か月
+              ${elapsedTime}
             </p>
             <p>
               社員数 ${S.employees.length}名
@@ -2881,12 +2967,19 @@ document.addEventListener('click', (ev) => {
     $('event-timeline').scrollTop = 0;
     return;
   }
-  if (a === 'ending-skip') { endingPlaying = false;renderTown();return;}
+  if (a === 'timeline-toggle') {
+    mobileTimelineCollapsed = !mobileTimelineCollapsed;
+    renderTimeline();
+    return;
+  }
   if (a === 'end-town') { endView = 'town'; renderTown(); return; }
   if (a === 'end-result') { endView = 'result'; renderTown(); return; }
   const endReportAction = screenMode === 'end'
     && S.over?.type === 'clear'
     && ['toggle-reports', 'report-period'].includes(a);
+  if (a === 'ending-skip') {
+    endingPlaying = false; screenMode = 'end'; endView = 'result'; renderTown(); return;
+  }
   if (screenMode !== null && !endReportAction) return;
 
   if (a === 'play') {
@@ -3015,13 +3108,43 @@ document.addEventListener('click', (ev) => {
     }
   }
   else if (a === 'finish-assignment') { S.assignmentJobId = null; showPage('home', true); render(); }
-  else if (a === 'hire') { done(hire(Number(el.dataset.id))); }
+  else if (a === 'toggle-recruit-candidate') {
+    const id = Number(el.dataset.id);
+    if (!S.candidates.some((candidate) => candidate.id === id)) {
+      toast('この候補者は一覧にいません。', 'bad');
+      render();
+      return;
+    }
+    const selected = new Set(S.selectedRecruitCandidateIds);
+    if (selected.has(id)) {
+      selected.delete(id);
+    } else {
+      const freeSlots = levelInfo().slots - S.employees.length;
+      if (selected.size >= freeSlots) {
+        toast('社員枠を超えて候補者を選択できません。', 'bad');
+        render();
+        return;
+      }
+      selected.add(id);
+    }
+    S.selectedRecruitCandidateIds = [...selected];
+    render();
+  }
+  else if (a === 'hire-selected') {
+    const r = hireMany(S.selectedRecruitCandidateIds);
+    if (r.ok) {
+      S.selectedRecruitCandidateIds = [];
+      playHireStamp();
+    }
+    done(r);
+  }
   else if (a === 'open-recruit') { S.recruitStage = 'candidates'; showPage('recruit', true); render(); }
   else if (a === 'open-staff') { S.recruitStage = 'staff'; render(); }
   else if (a === 'back-recruit') { S.recruitStage = 'candidates'; render(); }
   else if (a === 'finish-recruit') {
     S.recruiting = false;
     S.recruitmentEvent = false;
+    S.selectedRecruitCandidateIds = [];
     if (S.recruitContractActive) {
       S.recruitContractActive = false;
       S.recruitContractJobType = null;
@@ -3477,6 +3600,13 @@ document.addEventListener('keydown', (ev) => {
 const PXI_COLORS = { k: '#2e504a', y: '#ffd34a', Y: '#e8a020', w: '#fafffd', W: '#fff7c8', g: '#6dcfb2', b: '#9fd6f5', B: '#4a90d0', G: '#2f9a78', l: '#cbbcf3', s: '#c8d0d0', S: '#8a9a9a', r: '#e0584a', R: '#a03028', p: '#ffb59e', P: '#f08a8a', n: '#c8935a', N: '#7a5230' };
 const PXI = {
   bag: ['....kkkk....', '...kyyyyk...', '....kRRk....', '...kkkkkk...', '..kyWyyyyk..', '.kyWyNyyNyYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', '.kYYYYYYYYk.', '..kkkkkkkk..'],
+  // 評判のハート（評判のたかさで表情がかわる）
+  heartR1: ['............', '..kkk..kkk..', '.kbbbkkbbbk.', 'kbWbbbbbbbbk', 'kbbbbbbbbbbk', 'kbkkkbbkkkbk', 'kbbwbbbbwbbk', '.kbwbkkbwbk.', '..kBbbbbBk..', '...kbbbbk...', '....kbbk....', '.....kk.....'],
+  heartR2: ['............', '..kkk..kkk..', '.kpppkkpppk.', 'kpWppppppppk', 'kppppppppppk', 'kppkppppkppk', 'kppppkkppppk', '.kppkppkppk.', '..kppppppk..', '...kppppk...', '....kppk....', '.....kk.....'],
+  heartR3: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrrrrrrrrrk', 'krrkrrrrkrrk', 'krrrkkkkrrrk', '.krrrrrrrrk.', '..krrrrrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
+  heartR4: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krrkrrrrkrrk', 'kPPrrrrrrPPk', '.krrkrrkrrk.', '..krrkkrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
+  heartR5: ['y....y......', '..kkk..kkk.y', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krkrkrrkrkrk', 'kPPrkkkkrPPk', '.krrkRRkrrk.', '..krrkkrrk..', '.y.krrrrk.y.', '....krrk....', '.....kk.....'],
+  heartR6: ['y....y......', '..kkk..kkk.y', '.kyyykkyyyk.', 'kywyyyyyyyyk', 'kyykyyyykyyk', 'kykykyykykyk', 'kPPykkkkyPPk', '.kyykRRkyyk.', '..kyykkyyk..', '.y.kyyyyk.y.', '....kyyk....', '.....kk.....'],
   heartF: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krrkrrrrkrrk', 'kPPrrkkrrPPk', '.krrrrrrrrk.', '..krrrrrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
   lock: ['...kkkk.....', '..k....k....', '..k....k....', '.kkkkkkkk...', '.kYYYYYYk...', '.kYYkkYYk...', '.kYYkkYYk...', '.kYYYYYYk...', '.kkkkkkkk...', '............', '............', '............'],
   starF: ['.....kk.....', '....kyyk....', '...kyyyyk...', 'kkkkyyyykkkk', 'kyWyyyyyyyyk', '.kyykyykyyk.', '.kyykyykyyk.', '.kypykkypyk.', '.kyyyyyyyyk.', '.kyyyyyyyyk.', '.kyyk..kyyk.', '.kkk....kkk.'],
