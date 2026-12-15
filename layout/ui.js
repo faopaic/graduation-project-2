@@ -1952,6 +1952,27 @@ function updateHeaderSky() {
 }
 
 let townMonthKey = null;
+// 評判のハート: 評判が目標のどれくらいかで、表情と色がかわる
+let lastRepHeart = 0;
+function repHeartStage(rep) {
+  const goal = (typeof getGoalReputation === 'function' ? getGoalReputation(S.difficulty) : 200) || 200;
+  const r = rep / goal;
+  if (r < 0.05) return 1;   // ないちゃう
+  if (r < 0.12) return 2;   // しょんぼり
+  if (r < 0.4) return 3;    // ふつう
+  if (r < 0.7) return 4;    // にっこり
+  if (r < 1) return 5;      // だいすき！
+  return 6;                 // きんのハート(目標達成)
+}
+function updateRepHeart() {
+  const st = repHeartStage(S.rep);
+  if (st === lastRepHeart) return;
+  lastRepHeart = st;
+  const el = $('h-rep');
+  const ico = el && el.previousElementSibling;
+  if (ico) ico.innerHTML = pxiSvg('heartR' + st, 28);
+}
+
 function updateLive() {
   updateHeaderSky();
   const mk = dateOf(S.day).getFullYear() * 12 + dateOf(S.day).getMonth();
@@ -1961,6 +1982,7 @@ function updateLive() {
   $('h-money').className = S.money < monthlyCost() * 1.5 ? 'neg' : '';
   $('h-cost').textContent = `▼ 月 ${yen(monthlyCost())}`;
   $('h-rep').textContent = S.rep;
+  updateRepHeart();
   $('h-staff').textContent = `${S.employees.length}/${levelInfo().slots}人`;
   $('h-level').textContent = `会社レベル${S.level}`;
   $('h-difficulty').textContent = `難易度: ${DIFFICULTY_NAME[S.difficulty] || 'Normal'}`;
@@ -3542,6 +3564,13 @@ document.addEventListener('keydown', (ev) => {
 const PXI_COLORS = { k: '#2e504a', y: '#ffd34a', Y: '#e8a020', w: '#fafffd', W: '#fff7c8', g: '#6dcfb2', b: '#9fd6f5', B: '#4a90d0', G: '#2f9a78', l: '#cbbcf3', s: '#c8d0d0', S: '#8a9a9a', r: '#e0584a', R: '#a03028', p: '#ffb59e', P: '#f08a8a', n: '#c8935a', N: '#7a5230' };
 const PXI = {
   bag: ['....kkkk....', '...kyyyyk...', '....kRRk....', '...kkkkkk...', '..kyWyyyyk..', '.kyWyNyyNyYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', 'kyyyyyNNyyYk', 'kyyyNNNNNNYk', '.kYYYYYYYYk.', '..kkkkkkkk..'],
+  // 評判のハート（評判のたかさで表情がかわる）
+  heartR1: ['............', '..kkk..kkk..', '.kbbbkkbbbk.', 'kbWbbbbbbbbk', 'kbbbbbbbbbbk', 'kbkkkbbkkkbk', 'kbbwbbbbwbbk', '.kbwbkkbwbk.', '..kBbbbbBk..', '...kbbbbk...', '....kbbk....', '.....kk.....'],
+  heartR2: ['............', '..kkk..kkk..', '.kpppkkpppk.', 'kpWppppppppk', 'kppppppppppk', 'kppkppppkppk', 'kppppkkppppk', '.kppkppkppk.', '..kppppppk..', '...kppppk...', '....kppk....', '.....kk.....'],
+  heartR3: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrrrrrrrrrk', 'krrkrrrrkrrk', 'krrrkkkkrrrk', '.krrrrrrrrk.', '..krrrrrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
+  heartR4: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krrkrrrrkrrk', 'kPPrrrrrrPPk', '.krrkrrkrrk.', '..krrkkrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
+  heartR5: ['y....y......', '..kkk..kkk.y', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krkrkrrkrkrk', 'kPPrkkkkrPPk', '.krrkRRkrrk.', '..krrkkrrk..', '.y.krrrrk.y.', '....krrk....', '.....kk.....'],
+  heartR6: ['y....y......', '..kkk..kkk.y', '.kyyykkyyyk.', 'kywyyyyyyyyk', 'kyykyyyykyyk', 'kykykyykykyk', 'kPPykkkkyPPk', '.kyykRRkyyk.', '..kyykkyyk..', '.y.kyyyyk.y.', '....kyyk....', '.....kk.....'],
   heartF: ['............', '..kkk..kkk..', '.krrrkkrrrk.', 'krWrrrrrrrrk', 'krrkrrrrkrrk', 'krrkrrrrkrrk', 'kPPrrkkrrPPk', '.krrrrrrrrk.', '..krrrrrrk..', '...krrrrk...', '....krrk....', '.....kk.....'],
   lock: ['...kkkk.....', '..k....k....', '..k....k....', '.kkkkkkkk...', '.kYYYYYYk...', '.kYYkkYYk...', '.kYYkkYYk...', '.kYYYYYYk...', '.kkkkkkkk...', '............', '............', '............'],
   starF: ['.....kk.....', '....kyyk....', '...kyyyyk...', 'kkkkyyyykkkk', 'kyWyyyyyyyyk', '.kyykyykyyk.', '.kyykyykyyk.', '.kypykkypyk.', '.kyyyyyyyyk.', '.kyyyyyyyyk.', '.kyyk..kyyk.', '.kkk....kkk.'],
