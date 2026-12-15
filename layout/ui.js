@@ -1189,15 +1189,7 @@ function renderEndingHistorySlide(slide) {
   </div>`;
 }
 function renderEndingScene() {
-<<<<<<< HEAD
-  const months = Math.floor(S.day / 30);
-  const years = Math.floor(months / 12);
-  const remain = months % 12;
-  const text = `創業から${years}年${remain}か月`;
-  const slide = endingSlides[endingSlideIndex];
-=======
   const text = `創業から${elapsedTimeLabel(S.day)}`;
->>>>>>> a2342473f7e230676649ab8da933d0bd61921dcf
   return `
     <div class="ending-screen" style="background:rgba(0,0,0,${endingFade});">
       <button class="act ending-skip">結果へ</button>
