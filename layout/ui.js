@@ -28,6 +28,9 @@ let endingPlaying = false;
 let endingStep = 0;
 let endingTimer = null;
 let endingFade = 0;
+let endingSlideStartTime = 0;
+const ENDING_SLIDE_DURATION = 5000;
+let endingProgressTimer = null;
 let endingFadeTimer = null;
 let endingSlides = [];
 let endingSlideIndex = 0;
@@ -1228,8 +1231,7 @@ function renderEndingScene() {
       `}
       <div class="ending-footer">
         ${renderEndingMiniMap()}
-        <div class="ending-progress">
-        <div class="ending-progress-fill" style="animation-duration:5000ms;"></div></div>
+        <div class="ending-progress"><div class="ending-progress-fill"></div></div>
       </div>
     </div>
   `;
@@ -2709,6 +2711,8 @@ function startEndingSequence() {
     clearInterval(endingFadeTimer);
     endingFadeTimer = null;
   }
+  if (endingProgressTimer) clearInterval(endingProgressTimer);
+  endingProgressTimer = setInterval(updateEndingProgress, 50);
   endingFadeTimer = setInterval(() => {
     endingFade += 0.02;
     if (endingFade >= 1) {
@@ -2720,10 +2724,18 @@ function startEndingSequence() {
   }, 50);
   endingTimer = setTimeout(() => {
     endingStep = 1;
+    endingSlideStartTime = performance.now();
     render();
-    endingTimer = setTimeout(nextEndingScene, 5000);
+    endingTimer = setTimeout(nextEndingScene, ENDING_SLIDE_DURATION);
   }, 6000);
   render();
+}
+function updateEndingProgress() {
+  if (!endingPlaying || endingStep === 0) return;
+  const elapsed = performance.now() - endingSlideStartTime;
+  const progress = Math.min(100, elapsed / ENDING_SLIDE_DURATION * 100);
+  const bar = document.querySelector('.ending-progress-fill');
+  if (bar) bar.style.width = `${progress}%`;
 }
 function nextEndingScene() {
   if (!endingPlaying) return;
@@ -2743,10 +2755,9 @@ function nextEndingScene() {
       return;
     }
   }
+  endingSlideStartTime = performance.now();
   render();
-  if (endingStep === 1 || endingStep === 2) {
-    endingTimer = setTimeout(nextEndingScene, 5000);
-  }
+  endingTimer = setTimeout(nextEndingScene, ENDING_SLIDE_DURATION);
 }
 function finishEndingSequence() {
   if (endingTimer) {
@@ -2756,6 +2767,10 @@ function finishEndingSequence() {
   if (endingFadeTimer) {
     clearInterval(endingFadeTimer);
     endingFadeTimer = null;
+  }
+  if (endingProgressTimer) {
+    clearInterval(endingProgressTimer);
+    endingProgressTimer = null;
   }
   endingPlaying = false;
   screenMode = 'end';
