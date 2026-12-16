@@ -1138,7 +1138,9 @@ function makeEndingSlide(entry) {
   };
 }
 function buildEndingSlides() {
-  const highlights = S.monthlyHighlights || [];
+  const highlights = S.monthlyHighlights?.length
+    ? S.monthlyHighlights
+    : buildMonthlyHighlights();
   const history = S.fullHistory || [];
   const founding = history.find((h) => h.kind === 'founding' || h.text?.includes('設立した'));
   const clear = [...history].reverse().find((h) => h.kind === 'clear' || h.text?.includes('すべての目標を達成した'));
@@ -1150,6 +1152,9 @@ function buildEndingSlides() {
   if (founding) slides.push(makeEndingSlide(founding));
   slides.push(...middle);
   if (clear) slides.push(makeEndingSlide(clear));
+  console.log('月別ハイライト', highlights);
+  console.log('中間イベント', middle);
+  console.log('エンディングスライド', slides);
   return slides;
 }
 function getEndingSlideInfo(slide) {
@@ -1195,6 +1200,7 @@ function renderEndingHistorySlide(slide) {
 }
 function renderEndingScene() {
   const text = `創業から${elapsedTimeLabel(S.day)}`;
+  const slide = endingSlides[endingSlideIndex];
   return `
     <div class="ending-screen" style="background:rgba(0,0,0,${endingFade});">
       <button class="act ending-skip">結果へ</button>
@@ -2715,13 +2721,12 @@ function startEndingSequence() {
   endingTimer = setTimeout(() => {
     endingStep = 1;
     render();
-    endingTimer = setTimeout(() => {
-      nextEndingScene();
-    }, 5000);
+    endingTimer = setTimeout(nextEndingScene, 5000);
   }, 6000);
   render();
 }
 function nextEndingScene() {
+  if (!endingPlaying) return;
   if (endingTimer) {
     clearTimeout(endingTimer);
     endingTimer = null;

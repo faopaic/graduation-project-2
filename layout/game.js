@@ -1699,30 +1699,19 @@ function checkEnd() {
   if (S.over) return;
   if (S.money < 0) {
     S.over = { type: 'bankrupt' };
+  } else if (goalsMet()) {
+    log('すべての目標を達成した', 'clear');
+    S.over = { type: 'clear' };
+  } else if (S.day >= CONFIG.totalDays) {
+    S.over = { type: 'timeup' };
   }
-  else if (goalsMet()) {
-    log(
-      'すべての目標を達成した',
-      'clear'
-    );
-    S.over = {type: 'clear'};
-    if (
-      typeof startEndingSequence === 'function'
-    ) {
+  if (S.over) {
+    S.over.day = S.day;
+    S.monthlyHighlights = buildMonthlyHighlights();
+    if (S.over.type === 'clear' && typeof startEndingSequence === 'function') {
       startEndingSequence();
     }
   }
-  else if (S.day >= CONFIG.totalDays) {
-    S.over = { type: 'timeout' };
-  }
-  if (
-    S.over &&
-    S.over.type === 'clear'
-  ) {
-    S.monthlyHighlights =
-      buildMonthlyHighlights();
-  }
-  if (S.over) S.over.day = S.day;
 }
 
 // ----- 決断画面で選んだとき -----
