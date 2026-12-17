@@ -2473,7 +2473,7 @@ function renderModal() {
         { key: 'design', label: '設計' },
         { key: 'sales', label: '営業' },
         { key: 'security', label: 'セキュリティ' },
-        { key: 'infra', label: 'インフラ・運用保守' }
+        { key: 'infra', label: 'テスト' }
       ];
     body.innerHTML = `
       <div class="modal-head">
