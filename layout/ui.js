@@ -2725,17 +2725,20 @@ function startEndingSequence() {
     render();
   }, 50);
   endingTimer = setTimeout(() => {
-    endingStep = 1;
     endingSlideStartTime = performance.now();
     render();
-    endingTimer = setTimeout(nextEndingScene, ENDING_SLIDE_DURATION);
-  }, 6000);
-  render();
+    endingTimer = setTimeout(() => {
+      endingStep = 1;
+      endingSlideStartTime = performance.now();
+      render();
+      endingTimer = setTimeout(nextEndingScene, ENDING_SLIDE_DURATION);
+    }, ENDING_SLIDE_DURATION);
+  }, 2500);
 }
 function updateEndingProgress() {
-  if (!endingPlaying || endingStep === 0) return;
+  if (!endingPlaying || endingSlideStartTime === 0) return;
   const elapsed = performance.now() - endingSlideStartTime;
-  const progress = Math.min(100, elapsed / ENDING_SLIDE_DURATION * 100);
+  const progress = Math.max(0, Math.min(100, elapsed / ENDING_SLIDE_DURATION * 100));
   const bar = document.querySelector('.ending-progress-fill');
   if (bar) bar.style.width = `${progress}%`;
 }
