@@ -2280,7 +2280,6 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
   width:0%;
   height:100%;
   background:#ffe08a;
-  animation:endingProgress 5s linear forwards;
 }
 @keyframes endingProgress{
   from{width:0%;}
