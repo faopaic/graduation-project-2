@@ -1124,9 +1124,11 @@ function endPanels(end) {
   const again = `<button class="btn-main" data-act="restart" ${debugPreviewMode ? 'disabled' : ''}>もう一度あそぶ</button>`;
   const review = `<button class="btn-main btn-sub" data-act="end-town">街の画面で${end === 'clear' ? '余韻にひたる' : '振り返る'}</button>`;
   const chartButton = end === 'clear'
-    ? '<div class="end-chart-action"><button class="btn-small" data-act="toggle-reports">グラフを見る</button></div>'
-    : '';
-  return `<div class="town-grid end-grid"><div>${left}</div><div>${right}</div></div>${chartButton}<div class="end-btns">${again}${review}</div>${dbg}`;
+    ? `<div class="end-chart-action">
+      <button class="btn-small" data-act="toggle-reports">グラフを見る</button>
+      <button class="btn-small" data-act="ending-replay">もう一度振り返る</button>
+    </div>`: '';
+  return `<div class="town-grid end-grid"><div>${left}</div><div>${right}</div></div>${chartButton}<div class="end-btns">${again}${review}</div>${dbg}`; 
 }
 
 function makeEndingSlide(entry) {
@@ -1206,7 +1208,7 @@ function renderEndingScene() {
   const slide = endingSlides[endingSlideIndex];
   return `
     <div class="ending-screen" style="background:rgba(0,0,0,${endingFade});">
-      <button class="act ending-skip">結果へ</button>
+      <button class="act ending-skip" data-act="ending-skip">結果へ</button>
       ${endingStep === 0 ? `
         <div class="ending-center" data-act="ending-next">
           <div class="ending-title">
@@ -3121,6 +3123,12 @@ document.addEventListener('click', (ev) => {
   const endReportAction = screenMode === 'end'
     && S.over?.type === 'clear'
     && ['toggle-reports', 'report-period'].includes(a);
+  if (a === 'ending-replay') {
+    if (!S.over || S.over.type !== 'clear') return;
+    endView = 'result';
+    startEndingSequence();
+    return;
+  }  
   if (a === 'ending-skip') {
     finishEndingSequence();
     return;

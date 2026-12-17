@@ -2285,3 +2285,12 @@ body[data-end="bankrupt"] #h-money { color: #8a1f16; }
   from{width:0%;}
   to{width:100%;}
 }
+
+.end-chart-action{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.end-chart-action button{
+  width:100%;
+}
