@@ -1605,12 +1605,27 @@ button[data-key]::after {
 
 @media (min-width: 701px) and (max-width: 1280px) {
   .timeline-panel {
-    position: static;
+    position: relative;
+    top: auto;
+    left: auto;
     width: auto;
     margin-top: 12px;
     height: auto;
   }
+  .timeline-panel:not(.is-collapsed) { z-index: 14; }
+  .timeline-panel.is-collapsed .event-timeline { display: none; }
+  .timeline-toggle { display: block; }
   .event-timeline { height: 360px; }
+  .timeline-panel:not(.is-collapsed) .event-timeline {
+    position: absolute;
+    bottom: 100%;
+    left: -3px;
+    z-index: 1;
+    width: calc(100% + 6px);
+    height: min(360px, calc(100vh - 220px));
+    border: var(--line);
+    box-shadow: 0 2px 8px rgba(46, 80, 74, .2);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

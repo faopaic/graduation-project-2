@@ -35,7 +35,7 @@ let endingFadeTimer = null;
 let endingSlides = [];
 let endingSlideIndex = 0;
 let endView = 'result';   // 終了画面: 'result' = 結果 / 'town' = 街だけ見る
-let mobileTimelineCollapsed = window.matchMedia('(max-width: 700px)').matches;
+let timelineCollapsed = window.matchMedia('(max-width: 1280px)').matches;
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isTouchDevice = () => window.matchMedia('(max-width: 700px)').matches;
 
@@ -182,7 +182,7 @@ function showPage(name, force = false) {
 function showPageFromShortcut(name) {
   showPage(name);
   if (currentPage !== name || S.pending || S.recruiting) return;
-  document.querySelector(`.nav[data-go="${name}"]`)?.focus();
+  document.querySelector(`.nav[data-go="${name}"]`)?.focus({ preventScroll: true });
 }
 
 // 街の画面は下のメニューがないので、枠の下の余白が上と同じ細さになるまで枠を伸ばす
@@ -1302,16 +1302,16 @@ function renderTimeline() {
       </div>
     </li>`;
   }).join('');
-  $('timeline-container').innerHTML = `<div class="timeline-panel${mobileTimelineCollapsed ? ' is-collapsed' : ''}">
-    <div class="tl-head"><b>会社の歩み</b><div class="tl-actions"><button class="timeline-latest" data-act="timeline-latest" title="最新の歩みに移動" aria-label="最新の歩みに移動">↑</button><button class="timeline-toggle" data-act="timeline-toggle" aria-expanded="${!mobileTimelineCollapsed}" aria-label="${mobileTimelineCollapsed ? '会社の歩みを開く' : '会社の歩みを閉じる'}">${mobileTimelineCollapsed ? '開く' : '閉じる'}</button></div></div>
+  $('timeline-container').innerHTML = `<div class="timeline-panel${timelineCollapsed ? ' is-collapsed' : ''}">
+    <div class="tl-head"><b>会社の歩み</b><div class="tl-actions"><button class="timeline-latest" data-act="timeline-latest" title="最新の歩みに移動" aria-label="最新の歩みに移動">↑</button><button class="timeline-toggle" data-act="timeline-toggle" aria-expanded="${!timelineCollapsed}" aria-label="${timelineCollapsed ? '会社の歩みを開く' : '会社の歩みを閉じる'}">${timelineCollapsed ? '開く' : '閉じる'}</button></div></div>
     <ol id="event-timeline" class="event-timeline">${entries || '<li class="timeline-empty">まだ記録がありません。</li>'}</ol>
   </div>`;
   const updatedTimeline = $('event-timeline');
   updatedTimeline.scrollTop = timelineScrollTop;
 }
 
-window.matchMedia('(max-width: 700px)').addEventListener('change', (event) => {
-  mobileTimelineCollapsed = event.matches;
+window.matchMedia('(max-width: 1280px)').addEventListener('change', (event) => {
+  timelineCollapsed = event.matches;
   if (S) renderTimeline();
 });
 
@@ -3117,7 +3117,7 @@ document.addEventListener('click', (ev) => {
     return;
   }
   if (a === 'timeline-toggle') {
-    mobileTimelineCollapsed = !mobileTimelineCollapsed;
+    timelineCollapsed = !timelineCollapsed;
     renderTimeline();
     return;
   }
