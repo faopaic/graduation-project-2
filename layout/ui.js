@@ -1095,7 +1095,7 @@ function endPanels(end) {
       <div class="medal-wrap"><div class="medal medal-${rank}"><b>${rank}</b></div><div class="medal-lead">${elapsedTime}で、すべての目標を達成した。<br>会社は大きく成長した。</div></div>
       <div class="chips" style="justify-content:center">${tags}</div>
       <div class="small muted" style="text-align:center;margin-top:4px">評価点: ${score.total}点</div>
-      <div class="small muted" style="text-align:center;margin-top:4px">S:95点以上 / A:85点以上 / B:78点以上 / C:73点以上 / D:70点以上</div>
+      <div class="small muted" style="text-align:center;margin-top:4px">S:92点以上 / A:85点以上 / B:78点以上 / C:73点以上 / D:70点以上</div>
       </div>
       <div class="lesson"><div class="small muted">会社の実績</div>
         <div>対応したイベント: ${S.counts.handled}件</div>

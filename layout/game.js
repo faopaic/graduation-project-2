@@ -1689,7 +1689,7 @@ function getClearScore() {
   };
 }
 function getClearRank(score = getClearScore().total) {
-  if (score >= 95) return 'S';
+  if (score >= 92) return 'S';
   if (score >= 85) return 'A';
   if (score >= 78) return 'B';
   if (score >= 73) return 'C';
