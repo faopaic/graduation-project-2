@@ -1157,9 +1157,6 @@ function buildEndingSlides() {
   if (founding) slides.push(makeEndingSlide(founding));
   slides.push(...middle);
   if (clear) slides.push(makeEndingSlide(clear));
-  console.log('月別ハイライト', highlights);
-  console.log('中間イベント', middle);
-  console.log('エンディングスライド', slides);
   return slides;
 }
 function getEndingSlideInfo(slide) {
